@@ -6,6 +6,10 @@ mercure:
         default:
             url: '%env(default::MERCURE_URL)%'
             public_url: '%env(default::MERCURE_PUBLIC_URL)%'
+            # Must match cookie_name in frankenphp/Caddyfile. Never the bundle's default: it is "mercure_access_token" in
+            # debug only and "__Secure-mercure_access_token" in prod, which the hub does not read: every subscription
+            # answered 401 in production and nothing arrived live, while development worked.
+            cookie_name: mercure_access_token
             jwt:
                 # The file secrets/mercure_jwt_secret, also read by the hub (frankenphp/Caddyfile). No default: never an empty key.
                 secret: '%env(trim:file:MERCURE_JWT_SECRET_FILE)%'
