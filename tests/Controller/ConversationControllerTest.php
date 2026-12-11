@@ -42,7 +42,6 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Uid\Uuid;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
@@ -92,11 +91,8 @@ final class ConversationControllerTest extends WebTestCase
      */
     private function dispatchedTurns(): array
     {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-
         $turns = [];
-        foreach ($transport->getSent() as $envelope) {
+        foreach (self::getQueuedMessages('async') as $envelope) {
             $message = $envelope->getMessage();
             if ($message instanceof AgentTurn) {
                 $turns[] = $message;

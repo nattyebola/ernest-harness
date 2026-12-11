@@ -20,7 +20,6 @@ use App\User\UserManager;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -42,9 +41,7 @@ final class OllamaFitTest extends WebTestCase
         $this->client = self::createClient();
         MockOllama::reset();
         MockOllama::$loaded = [];
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $transport->reset();
+        self::getMessengerTransport('async')->reset();
     }
 
     public function testTheGpuMemoryIsReadFromTheDriversSysfs(): void
@@ -76,9 +73,7 @@ final class OllamaFitTest extends WebTestCase
         self::assertSame(VramCheck::TOO_BIG, $check->verdict);
         self::assertFalse($check->allows());
         self::assertNull($connector->getPendingModel());
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        self::assertSame([], $transport->getSent());
+        self::assertSame([], self::getQueuedMessages('async'));
     }
 
     public function testTheModelsOllamaHoldsCountAsFreeSinceItUnloadsThemForAnotherOne(): void

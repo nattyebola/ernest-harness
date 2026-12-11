@@ -22,7 +22,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -74,10 +73,7 @@ final class BankImagesHandlerTest extends KernelTestCase
      */
     private function queued(): array
     {
-        $transport = self::getContainer()->get('messenger.transport.background');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-
-        return array_values(array_filter($transport->getSent(), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof BankImagesRequested));
+        return array_values(array_filter(self::getQueuedMessages('background'), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof BankImagesRequested));
     }
 
     public function testThePhotosFoundAreShownOnThePage(): void

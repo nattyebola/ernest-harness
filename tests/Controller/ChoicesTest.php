@@ -20,7 +20,6 @@ use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Uid\Uuid;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
@@ -119,14 +118,11 @@ final class ChoicesTest extends WebTestCase
     }
 
     /**
-     * @return list<AgentTurn> turns queued by the last request
+     * @return list<AgentTurn> turns queued since the test began
      */
     private function turns(): array
     {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-
-        return array_values(array_filter(array_map(static fn (\Symfony\Component\Messenger\Envelope $envelope): object => $envelope->getMessage(), $transport->getSent()), static fn (object $message): bool => $message instanceof AgentTurn));
+        return array_values(array_filter(array_map(static fn (\Symfony\Component\Messenger\Envelope $envelope): object => $envelope->getMessage(), self::getQueuedMessages('async')), static fn (object $message): bool => $message instanceof AgentTurn));
     }
 
     public function testTheLastAnswerShowsItsQuestionsAsAFormAndItsFigureAsAnImage(): void
@@ -183,7 +179,7 @@ final class ChoicesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('fieldset.chat-choices[disabled]'));
         self::assertCount(0, $crawler->filter('.chat-choices-submit'));
         $form->call('answer');
-        self::assertCount(0, $this->turns());
+        self::assertCount(1, $this->turns(), 'Still the first one only.');
 
         // Once the worker stored the question with its answers (TurnMarker), any page shows them ticked.
         [$conversation, $answer] = $asked;

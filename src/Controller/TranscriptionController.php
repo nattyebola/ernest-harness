@@ -19,14 +19,15 @@ use Psr\Log\LoggerInterface;
 use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformException;
 use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\HttpKernel\Attribute\RateLimit;
+use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -54,6 +55,8 @@ final class TranscriptionController extends AbstractController
 
     #[Route('/transcription', name: 'chat_transcription', methods: ['POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
+    // Per account; consumed once the arguments are resolved (the key reads one), before any check below
+    #[RateLimit('transcriptions', key: new Expression('"user-" ~ args["user"].getId()'))]
     public function __invoke(
         Request $request,
         AccountTranscription $account,
@@ -64,8 +67,6 @@ final class TranscriptionController extends AbstractController
         TranslatorInterface $translator,
         LoggerInterface $logger,
         LivePublisher $live,
-        #[Autowire(service: 'limiter.transcriptions')]
-        RateLimiterFactoryInterface $limiter,
         #[CurrentUser]
         User $user,
         // No constraints on the attribute: its failures would answer Symfony's own 422, and the microphone shows
@@ -74,6 +75,7 @@ final class TranscriptionController extends AbstractController
         ?UploadedFile $audio = null,
         #[MapRequestPayload(mapWhenEmpty: true)]
         TranscriptionRequest $payload = new TranscriptionRequest(),
+        ?RateLimitExceededException $rateLimited = null,
     ): JsonResponse {
         if (!$account->allows($user)) {
             throw $this->createAccessDeniedException();
@@ -82,6 +84,9 @@ final class TranscriptionController extends AbstractController
             return new JsonResponse(['error' => 'Missing '.self::HEADER.' header.'], Response::HTTP_BAD_REQUEST);
         }
         $error = static fn (string $key, int $status): JsonResponse => new JsonResponse(['error' => $translator->trans($key)], $status);
+        if ($rateLimited instanceof RateLimitExceededException) {
+            return $error('chat.rate_limited', Response::HTTP_TOO_MANY_REQUESTS);
+        }
 
         if (!$audio instanceof UploadedFile || !$audio->isValid() || $audio->getSize() > self::MAX_BYTES) {
             return $error('chat.microphone_failed', Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -104,10 +109,6 @@ final class TranscriptionController extends AbstractController
         $connector = $conversation?->getConnector() ?? $payload->connector;
         if (!$conversation instanceof Conversation && !$availability->isAvailableFor($user, $connector)) {
             $connector = $catalog->defaultName() ?? '';
-        }
-
-        if (!$limiter->create('user-'.$user->getId())->consume()->isAccepted()) {
-            return $error('chat.rate_limited', Response::HTTP_TOO_MANY_REQUESTS);
         }
 
         // PHP locks the session file for the whole request: closed before the seconds spent at OpenRouter, so that the

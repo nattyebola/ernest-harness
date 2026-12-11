@@ -30,7 +30,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -186,7 +185,7 @@ final class EvalTrialHandlerTest extends KernelTestCase
         self::assertSame(0, $this->entityManager()->getRepository(EvalTrial::class)->count(['label' => 'series-test']), 'Not recorded as wrong.');
         $this->entityManager()->refresh($series);
         self::assertSame([0, EvalSeries::RUNNING], [$series->getTrialsDone(), $series->getStatus()]);
-        $sent = $this->evalsTransport()->getSent();
+        $sent = self::getQueuedMessages('background');
         self::assertCount(1, $sent);
         $again = $sent[0]->getMessage();
         self::assertInstanceOf(EvalTrialRequested::class, $again);
@@ -280,7 +279,7 @@ final class EvalTrialHandlerTest extends KernelTestCase
         $this->entityManager()->refresh($series);
         self::assertSame([0, EvalSeries::RATE_LIMITED], [$series->getTrialsDone(), $series->getStatus()]);
         self::assertTrue($series->isClosed(), 'Its other trials are skipped.');
-        self::assertSame([], $this->evalsTransport()->getSent());
+        self::assertSame([], self::getQueuedMessages('background'));
     }
 
     /**
@@ -291,14 +290,6 @@ final class EvalTrialHandlerTest extends KernelTestCase
     private function refusals(): array
     {
         return array_map(static fn (): MockResponse => new MockResponse('{"error":{"code":429,"message":"Rate limit exceeded: new-account-rpm/example/small-coder."}}', ['http_code' => 429, 'response_headers' => ['Retry-After' => '5']]), range(0, OpenRouterRateLimitedClient::MAX_RETRIES));
-    }
-
-    private function evalsTransport(): InMemoryTransport
-    {
-        $transport = self::getContainer()->get('messenger.transport.background');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-
-        return $transport;
     }
 
     /**

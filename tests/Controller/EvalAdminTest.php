@@ -23,7 +23,6 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Uid\Uuid;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
@@ -81,7 +80,7 @@ final class EvalAdminTest extends WebTestCase
         $launcher->set('files', ['evals/sobriete.feature'])->call('launch');
 
         self::assertSame(0, $this->entityManager()->getRepository(EvalSeries::class)->count([]));
-        self::assertSame([], $this->transport()->getSent());
+        self::assertSame([], self::getQueuedMessages('background'));
     }
 
     public function testALocalSeriesIsQueuedOneMessagePerTrialRunsFirst(): void
@@ -95,7 +94,7 @@ final class EvalAdminTest extends WebTestCase
         $series = $this->entityManager()->getRepository(EvalSeries::class)->findAll();
         self::assertCount(1, $series);
         self::assertSame([$this->local, 'qwen3:14b', 16, null, EvalSeries::QUEUED], [$series[0]->getConnector(), $series[0]->getModel(), $series[0]->getTrialsTotal(), $series[0]->getMaxCost(), $series[0]->getStatus()]);
-        $sent = $this->transport()->getSent();
+        $sent = self::getQueuedMessages('background');
         self::assertCount(16, $sent, '(6 + 2 scenarios) × 2 runs.');
         $messages = array_map(static function (\Symfony\Component\Messenger\Envelope $envelope): EvalTrialRequested {
             $message = $envelope->getMessage();
@@ -401,14 +400,6 @@ final class EvalAdminTest extends WebTestCase
     private function labels(Crawler $crawler): array
     {
         return $crawler->filter('tbody th a')->each(static fn (Crawler $link): string => $link->text());
-    }
-
-    private function transport(): InMemoryTransport
-    {
-        $transport = self::getContainer()->get('messenger.transport.background');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-
-        return $transport;
     }
 
     private function entityManager(): EntityManagerInterface

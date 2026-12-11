@@ -32,6 +32,10 @@ things work lives in `docs/`: **read the relevant document before touching its d
   working around it is out of scope; a defect of our own use or configuration of a library is ours. `legacy-scan` skips
   `.twig` (copy templates as `.html` to scan them).
 - **Debt register updated in the same change** that introduces or resolves a compromise (see "Technical debt").
+- **An upgrade reads every change of the versions it skips**, whatever is upgraded (PHP package, JS asset, Docker
+  image, model): CHANGELOG, UPGRADE and release notes, exhaustively, not only the BC breaks. Then list what our code can
+  now simplify or improve (a new attribute or option replacing hand-written code, an upstream fix making a workaround
+  or a debt entry obsolete, a new test helper) and propose it before applying.
 - **Docs checked at the end of every change, on top of QA**: grep `AGENTS.md`, `docs/` and `README.md` for what the
   change touched (class, command, option, limit, route) and fix what became wrong, in the same change.
 - **No backward compatibility until 1.0**: change formats, metadata markers and schemas freely; never write code that

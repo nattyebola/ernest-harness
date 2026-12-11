@@ -17,7 +17,6 @@ use App\User\UserManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -51,10 +50,7 @@ final class GenerationCostHandlerTest extends KernelTestCase
      */
     private function requestedAgain(): array
     {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-
-        return array_values(array_filter(array_map(static fn (\Symfony\Component\Messenger\Envelope $envelope): object => $envelope->getMessage(), $transport->getSent()), static fn (object $message): bool => $message instanceof GenerationCostRequested));
+        return array_values(array_filter(array_map(static fn (\Symfony\Component\Messenger\Envelope $envelope): object => $envelope->getMessage(), self::getQueuedMessages('async')), static fn (object $message): bool => $message instanceof GenerationCostRequested));
     }
 
     public function testTheExactCostReplacesTheEstimate(): void
@@ -78,9 +74,7 @@ final class GenerationCostHandlerTest extends KernelTestCase
         $this->entityManager->refresh($call);
         self::assertTrue($call->isEstimated());
         self::assertEquals([new GenerationCostRequested((int) $call->getId(), 'gen-tts-42', 4)], $this->requestedAgain());
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        self::assertSame(GenerationCostRequested::DELAY_MS, $transport->getSent()[0]->last(DelayStamp::class)?->getDelay());
+        self::assertSame(GenerationCostRequested::DELAY_MS, self::getQueuedMessages('async')[0]->last(DelayStamp::class)?->getDelay());
     }
 
     public function testAfterTheLastAttemptTheEstimateStays(): void

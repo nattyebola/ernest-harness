@@ -42,7 +42,9 @@ docker compose exec -T php bin/phpunit --group sandbox
 forces `OPENROUTER_API_KEY` to a fake value: a container created with `.env.local` has the real key in its environment,
 which would win over `.env.test` (and an empty key would make OpenRouter connectors unavailable). Every HTTP request is
 answered by `App\Tests\MockOllama` (`framework.http_client.mock_response_factory`): no test reaches Ollama, OpenRouter
-or Wikimedia. Messenger's `async` is `in-memory://`; Twig runs with `strict_variables`. Tests read the `php` container's
+or Wikimedia. Messenger's `async` and `background` are `in-memory://`, read through Symfony's `MessengerAssertionsTrait`
+(`assertQueuedMessageCount()`, `getQueuedMessages()`), which counts the messages of every request of the test, not
+only the last; Twig runs with `strict_variables`. Tests read the `php` container's
 secret files (`/run/secrets/*`), so a container created before `bin/secrets` cannot run them.
 
 ### Isolation
@@ -56,8 +58,10 @@ test a clean state:
 | **Valkey** | Each process has its own Valkey database (`VALKEY_ADDRESS` in `.env.test`: number `TEST_TOKEN`, 15 without ParaTest; 0 is the application's), emptied before each test (`TestValkey`, `TestValkeyExtension`). Cache pools and locks live there, outside the transaction. `TestValkey::connection()` reads or deletes a key (a lock's key is its resource name) |
 | **Files** | Each test gets its own directory in RAM, `/dev/shm/harness-tests/<pid>-<n>/`, with `workspace/`, `evals/` and `voice/` (`TestFiles`, `TestFilesExtension`); `WORKSPACE_DIR` and `TEST_FILES_DIR` point to it; it is deleted after the test. `TestFiles::directory()` gives it. `/dev/shm` is 64 MB in the container |
 
-Other fixed points: the GPU is a fixture (`app.gpu_sysfs` → `tests/fixtures/gpu`); the `chat_turns` rate limiter uses a
-non-autoconfigured `ArrayAdapter` in test, living one kernel, i.e. one test.
+Other fixed points: the GPU is a fixture (`app.gpu_sysfs` → `tests/fixtures/gpu`); the rate limiters (`chat_turns`,
+`transcriptions`, `csp_reports`) use a non-autoconfigured `ArrayAdapter` in test, living one kernel: a test that
+exhausts one calls `$client->disableReboot()`. `framework.test` also sets the mock session storage and the lowest
+password hashing costs.
 
 ### The sandbox group
 

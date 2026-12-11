@@ -24,7 +24,6 @@ use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -138,9 +137,7 @@ final class ModelCallRecorderTest extends KernelTestCase
      */
     private function readTheGenerationLater(): void
     {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $readings = array_values(array_filter($transport->getSent(), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof GenerationCostRequested));
+        $readings = array_values(array_filter(self::getQueuedMessages('async'), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof GenerationCostRequested));
         self::assertCount(1, $readings);
         self::assertSame(GenerationCostRequested::CHAT_DELAY_MS, $readings[0]->last(DelayStamp::class)?->getDelay());
         $message = $readings[0]->getMessage();

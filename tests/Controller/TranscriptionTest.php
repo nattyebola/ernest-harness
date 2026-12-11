@@ -420,6 +420,29 @@ final class TranscriptionTest extends WebTestCase
         self::assertCount(0, $this->transcriptionCalls());
     }
 
+    public function testOneAccountCannotSpeakMoreThanTenQuestionsAMinute(): void
+    {
+        // One kernel for every request: the limiter's test storage lives as long as it (rate_limiter.yaml).
+        $this->client->disableReboot();
+        $owner = $this->owner();
+        $this->client->loginUser($owner);
+        for ($i = 0; $i < 10; ++$i) {
+            $this->speak(['connector' => $this->paid]);
+            self::assertResponseIsSuccessful();
+        }
+
+        $answer = $this->speak(['connector' => $this->paid]);
+
+        self::assertResponseStatusCodeSame(429);
+        self::assertSame(['error' => 'Too many messages in a row: wait a minute before sending again.'], $answer);
+        self::assertCount(10, $this->transcriptionCalls(), 'The eleventh is not sent.');
+
+        // Another account has its own budget.
+        $this->client->loginUser($this->owner(email: 'louis@example.test'));
+        $this->speak(['connector' => $this->paid]);
+        self::assertResponseIsSuccessful();
+    }
+
     public function testASpentShareRefusesItWithItsReason(): void
     {
         $owner = $this->owner();

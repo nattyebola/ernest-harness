@@ -14,7 +14,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -85,9 +84,7 @@ final class VoiceSampleTest extends WebTestCase
         self::assertSame(['mistralai/voxtral-mini-tts-3-0', 'mistral/eu', MockOllama::SPEECH_GENERATION, true, null], [$call->getModel(), $call->getProvider(), $call->getGeneration(), $call->isEstimated(), $call->getUserId()]);
         self::assertEqualsWithDelta(0.000013 * mb_strlen($calls[0]['input']), $call->getCost(), 1e-12);
 
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $sent = array_values(array_filter($transport->getSent(), static fn (\Symfony\Component\Messenger\Envelope $envelope): bool => $envelope->getMessage() instanceof GenerationCostRequested));
+        $sent = array_values(array_filter(self::getQueuedMessages('async'), static fn (\Symfony\Component\Messenger\Envelope $envelope): bool => $envelope->getMessage() instanceof GenerationCostRequested));
         self::assertCount(1, $sent);
         self::assertEquals(new GenerationCostRequested((int) $call->getId(), MockOllama::SPEECH_GENERATION), $sent[0]->getMessage());
         self::assertSame(GenerationCostRequested::DELAY_MS, $sent[0]->last(DelayStamp::class)?->getDelay(), 'OpenRouter has the exact cost minutes later.');

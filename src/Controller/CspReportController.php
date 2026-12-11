@@ -9,7 +9,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\HttpKernel\Attribute\RateLimit;
+use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -21,14 +22,15 @@ use Symfony\Component\Routing\Attribute\Route;
 final class CspReportController extends AbstractController
 {
     #[Route('/csp-report', name: 'app_csp_report', methods: ['POST'])]
+    // Per client (its IP, or its IPv6 /64): an empty 429 rather than an error page, which would also be logged
+    #[RateLimit('csp_reports')]
     public function __invoke(
         Request $request,
         #[Autowire(service: 'nelmio_security.csp_reporter_controller')]
         ContentSecurityPolicyController $reports,
-        #[Autowire(service: 'limiter.csp_reports')]
-        RateLimiterFactoryInterface $limiter,
+        ?RateLimitExceededException $rateLimited = null,
     ): Response {
-        if (!$limiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted()) {
+        if ($rateLimited instanceof RateLimitExceededException) {
             return new Response(null, Response::HTTP_TOO_MANY_REQUESTS);
         }
 

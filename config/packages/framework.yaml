@@ -16,6 +16,8 @@ framework:
         # A session idle for a day is deleted by PHP's garbage collector (PHP's default is
         # 24 minutes). Being logged in lasts longer: the remember-me cookie (security.yaml, a month).
         gc_maxlifetime: 86400
+        # Symfony 9.0's behaviour: a value read from the session is a copy, only set() saves a change.
+        isolate_attributes: true
 
     http_client:
         scoped_clients:
@@ -70,5 +72,4 @@ when@test:
         # No real HTTP request in tests (Ollama included: we do not unload the machine's GPU).
         http_client:
             mock_response_factory: App\Tests\MockOllama
-        session:
-            storage_factory_id: session.storage.factory.mock_file
+        # Since Symfony 8.2, framework.test also sets the mock session storage and the lowest password hashing costs.

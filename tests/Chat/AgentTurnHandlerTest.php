@@ -85,7 +85,6 @@ use Symfony\Component\Mercure\MockHub;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -271,9 +270,7 @@ final class AgentTurnHandlerTest extends KernelTestCase
         self::assertNull($container->get(BankImageRepository::class)->ofSubject('Okapi', 'fr'));
         self::assertNull($container->get(TurnProgress::class)->lastFailure($conversation->getId()));
         // ...and queued, to be looked up again a minute later.
-        $transport = $container->get('messenger.transport.background');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-        $queued = array_values(array_filter($transport->getSent(), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof BankImagesRequested));
+        $queued = array_values(array_filter(self::getQueuedMessages('background'), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof BankImagesRequested));
         self::assertCount(1, $queued);
         self::assertEquals(new BankImagesRequested($conversation->getId()->toRfc4122(), 'fr', ['Okapi']), $queued[0]->getMessage());
         self::assertSame(BankImagesRequested::DELAY_MS, $queued[0]->last(DelayStamp::class)?->getDelay());

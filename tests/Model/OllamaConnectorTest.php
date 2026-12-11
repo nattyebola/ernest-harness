@@ -26,7 +26,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Uid\Uuid;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
@@ -46,7 +45,7 @@ final class OllamaConnectorTest extends WebTestCase
     {
         $this->client = self::createClient();
         MockOllama::reset();
-        $this->transport()->reset();
+        self::getMessengerTransport('async')->reset();
     }
 
     public function testADownloadIsQueuedAndTheConnectorKeepsItsModelMeanwhile(): void
@@ -59,7 +58,7 @@ final class OllamaConnectorTest extends WebTestCase
         $connector = $this->connector($key);
         self::assertSame('qwen3:14b', $connector->getModel(), 'The connector keeps working during the download.');
         self::assertSame('qwen3:0.6b', $connector->getPendingModel());
-        $sent = $this->transport()->getSent();
+        $sent = self::getQueuedMessages('async');
         self::assertCount(1, $sent);
         self::assertEquals(new OllamaPullRequested((int) $connector->getId(), 'qwen3:0.6b'), $sent[0]->getMessage());
     }
@@ -94,7 +93,7 @@ final class OllamaConnectorTest extends WebTestCase
 
         self::assertSame('qwen3:0.6b', $this->connector($key)->getModel());
         self::assertSame(['qwen3:14b', 'qwen3:0.6b'], $this->storedModels(), 'Kept while the turn runs.');
-        $later = array_values(array_filter($this->transport()->getSent(), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof OllamaModelDeletionRequested));
+        $later = array_values(array_filter(self::getQueuedMessages('async'), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof OllamaModelDeletionRequested));
         self::assertCount(1, $later);
         self::assertEquals(new OllamaModelDeletionRequested('qwen3:14b'), $later[0]->getMessage());
         self::assertSame(Connectors::DELETION_DELAY_MS, $later[0]->last(DelayStamp::class)?->getDelay());
@@ -208,7 +207,7 @@ final class OllamaConnectorTest extends WebTestCase
         $this->actions()->download($this->connector($key), 'qwen3:0.6b', 'admin@example.com');
         $this->actions()->download($this->connector($key), 'qwen3:1.7b', 'admin@example.com');
 
-        foreach ($this->transport()->getSent() as $envelope) {
+        foreach (self::getQueuedMessages('async') as $envelope) {
             $message = $envelope->getMessage();
             // A deletion put off is checked by the test that expects it.
             if ($message instanceof OllamaModelDeletionRequested) {
@@ -230,7 +229,7 @@ final class OllamaConnectorTest extends WebTestCase
             self::fail('An invalid name must be refused.');
         } catch (\InvalidArgumentException) {
         }
-        self::assertSame([], $this->transport()->getSent());
+        self::assertSame([], self::getQueuedMessages('async'));
 
         $this->actions()->download($this->connector($key), 'qwen3', 'admin@example.com');
         self::assertSame('qwen3:latest', $this->connector($key)->getPendingModel(), "Ollama's own name: a connector compares names with /api/tags.");
@@ -273,7 +272,7 @@ final class OllamaConnectorTest extends WebTestCase
         $page->set('modelName', 'qwen3:0.6b');
         $page->call('download');
         // Taken now: the next Live requests run in a new kernel, with an empty in-memory transport.
-        $sent = $this->transport()->getSent();
+        $sent = self::getQueuedMessages('async');
         self::assertCount(1, $sent);
         self::getContainer()->get(OllamaDownloads::class)->report((int) $key, 1_500_000_000, 3_000_000_000);
         $crawler = $page->refresh()->render()->crawler();
@@ -299,7 +298,7 @@ final class OllamaConnectorTest extends WebTestCase
         $key = self::ollama('qwen3:14b');
         $this->actions()->download($this->connector($key), 'qwen3:0.6b', 'admin@example.com');
         // Taken now: the Live requests below run in a new kernel, with an empty in-memory transport.
-        $message = $this->transport()->getSent()[0]->getMessage();
+        $message = self::getQueuedMessages('async')[0]->getMessage();
         self::assertInstanceOf(OllamaPullRequested::class, $message);
         $this->client->loginUser($this->admin());
         $page = $this->createLiveComponent('ConnectorList', [], $this->client);
@@ -366,7 +365,7 @@ final class OllamaConnectorTest extends WebTestCase
     private function downloadNow(string $key, string $model): void
     {
         $this->actions()->download($this->connector($key), $model, 'admin@example.com');
-        foreach ($this->transport()->getSent() as $envelope) {
+        foreach (self::getQueuedMessages('async') as $envelope) {
             $message = $envelope->getMessage();
             // A deletion put off is checked by the test that expects it.
             if ($message instanceof OllamaModelDeletionRequested) {
@@ -387,14 +386,6 @@ final class OllamaConnectorTest extends WebTestCase
     private function actions(): Connectors
     {
         return self::getContainer()->get(Connectors::class);
-    }
-
-    private function transport(): InMemoryTransport
-    {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-
-        return $transport;
     }
 
     private function admin(): User

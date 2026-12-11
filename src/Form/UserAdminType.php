@@ -19,7 +19,6 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\Length;
-use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * @extends AbstractType<User>
@@ -45,11 +44,10 @@ final class UserAdminType extends AbstractType
                 'label' => 'user.admin',
                 'required' => false,
                 // The database still holds the stored roles: the count includes this account until the flush.
-                'constraints' => [new Callback(function (mixed $admin, ExecutionContextInterface $context) use ($wasAdmin): void {
-                    if ($wasAdmin && true !== $admin && $this->users->countAdmins() <= 1) {
-                        $context->addViolation('user.admin.last_admin');
-                    }
-                })],
+                'constraints' => [new Callback(
+                    fn (mixed $admin): bool => !$wasAdmin || true === $admin || $this->users->countAdmins() > 1,
+                    message: 'user.admin.last_admin',
+                )],
             ]);
         LocaleTimezoneFields::add($builder);
 

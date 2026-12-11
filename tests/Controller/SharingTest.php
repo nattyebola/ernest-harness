@@ -16,8 +16,6 @@ use App\User\UserManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Messenger\Envelope;
-use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Uid\Uuid;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
@@ -82,11 +80,11 @@ final class SharingTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Your share of this month', $refused->filter('.alert-warning')->text());
         self::assertSame('Bonjour', $refused->filter('textarea[name="message[text]"]')->text(), 'The text stays in the form.');
-        self::assertSame(0, $this->turnCount());
+        self::assertQueuedMessageCount(0, 'async', AgentTurn::class);
 
         $this->createLiveComponent('NewConversation', [], $this->client)
             ->submitForm(['message' => ['connector' => $this->local, 'text' => 'Bonjour']], 'send');
-        self::assertSame(1, $this->turnCount(), 'Local models are free: not limited.');
+        self::assertQueuedMessageCount(1, 'async', AgentTurn::class, 'Local models are free: not limited.');
     }
 
     public function testFromAConversationTheMessageIsRefusedToo(): void
@@ -101,7 +99,7 @@ final class SharingTest extends WebTestCase
             ->render()->crawler();
 
         self::assertStringContainsString('Your share of this month', $refused->filter('.alert-warning')->text());
-        self::assertSame(0, $this->turnCount());
+        self::assertQueuedMessageCount(0, 'async', AgentTurn::class);
     }
 
     public function testTheSharingPageIsForAdminsOnly(): void
@@ -184,16 +182,5 @@ final class SharingTest extends WebTestCase
     {
         $this->entityManager->persist(new ModelCall(new \DateTimeImmutable(), 'qwen/qwen4-max', 0.001, $user->getId(), promptTokens: $tokens, completionTokens: 0, turnId: '0193d1a0-0000-7000-8000-0000000000e1'));
         $this->entityManager->flush();
-    }
-
-    /**
-     * Turns queued by the last request (the in-memory transport is reset between requests).
-     */
-    private function turnCount(): int
-    {
-        $transport = self::getContainer()->get('messenger.transport.async');
-        self::assertInstanceOf(InMemoryTransport::class, $transport);
-
-        return \count(array_filter($transport->getSent(), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof AgentTurn));
     }
 }
