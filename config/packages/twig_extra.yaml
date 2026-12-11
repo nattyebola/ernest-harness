@@ -1,0 +1,14 @@
+twig_extra:
+    commonmark:
+        # The Markdown comes from the model (so potentially from a file read in the workspace):
+        # raw HTML is escaped and javascript: links are refused. XSS protection.
+        html_input: escape
+        allow_unsafe_links: false
+        # Tables: App\Markdown\MarkdownTablesExtension, which also wraps each one in a scrolling, focusable and named
+        # .table-responsive div (its name is translated at render time, so not set here).
+        # Links to another site (App\Markdown\ExternalLinksExtension, which also shows their host): no internal_hosts,
+        # every link with a host is external; relative links have none and are left alone.
+        external_link:
+            nofollow: external
+            noopener: external
+            noreferrer: external

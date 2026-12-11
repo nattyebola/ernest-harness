@@ -1,0 +1,62 @@
+{#
+    A ```scene block of a final answer (App\Markdown\Block\SceneBlock, docs/rendering.md):
+    a 3D scene drawn by scene_controller.js with three.js from the scene read by the
+    server (JSON in a value: the controller never reads the model's text), in the colours of the theme.
+    In the bubble the scene is still and takes no gesture (a finger on it scrolls the thread); the stage is itself the
+    button that shows it full screen (#enlarge-modal), where it turns (a finger, the mouse, the arrow keys or the
+    buttons) and zooms (pinch, wheel, + and -). "Play" starts what moves and becomes "Pause" (never moving by itself:
+    WCAG 2.2.2; its label changes, so no aria-pressed). Its text alternative: its title, then its labels in a list. Then
+    "Show the code".
+    Ignored by Live re-renders (data-live-ignore, by id): a drawn scene is not drawn again at each tick.
+    segment: its TextSegment (block: a SceneView); id: unique on the page.
+    Unreadable block: a note, then the code.
+#}
+{%- set view = segment.block -%}
+{%- if view.drawable -%}
+    {%- set scene = view.scene -%}
+    {%- set title = scene.title ?? 'chat.scene.title'|trans -%}
+    <figure class="markdown-scene" id="{{ id }}-figure" data-live-ignore {{ stimulus_controller('scene', {scene: scene}) }}>
+        {%- if scene.title -%}
+            <figcaption class="markdown-scene-title">{{ scene.title }}</figcaption>
+        {%- endif -%}
+        <button type="button" class="markdown-scene-stage markdown-enlarge border rounded" data-scene-target="stage"
+                data-bs-toggle="modal" data-bs-target="#enlarge-modal" data-enlarge data-enlarge-title="{{ title }}" data-action="scene#enlarge">
+            <span class="visually-hidden">{{ 'chat.enlarge_picture'|trans }} {{ 'chat.scene.label'|trans({title: title}) }}</span>
+            <span class="markdown-scene-placeholder placeholder-glow" aria-hidden="true" data-scene-target="placeholder"><span class="placeholder"></span></span>
+        </button>
+        <p class="small text-body-secondary fst-italic mb-1" data-scene-target="failure" hidden>{{ 'chat.scene.no_webgl'|trans }}</p>
+        {%- if scene.names is not empty -%}
+            <ul class="markdown-scene-legend list-unstyled small" aria-label="{{ 'chat.scene.legend'|trans }}">
+                {%- for name in scene.names -%}<li>{{ name }}</li>{%- endfor -%}
+            </ul>
+        {%- endif -%}
+        <div class="markdown-figure-actions">
+            {%- if scene.animated -%}
+                <button type="button" class="btn btn-sm btn-quiet" data-scene-target="play" data-action="scene#toggle">{{ ux_icon('bi:play-fill', {class: 'bi me-1'}) }}{{ 'chat.scene.play'|trans }}</button>
+            {%- endif -%}
+            <button type="button" class="btn btn-sm btn-quiet" data-bs-toggle="collapse" data-bs-target="#{{ id }}" aria-controls="{{ id }}" aria-expanded="false">{{ ux_icon('bi:code-slash', {class: 'bi me-1'}) }}{{ 'chat.diagram.code'|trans }}</button>
+        </div>
+        <div class="collapse" id="{{ id }}">{{ segment.text|fenced_code('scene')|markdown_to_html }}</div>
+        {#- What the controller puts under the full screen scene (outside this element: it wires them itself): its buttons, for whoever uses neither gestures nor keys -#}
+        <template data-scene-target="controls">
+            <div class="markdown-scene-controls" role="group" aria-label="{{ 'chat.scene.controls'|trans }}">
+                {%- for move, icon in {left: 'bi:arrow-counterclockwise', right: 'bi:arrow-clockwise', up: 'bi:arrow-up', down: 'bi:arrow-down', in: 'bi:zoom-in', out: 'bi:zoom-out'} -%}
+                    <button type="button" class="btn btn-sm btn-quiet" data-move="{{ move }}">{{ ux_icon(icon, {class: 'bi'}) }}<span class="visually-hidden">{{ ('chat.scene.move.' ~ move)|trans }}</span></button>
+                {%- endfor -%}
+                {%- if scene.animated -%}
+                    <button type="button" class="btn btn-sm btn-quiet" data-move="play">{{ ux_icon('bi:play-fill', {class: 'bi me-1'}) }}{{ 'chat.scene.play'|trans }}</button>
+                {%- endif -%}
+            </div>
+        </template>
+        <template data-scene-target="icons">
+            <span data-icon="play">{{ ux_icon('bi:play-fill', {class: 'bi me-1'}) }}{{ 'chat.scene.play'|trans }}</span>
+            <span data-icon="pause">{{ ux_icon('bi:pause-fill', {class: 'bi me-1'}) }}{{ 'chat.scene.pause'|trans }}</span>
+        </template>
+    </figure>
+{%- else -%}
+    <figure class="markdown-scene">
+        <p class="small text-body-secondary fst-italic mb-1">{{ 'chat.scene.failed'|trans }}</p>
+        {{ segment.text|fenced_code('scene')|markdown_to_html }}
+    </figure>
+{%- endif -%}
+

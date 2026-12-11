@@ -1,0 +1,19 @@
+{# Turbo asks for confirmation (data-turbo-confirm, in a Bootstrap modal: assets/turbo/confirm.js) before submitting;
+   the CSRF field carries the double-submit script. #}
+<form{{ attributes.defaults({method: 'post', action: action, class: 'd-inline', 'data-turbo-confirm': confirm, 'data-confirm-button': 'btn-danger'}) }}>
+    <input type="hidden" name="_token" value="{{ csrf_token(tokenId) }}" data-controller="csrf-protection">
+    {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    {% set text = label ?? 'action.delete'|trans %}
+    {% if compact %}
+        {# Its row's own text color (a red cross vanished on an orange active row, 1.2:1 in Superhero); deleting is
+           still said by its tooltip and aria-label, and asked for confirmation. #}
+        {# A cross by default; another icon (the title's bin) at the size of the pencil it stands next to. #}
+        {% set glyph = icon ?? 'bi:x-lg' %}
+        <button class="btn btn-sm btn-link btn-delete-compact p-0 px-1 text-decoration-none" data-bs-toggle="tooltip" data-bs-title="{{ text }}" aria-label="{{ text }}"
+            {%- if describedBy %} aria-describedby="{{ describedBy }}"{% endif %}{% if disabled %} disabled{% endif %}>{{ ux_icon(glyph, icon ? {width: '.875rem', height: '.875rem'} : {}) }}</button>
+    {% else %}
+        {# Quiet, its text in the mode's danger emphasis (.btn-quiet-danger, app.css): an outline button's text fell to
+           ~2:1 on some themes. The red filled button is the confirmation's. #}
+        <button class="btn btn-sm btn-quiet btn-quiet-danger"{% if describedBy %} aria-describedby="{{ describedBy }}"{% endif %}{% if disabled %} disabled{% endif %}>{{ text }}</button>
+    {% endif %}
+</form>

@@ -1,0 +1,6 @@
+{# Header of a drawer (Bootstrap offcanvas): its title and a close button; Bootstrap hides it where an offcanvas-xl
+   panel is a column of the page. Variables: id (the drawer's), title (translated). #}
+<div class="offcanvas-header">
+    <h2 class="offcanvas-title h6 mb-0" id="{{ id }}-title">{{ title }}</h2>
+    <twig:CloseButton dismiss="offcanvas" target="#{{ id }}" />
+</div>

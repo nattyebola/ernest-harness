@@ -1,0 +1,27 @@
+# Ernest behind another HTTPS proxy (Traefik, Caddy, nginx…), which ends TLS and speaks HTTP/2 and HTTP/3 to browsers
+# (docs/installation.md, "Three ways to serve Ernest"):
+#   PROXY_NETWORK=<the proxy's Docker network> TRUSTED_PROXIES=<the proxy's address or that network's subnet> \
+#     docker compose -f compose.yaml -f compose.proxy.yaml up -d --build
+# The proxy sends plain HTTP to http://php:8080 over that network; SERVER_NAME stays empty in .env.local.
+# Early Hints (103) go through it: FrankenPHP sends them on that connection, the proxy has to pass them on.
+services:
+  php:
+    networks: [default, sandbox, proxy]
+    environment:
+      # Requests come from the proxy: Symfony reads the client's address and scheme from its X-Forwarded-* headers
+      # (config/packages/framework.yaml), from it only. Never private_ranges: a client of the local network would
+      # choose the address the login throttling counts. From the shell, like PROXY_NETWORK: required.
+      SYMFONY_TRUSTED_PROXIES: ${TRUSTED_PROXIES:?the proxy's address or its network's subnet (docs/installation.md)}
+    # Traefik, for instance (its Docker provider; adapt the router's name, host, entry point and resolver):
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.docker.network=${PROXY_NETWORK:-proxy}"
+    #   - "traefik.http.routers.ernest.rule=Host(`ernest.example.org`)"
+    #   - "traefik.http.routers.ernest.entrypoints=websecure"
+    #   - "traefik.http.routers.ernest.tls.certresolver=letsencrypt"
+    #   - "traefik.http.services.ernest.loadbalancer.server.port=8080"
+
+networks:
+  proxy:
+    name: ${PROXY_NETWORK:-proxy}
+    external: true

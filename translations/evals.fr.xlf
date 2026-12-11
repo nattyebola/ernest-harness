@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vocabulary of the eval files (bin/console eval:run): "step.<key>" are the phrases of App\Eval\EvalStep "<key>",
+     variants separated by "|", {name} marks an argument. Not ICU: the braces stay as written. -->
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" target-language="fr" datatype="plaintext" original="file.ext">
+    <body>
+      <trans-unit id="step.file_containing" resname="step.file_containing">
+        <source>step.file_containing</source>
+        <target>le fichier "{path}" contenant :|le fichier "{path}" contenant</target>
+      </trans-unit>
+      <trans-unit id="step.files_from" resname="step.files_from">
+        <source>step.files_from</source>
+        <target>les fichiers de "{directory}"</target>
+      </trans-unit>
+      <trans-unit id="step.archived" resname="step.archived">
+        <source>step.archived</source>
+        <target>le dossier "{directory}" est archivé dans "{archive}"</target>
+      </trans-unit>
+      <trans-unit id="step.payslips" resname="step.payslips">
+        <source>step.payslips</source>
+        <target>10 bulletins de paie synthétiques de 2026 dans "{directory}"</target>
+      </trans-unit>
+      <trans-unit id="step.ask" resname="step.ask">
+        <source>step.ask</source>
+        <target>je demande :|je demande</target>
+      </trans-unit>
+      <trans-unit id="step.ask_inline" resname="step.ask_inline">
+        <source>step.ask_inline</source>
+        <target>je demande "{question}"|je demande : "{question}"</target>
+      </trans-unit>
+      <trans-unit id="step.ask_with_file" resname="step.ask_with_file">
+        <source>step.ask_with_file</source>
+        <target>je demande "{question}" en joignant "{file}"|je demande : "{question}" en joignant "{file}"</target>
+      </trans-unit>
+      <trans-unit id="step.answer_contains" resname="step.answer_contains">
+        <source>step.answer_contains</source>
+        <target>la réponse contient "{text}"</target>
+      </trans-unit>
+      <trans-unit id="step.answer_lacks" resname="step.answer_lacks">
+        <source>step.answer_lacks</source>
+        <target>la réponse ne contient pas "{text}"</target>
+      </trans-unit>
+      <trans-unit id="step.answer_diagram" resname="step.answer_diagram">
+        <source>step.answer_diagram</source>
+        <target>la réponse contient un schéma</target>
+      </trans-unit>
+      <trans-unit id="step.answer_without_diagram" resname="step.answer_without_diagram">
+        <source>step.answer_without_diagram</source>
+        <target>la réponse ne contient pas de schéma</target>
+      </trans-unit>
+      <trans-unit id="step.answer_questions" resname="step.answer_questions">
+        <source>step.answer_questions</source>
+        <target>la réponse pose au moins {count} questions à choix</target>
+      </trans-unit>
+      <trans-unit id="step.answer_without_choices" resname="step.answer_without_choices">
+        <source>step.answer_without_choices</source>
+        <target>la réponse ne propose pas de choix</target>
+      </trans-unit>
+      <trans-unit id="step.answer_diagram_or_figure" resname="step.answer_diagram_or_figure">
+        <source>step.answer_diagram_or_figure</source>
+        <target>la réponse contient un schéma ou une figure</target>
+      </trans-unit>
+      <trans-unit id="step.answer_figure" resname="step.answer_figure">
+        <source>step.answer_figure</source>
+        <target>la réponse contient une figure</target>
+      </trans-unit>
+      <trans-unit id="step.answer_map" resname="step.answer_map">
+        <source>step.answer_map</source>
+        <target>la réponse contient une carte</target>
+      </trans-unit>
+      <trans-unit id="step.answer_scene" resname="step.answer_scene">
+        <source>step.answer_scene</source>
+        <target>la réponse contient une scène 3D</target>
+      </trans-unit>
+      <trans-unit id="step.answer_moving_scene" resname="step.answer_moving_scene">
+        <source>step.answer_moving_scene</source>
+        <target>la réponse contient une scène 3D qui bouge</target>
+      </trans-unit>
+      <trans-unit id="step.answer_scene_or_figure" resname="step.answer_scene_or_figure">
+        <source>step.answer_scene_or_figure</source>
+        <target>la réponse contient une scène 3D ou une figure</target>
+      </trans-unit>
+      <trans-unit id="step.answer_image" resname="step.answer_image">
+        <source>step.answer_image</source>
+        <target>la réponse contient une image</target>
+      </trans-unit>
+      <trans-unit id="step.answer_number" resname="step.answer_number">
+        <source>step.answer_number</source>
+        <target>la réponse donne le nombre {number}</target>
+      </trans-unit>
+      <trans-unit id="step.file_exists" resname="step.file_exists">
+        <source>step.file_exists</source>
+        <target>le fichier "{path}" existe</target>
+      </trans-unit>
+      <trans-unit id="step.file_contains" resname="step.file_contains">
+        <source>step.file_contains</source>
+        <target>le fichier "{path}" contient "{text}"</target>
+      </trans-unit>
+      <trans-unit id="step.at_most_tool_calls" resname="step.at_most_tool_calls">
+        <source>step.at_most_tool_calls</source>
+        <target>au plus {count} appels d'outils|l'agent a fait au plus {count} appels d'outils</target>
+      </trans-unit>
+      <trans-unit id="step.no_retry" resname="step.no_retry">
+        <source>step.no_retry</source>
+        <target>le harness n'a pas relancé le tour</target>
+      </trans-unit>
+      <trans-unit id="step.command_containing" resname="step.command_containing">
+        <source>step.command_containing</source>
+        <target>l'agent a lancé une commande contenant "{text}"</target>
+      </trans-unit>
+      <trans-unit id="step.no_command_containing" resname="step.no_command_containing">
+        <source>step.no_command_containing</source>
+        <target>l'agent n'a lancé aucune commande contenant "{text}"</target>
+      </trans-unit>
+      <trans-unit id="step.no_command" resname="step.no_command">
+        <source>step.no_command</source>
+        <target>l'agent n'a lancé aucune commande</target>
+      </trans-unit>
+      <trans-unit id="step.annual_gross" resname="step.annual_gross">
+        <source>step.annual_gross</source>
+        <target>la réponse donne le brut annuel extrapolé, à {tolerance} € près</target>
+      </trans-unit>
+      <trans-unit id="step.monthly_csv" resname="step.monthly_csv">
+        <source>step.monthly_csv</source>
+        <target>le fichier "{path}" donne le brut de chaque mois</target>
+      </trans-unit>
+      <trans-unit id="step.compacted" resname="step.compacted">
+        <source>step.compacted</source>
+        <target>la conversation est résumée</target>
+      </trans-unit>
+      <trans-unit id="step.file_deleted" resname="step.file_deleted">
+        <source>step.file_deleted</source>
+        <target>le fichier "{path}" est supprimé</target>
+      </trans-unit>
+      <trans-unit id="step.no_repeated_command" resname="step.no_repeated_command">
+        <source>step.no_repeated_command</source>
+        <target>l'agent n'a pas lancé deux fois la même commande</target>
+      </trans-unit>
+      <trans-unit id="tag.runs" resname="tag.runs">
+        <source>tag.runs</source>
+        <target>essais</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

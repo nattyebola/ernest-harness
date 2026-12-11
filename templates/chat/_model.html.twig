@@ -1,0 +1,35 @@
+{#
+ # The conversation's header: floats at the top of the window while the thread scrolls (sticky), like the composer at
+ # the bottom. One row, compact (Modern Web Guidance: a persistent bar stays under 12 % of the viewport): the left
+ # panel's button (from xl, once it is folded), the title on one line, the model (from md, tablets included; below, a
+ # chip icon with its name as a tooltip), below xl the site's menu once the site bar has scrolled away, then "Files"
+ # with its count (FilesButton). Rename and delete are the title's own icons (ConversationTitle).
+ # The unavailable model's warning stays under it, in the thread's flow. A direct child of the conversation's column
+ # (ConversationView's root): a sticky element sticks only within its parent.
+ #}
+<div id="conversation-model" class="chat-header">
+    <div class="chat-header-row d-flex align-items-center column-gap-2">
+        {% include 'chat/_panel_toggle.html.twig' with {side: 'left', place: 'header'} %}
+        {# Renamed in place by its owner (its own Live Component: a turn's end does not close a field being edited). #}
+        <twig:ConversationTitle id="conversation-title" :conversationId="conversation.id.toRfc4122" />
+        <small class="d-none d-md-inline text-body-secondary text-truncate chat-header-model">{{ model_label(conversation.connector) }}</small>
+        {# On a phone (below md), the model as an icon (a chip, no border: quiet like the title's pencil, app.css) named by
+           its tooltip, shown on a tap too
+           (data-tooltip-tap, assets/bootstrap/tooltips.js); from md its name is written out. #}
+        {% set model = model_label(conversation.connector) %}
+        <button type="button" class="btn btn-sm btn-link p-0 px-1 text-decoration-none d-md-none flex-shrink-0 chat-header-chip" data-bs-toggle="tooltip" data-bs-title="{{ model }}" data-tooltip-tap aria-label="{{ 'chat.model_named'|trans({model: model}) }}">
+            {{- ux_icon('bi:cpu', {class: 'bi'}) -}}
+        </button>
+        {# The site's menu (base.html.twig's #nav drawer), here once the site bar has left the window: follow_controller.js
+           sets html.site-nav-away, CSS shows it (app.css). Below xl only: from xl the site bar is a horizontal one. #}
+        <button type="button" class="btn btn-sm btn-quiet d-xl-none flex-shrink-0 chat-header-menu" data-bs-toggle="offcanvas" data-bs-target="#nav" aria-controls="nav" aria-label="{{ 'nav.toggle'|trans }}">
+            {{- ux_icon('bi:list', {class: 'bi'}) -}}
+        </button>
+        {# The conversation's files: their count, and a click opens the file manager. #}
+        <twig:FilesButton id="files-button" :conversationId="conversation.id.toRfc4122" />
+
+    </div>
+</div>
+{% if not available %}
+    <div class="alert alert-warning" role="alert" id="model-unavailable">{{ 'model.unavailable_warning'|trans({model: model_label(conversation.connector)}) }}</div>
+{% endif %}

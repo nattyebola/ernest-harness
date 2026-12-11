@@ -1,0 +1,74 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    # The file secrets/app_secret: no default, a missing file stops the application rather than signing
+    # with an empty key.
+    secret: '%env(trim:file:APP_SECRET_FILE)%'
+
+    # Behind an HTTPS proxy (compose.proxy.yaml sets SYMFONY_TRUSTED_PROXIES to the proxy only), Symfony's defaults apply: the client's
+    # address, port and scheme read from X-Forwarded-For, -Port and -Proto; never -Host (the Host header stays the
+    # one the proxy routed on). Unset in development and when Ernest serves HTTPS itself: no proxy is trusted.
+
+    # Note that the session will be started ONLY if you read or write from it.
+    session:
+        # Sessions in var/ (mounted from the host): a container restart logs no one out.
+        handler_id: session.handler.native_file
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
+        # A session idle for a day is deleted by PHP's garbage collector (PHP's default is
+        # 24 minutes). Being logged in lasts longer: the remember-me cookie (security.yaml, a month).
+        gc_maxlifetime: 86400
+
+    http_client:
+        scoped_clients:
+            # Ollama's admin API (models loaded in VRAM, unloading). Injected via "HttpClientInterface $ollamaClient".
+            ollama.client:
+                base_uri: '%env(OLLAMA_URL)%'
+                timeout: 5
+            # Chat calls to the local model ("ollama" platform of ai.yaml). max_duration bounds a whole call,
+            # streaming included: a model that does not stop fails the turn instead of blocking the worker
+            # (the turn then goes to the "failed" transport, cf. messenger.yaml). num_predict (4096 tokens ≈ 90 s)
+            # should always cut first: this is the safety net, with headroom for loading the model.
+            # timeout (inactivity) as long: agent:chat does not stream, and Ollama sends nothing while qwen3 is
+            # thinking; the 60 s default (default_socket_timeout) failed long thoughts with "Idle timeout reached".
+            ollama.chat.client:
+                base_uri: '%env(OLLAMA_URL)%'
+                timeout: 300
+                max_duration: 300
+            # OpenRouter (agent open_router): long reasoning answers, same headroom as Ollama.
+            openrouter.client:
+                base_uri: 'https://openrouter.ai/api/'
+                timeout: 300
+                max_duration: 300
+            # Command sandbox (run_command tool). It cuts a command off by itself (30 s, after waiting up to 40 s for
+            # a lock: its conversation's, or the sandbox's to start a jail): max_duration is only the safety net if the
+            # container stops answering.
+            # timeout (inactivity) as long: php -S sends nothing before the command ends, so a 5 s timeout would fail
+            # every command or archive lasting more than 5 s ("Idle timeout") while the sandbox went on with it.
+            sandbox.client:
+                base_uri: '%env(SANDBOX_URL)%'
+                # The sandbox refuses any other caller: the file secrets/sandbox_token, given to php,
+                # worker and sandbox only.
+                auth_bearer: '%env(trim:file:SANDBOX_TOKEN_FILE)%'
+                timeout: 90
+                max_duration: 90
+            # Wikipedia's and Wikidata's APIs (App\Wikipedia\WikipediaArticles, App\Image\WikipediaImages): photos of the
+            # subjects named in ```image blocks, looked up by the worker at the end of a turn, and the articles of the
+            # model's wikipedia command (App\Wikipedia\WikipediaCommand), fetched by the worker during a turn. Wikimedia asks each client for a User-Agent of its
+            # own. Injected via "HttpClientInterface $wikimediaClient"; the class builds every URL itself.
+            wikimedia.client:
+                scope: 'https://([a-z]{2,3}\.wikipedia\.org|www\.wikidata\.org)/'
+                headers:
+                    User-Agent: '%app.wikimedia.user_agent%'
+                timeout: 5
+                max_duration: 15
+
+    #esi: true
+    #fragments: true
+
+when@test:
+    framework:
+        test: true
+        # No real HTTP request in tests (Ollama included: we do not unload the machine's GPU).
+        http_client:
+            mock_response_factory: App\Tests\MockOllama
+        session:
+            storage_factory_id: session.storage.factory.mock_file

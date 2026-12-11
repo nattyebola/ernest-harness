@@ -1,0 +1,72 @@
+{#
+    An ```image block of a final answer (App\Markdown\Block\ImageBlock, docs/rendering.md): the photos of a subject in a
+    carousel (those of its Wikipedia article and Wikidata item, found by the worker; loaded by the browser from
+    thumb.wikimedia.org, no referrer sent), each with its credits; or an image of the workspace (the file as it is now, through the file manager's preview route). Its caption and "Show the code".
+    Each image is itself the button that shows it full screen (#enlarge-modal, assets/bootstrap/enlarge.js, the photo
+    shown; no separate "Enlarge" under it), named "Enlarge:" and its alt text.
+    The carousel never moves by itself; its buttons sit under it (nothing over the photo, large enough for a finger).
+    It is ignored by Live re-renders (data-live-ignore, by id): the photo the user went to stays.
+    Each image has its size (width, height): its place is kept while it loads (lazy: most of a thread is off screen,
+    and a hidden photo loads only when it is shown).
+    segment: its TextSegment (block: an ImageView); id: unique on the page; conversationId: the conversation shown.
+    Unreadable block, missing file, no photo found or not looked up yet: a note, then the code.
+#}
+{%- set image = segment.block -%}
+{%- set code = segment.text|fenced_code('image') -%}
+{%- set photos = image.photo and image.photo.found ? image.photo.photos : [] -%}
+{%- set shown = image.file ? workspace_image(conversationId ?? null, image.file) : null -%}
+{%- set title = image.caption ?? (photos is not empty ? image.photo.title : 'chat.image.title'|trans) -%}
+<figure class="markdown-image" id="{{ id }}-figure" data-live-ignore>
+    {%- if shown or photos is not empty -%}
+        {%- if shown -%}
+            <button type="button" class="markdown-enlarge" data-bs-toggle="modal" data-bs-target="#enlarge-modal" data-enlarge="copy" data-enlarge-title="{{ title }}">
+                <span class="visually-hidden">{{ 'chat.enlarge_picture'|trans }} </span>
+                <img class="markdown-image-picture border rounded" src="{{ shown.url }}"{% if shown.width and shown.height %} width="{{ shown.width }}" height="{{ shown.height }}"{% endif %}
+                     alt="{{ image.caption ?? 'chat.image.label_file'|trans({file: image.file}) }}" loading="lazy" data-enlarge-part>
+            </button>
+        {%- else -%}
+            <div class="carousel slide" id="{{ id }}-photos" role="region" aria-roledescription="{{ 'chat.image.carousel'|trans }}" aria-label="{{ title }}">
+                <div class="carousel-inner">
+                    {%- for photo in photos -%}
+                        <div class="carousel-item{{ loop.first ? ' active' }}" role="group" aria-roledescription="{{ 'chat.image.slide'|trans }}" aria-label="{{ 'chat.image.position'|trans({number: loop.index, count: photos|length}) }}">
+                            <button type="button" class="markdown-enlarge" data-bs-toggle="modal" data-bs-target="#enlarge-modal" data-enlarge="copy" data-enlarge-title="{{ title }}">
+                                <span class="visually-hidden">{{ 'chat.enlarge_picture'|trans }} </span>
+                                <img class="markdown-image-picture border rounded" src="{{ photo.url }}" width="{{ photo.width }}" height="{{ photo.height }}"
+                                     alt="{{ title }}" loading="lazy" referrerpolicy="no-referrer" data-enlarge-part>
+                            </button>
+                            <p class="markdown-image-credit small text-body-secondary mb-0" data-enlarge-part>
+                                {%- if photos|length > 1 -%}{{ 'chat.image.position'|trans({number: loop.index, count: photos|length}) }} · {% endif -%}
+                                {{- 'chat.image.credit'|trans({artist: photo.artist ?? '', known: photo.artist ? 'yes' : 'no', licence: photo.licence}) }}
+                                <a href="{{ photo.source }}" target="_blank" rel="noopener noreferrer">{{ 'chat.image.source'|trans }}{{ ux_icon('bi:box-arrow-up-right', {class: 'bi ms-1'}) }}<span class="visually-hidden"> {{ 'link.new_tab'|trans }}</span></a>
+                            </p>
+                        </div>
+                    {%- endfor -%}
+                </div>
+            </div>
+        {%- endif -%}
+        {%- if image.caption -%}
+            <figcaption class="markdown-image-caption" data-enlarge-part>{{ image.caption }}</figcaption>
+        {%- endif -%}
+        <div class="markdown-figure-actions">
+            {%- if photos|length > 1 -%}
+                <button type="button" class="btn btn-sm btn-quiet" data-bs-target="#{{ id }}-photos" data-bs-slide="prev">{{ ux_icon('bi:chevron-left', {class: 'bi me-1'}) }}{{ 'chat.image.previous'|trans }}</button>
+                <button type="button" class="btn btn-sm btn-quiet" data-bs-target="#{{ id }}-photos" data-bs-slide="next">{{ 'chat.image.next'|trans }}{{ ux_icon('bi:chevron-right', {class: 'bi ms-1'}) }}</button>
+            {%- endif -%}
+            <button type="button" class="btn btn-sm btn-quiet" data-bs-toggle="collapse" data-bs-target="#{{ id }}" aria-controls="{{ id }}" aria-expanded="false">{{ ux_icon('bi:code-slash', {class: 'bi me-1'}) }}{{ 'chat.diagram.code'|trans }}</button>
+        </div>
+        <div class="collapse" id="{{ id }}">{{ code|markdown_to_html }}</div>
+    {%- else -%}
+        <p class="small text-body-secondary fst-italic mb-1">
+            {%- if not image.readable -%}
+                {{ 'chat.image.failed'|trans }}
+            {%- elseif image.file -%}
+                {{ 'chat.image.no_file'|trans({file: image.file}) }}
+            {%- elseif image.photo -%}
+                {{ 'chat.image.no_photo'|trans({subject: image.subject}) }}
+            {%- else -%}
+                {{ 'chat.image.pending'|trans({subject: image.subject}) }}
+            {%- endif -%}
+        </p>
+        {{ code|markdown_to_html }}
+    {%- endif -%}
+</figure>

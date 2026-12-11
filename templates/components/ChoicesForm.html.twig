@@ -1,0 +1,30 @@
+{#
+    The agent's questions with their choices (ChoicesForm). The text between the blocks is never re-rendered by this
+    component (data-live-ignore, matched by id): formulas and diagrams drawn by their controllers stay drawn.
+    The form's submit event also reaches the conversation's follow controller, which keeps the end in view.
+#}
+{% set base = 'choices-' ~ messageId %}
+{% set questions = this.questions %}
+{% set given = this.given %}
+{% set answerable = this.answerable %}
+{% set lone = this.lone %}
+{% set drawn = drawn_in_browser(text) %}
+<div{{ attributes }}>
+    <form class="markdown chat-choices-form" data-turbo-prefetch="false" novalidate
+          data-action="live#action:prevent" data-live-action-param="answer"
+          {%- if drawn is not empty %} {{ drawing_attributes(drawn) }}{% endif %}>
+        {%- for block in drawn|filter(block => block.template) -%}{% include block.template %}{%- endfor -%}
+        {%- include 'chat/_segments.html.twig' with {segments: this.segments, prefix: base, form: true, conversationId: this.conversationId} -%}
+        {%- if answerable and not lone -%}
+            <div class="chat-choices-submit">
+                <button type="submit" class="btn btn-primary">{{ ux_icon('bi:arrow-up', {class: 'bi me-2'}) }}{{ (questions|length > 1 ? 'chat.choices.send_all' : 'chat.choices.send')|trans }}</button>
+            </div>
+        {%- elseif given -%}
+            <p class="chat-choices-sent small text-body-secondary">{{ ux_icon('bi:check2', {class: 'bi me-1'}) }}{{ 'chat.choices.sent'|trans }}</p>
+        {%- endif -%}
+        {# Why the answers were not sent. Always rendered: a live region announces changes to an element already there. #}
+        <div class="chat-choices-feedback" role="status">
+            {%- if this.error -%}<div class="alert alert-warning mt-2 mb-0">{{ this.error|trans }}</div>{%- endif -%}
+        </div>
+    </form>
+</div>

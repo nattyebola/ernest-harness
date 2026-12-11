@@ -1,0 +1,24 @@
+{#- message-<id>: where a search result opens the conversation (ConversationList), on a question or a text of the agent. -#}
+{% if entry.kind == 'user' %}
+    <div class="chat-msg chat-user"{% if entry.messageId %} id="message-{{ entry.messageId }}"{% endif %}>{% include 'chat/_speaker.html.twig' with {speaker: 'user'} %}{% include 'chat/_message_id.html.twig' with {id: entry.messageId} %}{% include 'chat/_question.html.twig' with {text: entry.text} %}{% include 'chat/_copy.html.twig' with {text: entry.markdown} %}</div>
+{% elseif entry.kind == 'bubble' %}
+    {# Everything the agent wrote and did for one question, in order (TranscriptBuilder::fold()). #}
+    <div class="chat-msg chat-assistant chat-bubble">
+        {% include 'chat/_speaker.html.twig' with {speaker: 'agent'} %}
+        {% for part in entry.parts %}
+            {% include 'chat/_part.html.twig' with {entry: part} %}
+        {% endfor %}
+        {# Read it aloud, copy its texts as Markdown, then what the turn cost: at the bubble's bottom right (CSS), the "$" last. #}
+        {% if listen|default(null) %}{% include 'chat/_listen.html.twig' with {bubble: entry} %}{% endif %}
+        {% include 'chat/_copy.html.twig' with {text: entry.markdown} %}
+        {% if entry.usage and entry.usage.hasCost %}<div class="chat-turn-usage">{% include 'chat/_usage.html.twig' with {usage: entry.usage} %}</div>{% endif %}
+    </div>
+{% elseif entry.kind == 'cost' %}
+    {# A turn's cost not folded into its bubble (TranscriptBuilder::fold() puts it at the bubble's foot). #}
+    {% if entry.usage and entry.usage.hasCost %}<div class="chat-turn-usage">{% include 'chat/_usage.html.twig' with {usage: entry.usage} %}</div>{% endif %}
+{% elseif entry.kind == 'compaction' %}
+    {% include 'chat/_compaction.html.twig' with {compaction: entry.compaction} %}
+{% else %}
+    {# An agent entry rendered on its own (entries not folded by TranscriptBuilder::fold()): in a bubble of its own. #}
+    <div class="chat-msg chat-assistant chat-bubble">{% include 'chat/_speaker.html.twig' with {speaker: 'agent'} %}{% include 'chat/_part.html.twig' %}{% include 'chat/_copy.html.twig' with {text: entry.markdown} %}</div>
+{% endif %}

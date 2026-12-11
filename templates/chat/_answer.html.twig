@@ -1,0 +1,7 @@
+{# The end of a running turn's bubble (Turn component): its place in the queue, then the text being written, in its own
+   component (TurnAnswer), re-rendered alone at each text tick. #}
+{% if state.text is empty and queued is not null %}
+    {# Not yet picked up by the worker: its place in the queue, updated live (TurnQueuePublisher). #}
+    <span class="text-body-secondary"><span class="spinner-grow spinner-grow-sm me-2"></span>{{ 'chat.queued'|trans({ahead: queued.ahead, own: queued.own, others: queued.ahead - queued.own}) }}</span>
+{% endif %}
+<twig:TurnAnswer :id="'turn-answer-' ~ turnId" :key="'answer-' ~ turnId" :conversationId="conversationId" :turnId="turnId" :prefix="'writing-' ~ parts|length" />

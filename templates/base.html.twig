@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+{# The color mode its theme was built for (Themes::DARK): a dark Bootswatch theme only gets its dark variables under
+   data-bs-theme="dark". A theme change reloads the whole page (data-turbo-track below), so this attribute follows.
+   The default theme follows the system (Flatly in light mode, Darkly in dark mode): set by the script below. #}
+{% set color_mode = theme_color_mode() %}
+<html lang="{{ app.request.locale }}"{% if color_mode %} data-bs-theme="{{ color_mode }}"{% endif %}>
+    <head>
+        <meta charset="UTF-8">
+        {# resizes-content: the on-screen keyboard shrinks the page (Chrome on Android), so the composer docked at the
+           bottom (sticky) stays above it. #}
+        <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+        {# The schemes the page supports, known before any stylesheet: the browser paints its canvas (and scrollbars,
+           form controls) in the right one from the start: the mode of the theme shown, both for the default. #}
+        <meta name="color-scheme" content="{{ color_mode ?: 'light dark' }}">
+        {# This response's script nonce (Content-Security-Policy, nelmio_security.yaml), read by Turbo for the scripts
+           and styles it inserts itself (its progress bar, a script of a page it renders). #}
+        <meta name="csp-nonce" content="{{ csp_nonce('script') }}">
+        {% if not color_mode %}
+            {# Default theme: Darkly, built for Bootstrap's dark mode, when the system is dark; Flatly otherwise (their
+               stylesheets below carry the matching media query). Bootstrap's mode is an attribute, so only a script
+               can follow the system: on <html> and on every [data-theme-follows-system] (the navbar declares its own
+               mode), before the first paint (the observer sees each element as it is parsed), on a page Turbo renders
+               and when the system switches. #}
+            <script nonce="{{ csp_nonce('script') }}">
+                (() => {
+                    const dark = matchMedia('(prefers-color-scheme: dark)');
+                    const apply = (root) => {
+                        const mode = dark.matches ? 'dark' : 'light';
+                        document.documentElement.dataset.bsTheme = mode;
+                        root.querySelectorAll('[data-theme-follows-system]').forEach((element) => { element.dataset.bsTheme = mode; });
+                    };
+                    apply(document);
+                    const observer = new MutationObserver(() => apply(document));
+                    observer.observe(document.documentElement, {childList: true, subtree: true});
+                    document.addEventListener('DOMContentLoaded', () => { observer.disconnect(); apply(document); }, {once: true});
+                    document.addEventListener('turbo:before-render', (event) => apply(event.detail.newBody));
+                    dark.addEventListener('change', () => apply(document));
+                })();
+            </script>
+        {% endif %}
+        <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>🤖</text></svg>">
+        {# The account's Bootswatch theme, or the default's, before app.css (importmap) which builds on it.
+           reload: when the theme changes (login, logout), Turbo loads the whole page instead of merging the head,
+           which would append the new stylesheet after app.css and let it override the harness's own rules. #}
+        {% for stylesheet in theme_stylesheets() %}
+            <link rel="stylesheet" href="{{ asset(stylesheet.path) }}" media="{{ stylesheet.media }}" data-turbo-track="reload">
+        {% endfor %}
+        {# The nonce on the import map and its entry point: every other module comes from them ('strict-dynamic'). #}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app', {nonce: csp_nonce('script')}) }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body class="bg-body-tertiary">
+        {# Skip link (WCAG 2.4.1): first stop of the keyboard, shown only when focused, over the page (app.css). To the
+           page's own content: on the conversation pages, the thread, past the conversations column (chat/layout).
+           data-turbo="false": the browser's own jump to the anchor. #}
+        <a class="skip-link visually-hidden-focusable btn btn-primary" href="#content" data-turbo="false">{{ 'nav.skip'|trans }}</a>
+        {# A navbar declares its own color mode (Bootstrap 5.3): a theme compiles .navbar's links for a light bar
+           (#222 in Darkly), only .navbar[data-bs-theme=dark] gets light ones. Same mode as the page; for the default,
+           set by the head's script (data-theme-follows-system).
+           Mobile first: below xl (phones and tablets), the menu is a drawer (offcanvas) opened by the hamburger; from xl
+           (desktops), the same links in a horizontal bar. Language and theme are chosen in the preferences (/profile),
+           never here. #}
+        {% set route = app.request.attributes.get('_route') ?? '' %}
+        {# Named: the page has other navigations (the conversations, the visitor's languages). Every icon is decoration
+           (ux_icon() sets aria-hidden), next to the visible text that names the link. #}
+        <nav class="navbar navbar-expand-xl bg-body border-bottom mb-3 mb-md-4" aria-label="{{ 'nav.main'|trans }}"{% if color_mode %} data-bs-theme="{{ color_mode }}"{% else %} data-theme-follows-system{% endif %}>
+            <div class="container">
+                <a class="navbar-brand fw-semibold" href="{{ path('app_home') }}">{{ ux_icon('bi:robot', {class: 'bi me-1'}) }}{{ 'app.name'|trans }}</a>
+                {% if app.user %}
+                    <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#nav" aria-controls="nav" aria-label="{{ 'nav.toggle'|trans }}">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="offcanvas offcanvas-end" tabindex="-1" id="nav" aria-labelledby="nav-title">
+                        <div class="offcanvas-header border-bottom">
+                            {# Who is signed in: the address left the bar with the preferences link. #}
+                            <h2 class="offcanvas-title h6 mb-0 text-truncate" id="nav-title">{{ app.user.email }}</h2>
+                            <twig:CloseButton dismiss="offcanvas" target="#nav" />
+                        </div>
+                        {# flex-grow-1: the list takes the bar's width from xl, so that "log out" goes to its right end. #}
+                        <div class="offcanvas-body flex-grow-1">
+                            <ul class="navbar-nav flex-grow-1 align-items-xl-center">
+                                {# Opens the conversations drawer (it closes this one). Hidden where the list is a column
+                                   of the page (conversation pages from xl, chat/layout.html.twig). #}
+                                <li class="nav-item{% block conversations_nav_class %}{% endblock %}">
+                                    <button type="button" class="nav-link" data-bs-toggle="offcanvas" data-bs-target="#conversations" aria-controls="conversations">{{ ux_icon('bi:chat-left-text', {class: 'bi me-2'}) }}{{ 'nav.conversations'|trans }}</button>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link{{ route == 'app_files' ? ' active' }}" href="{{ path('app_files') }}"{% if route == 'app_files' %} aria-current="page"{% endif %}>{{ ux_icon('bi:folder2-open', {class: 'bi me-2'}) }}{{ 'nav.files'|trans }}</a>
+                                </li>
+                                <li class="nav-item">
+                                    {# Its two sections (profile/layout.html.twig): "page" on the first, "true" on the other (it leads back). #}
+                                    {% set in_profile = route in ['app_profile', 'app_profile_password'] %}
+                                    <a class="nav-link{{ in_profile ? ' active' }}" href="{{ path('app_profile') }}"{% if in_profile %} aria-current="{{ route == 'app_profile' ? 'page' : 'true' }}"{% endif %}>{{ ux_icon('bi:sliders', {class: 'bi me-2'}) }}{{ 'nav.preferences'|trans }}</a>
+                                </li>
+                                {% if is_granted('ROLE_ADMIN') %}
+                                    {# The administration's sections are its own menu (templates/admin/layout.html.twig). #}
+                                    {% set in_admin = route starts with 'admin' %}
+                                    <li class="nav-item">
+                                        <a class="nav-link{{ in_admin ? ' active' }}" href="{{ path('admin') }}"{% if in_admin %} aria-current="true"{% endif %}>{{ ux_icon('bi:shield-lock', {class: 'bi me-2'}) }}{{ 'nav.admin'|trans }}</a>
+                                    </li>
+                                {% endif %}
+                                <li class="nav-item ms-xl-auto">
+                                    {# data-turbo="false": a real navigation empties Turbo's in-memory page cache, so Back
+                                       after a logout cannot show the previous account's pages on a shared device. #}
+                                    <form method="post" action="{{ path('app_logout') }}" data-turbo="false">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
+                                        <button class="nav-link">{{ ux_icon('bi:box-arrow-right', {class: 'bi me-2'}) }}{{ 'nav.logout'|trans }}</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </nav>
+
+        {# id="content": the skip link's target; the conversation pages put it on their middle column instead. #}
+        <main class="{% block main_class %}container{% endblock %}"{% block main_id %} id="content"{% endblock %}>
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade show" role="alert">
+                        {{ message|trans }}
+                        <twig:CloseButton dismiss="alert" />
+                    </div>
+                {% endfor %}
+            {% endfor %}
+            {% block body %}{% endblock %}
+        </main>
+
+        {# Asks for data-turbo-confirm (assets/turbo/confirm.js) in the theme, never the browser's confirm(). #}
+        <div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-modal-message" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-body">
+                        <p class="mb-0" id="confirm-modal-message" data-confirm-message></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">{{ 'action.cancel'|trans }}</button>
+                        <button type="button" class="btn btn-primary" data-confirm-accept="{{ 'action.confirm'|trans }}">{{ 'action.confirm'|trans }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# The signed-in account's conversations, a drawer opened from the menu on every page. The conversation pages
+           replace it with their left column, which is the same drawer below xl (chat/layout.html.twig). #}
+        {% block conversations_drawer %}
+            {% if app.user %}
+                <aside class="offcanvas offcanvas-start chat-drawer" tabindex="-1" id="conversations" aria-labelledby="conversations-title">
+                    {% include 'chat/_drawer_header.html.twig' with {id: 'conversations', title: 'nav.conversations'|trans} %}
+                    <div class="offcanvas-body pt-0">
+                        <twig:ConversationList id="conversation-list" :currentId="null" />
+                    </div>
+                </aside>
+            {% endif %}
+        {% endblock %}
+    </body>
+</html>

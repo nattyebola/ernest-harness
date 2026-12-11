@@ -1,0 +1,30 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'system_prompt' %}
+
+{% block title %}{{ 'nav.admin_system_prompt'|trans }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<h1 class="h3 mb-2">{{ 'admin.system_prompt.title'|trans }}</h1>
+<p class="text-body-secondary">{{ 'admin.system_prompt.help'|trans }}</p>
+<twig:SystemPromptForm />
+
+{# Each chat connector's own prompt (it wins over the global one): the only place for prompts. #}
+<section class="mt-4" aria-labelledby="connector-prompts-title">
+    <h2 class="h5" id="connector-prompts-title">{{ 'admin.system_prompt.connectors'|trans }}</h2>
+    <p class="small text-body-secondary">{{ 'admin.system_prompt.connectors_help'|trans }}</p>
+    {% if connectors is empty %}
+        <p class="text-body-secondary">{{ 'admin.connectors.none'|trans }}</p>
+    {% else %}
+        <ul class="list-group admin-form">
+            {% for connector in connectors %}
+                <li class="list-group-item d-flex flex-wrap align-items-center gap-2" id="connector-prompt-{{ connector.key }}">
+                    <a class="me-auto py-1" href="{{ path('admin_connector_system_prompt', {id: connector.key}) }}">
+                        <span class="text-body-secondary">#{{ connector.key }}</span> {{ connector.model ? connector.adminLabel : ('admin.connectors.type.' ~ connector.type.value)|trans }}
+                    </a>
+                    <span class="badge {{ connector.systemPrompt.overridden ? 'text-bg-primary' : 'text-bg-secondary' }}">{{ (connector.systemPrompt.overridden ? 'admin.system_prompt.own' : 'admin.system_prompt.inherited')|trans }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'system_prompt' %}
+
+{% block title %}{{ 'admin.system_prompt.title'|trans }} · #{{ connector.key }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<a class="d-inline-block py-2 mb-2" href="{{ path('admin_system_prompt') }}">{{ ux_icon('bi:arrow-left', {class: 'bi me-1'}) }}{{ 'nav.admin_system_prompt'|trans }}</a>
+<h1 class="h3 mb-2">{{ 'admin.system_prompt.title'|trans }} <small class="text-body-secondary">#{{ connector.key }}{% if connector.model %} · {{ connector.adminLabel }}{% endif %}</small></h1>
+<p class="text-body-secondary">{{ 'admin.system_prompt.connector_help'|trans }}</p>
+<twig:SystemPromptForm :connector="connector.key" />
+{% endblock %}

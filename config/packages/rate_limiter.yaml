@@ -1,0 +1,52 @@
+framework:
+    rate_limiter:
+        # Turns sent by one account (MessageSender::withinBudget(): NewConversation and ConversationView share it).
+        # A turn holds the single worker and the GPU: 10 a minute is far above a human pace, far below a script.
+        chat_turns:
+            policy: sliding_window
+            limit: 10
+            interval: '1 minute'
+        # Questions spoken into the microphone by one account (TranscriptionController): each one is a paid call,
+        # up to a minute of audio. 10 a minute is a human pace; a script stops there.
+        transcriptions:
+            policy: sliding_window
+            limit: 10
+            interval: '1 minute'
+        # CSP violation reports from one client (CspReportController, public): a page reports each violation once,
+        # 30 a minute covers a few pages in a row; a script stops there and fills no log.
+        csp_reports:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
+        # Requests to Wikipedia's and Wikidata's APIs (App\Image\WikimediaRateLimitedClient, the photos of ```image
+        # blocks): one bucket for the whole harness, shared by every worker. Wikimedia announces no limit, but
+        # about ten requests in two seconds got 429s. A burst of 5, then 2 a second (an estimate):
+        # the six subjects of a turn take about 10 s. A 429 that comes anyway is waited out, then queued.
+        wikimedia:
+            policy: token_bucket
+            limit: 5
+            rate: { interval: '1 second', amount: 2 }
+            cache_pool: ratelimits.cache
+
+when@test:
+    # State kept in memory for the lifetime of one kernel, i.e. one test: ids restart in each test's fresh database
+    # (App\Tests\Isolation\TestFiles), so a persistent pool, shared by every test and process, would throttle
+    # unrelated tests. Not autoconfigured on purpose: as a kernel.reset service, it would also be emptied between two
+    # requests of the same test.
+    services:
+        rate_limiter.test_storage:
+            class: Symfony\Component\Cache\Adapter\ArrayAdapter
+            autoconfigure: false
+    framework:
+        rate_limiter:
+            chat_turns:
+                cache_pool: rate_limiter.test_storage
+            transcriptions:
+                cache_pool: rate_limiter.test_storage
+            csp_reports:
+                cache_pool: rate_limiter.test_storage
+            # No wait in tests that look up photos through the container (the clock is real there):
+            # WikimediaRateLimitedClientTest builds its own bucket on a mock clock.
+            wikimedia:
+                policy: no_limit
+                cache_pool: rate_limiter.test_storage

@@ -1,0 +1,7 @@
+{#
+    A check mark or a cross that a screen reader reads as words: the icon is hidden from it (ux_icon() sets
+    aria-hidden), the word is visually hidden.
+    yes: bool; labels (optional): {yes: …, no: …}, translated; "Yes" / "No" by default.
+#}
+{% set labels = labels ?? {yes: 'common.yes'|trans, no: 'common.no'|trans} %}
+{{ ux_icon(yes ? 'bi:check-lg' : 'bi:x-lg') }}<span class="visually-hidden">{{ yes ? labels.yes : labels.no }}</span>

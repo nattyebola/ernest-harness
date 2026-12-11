@@ -1,0 +1,13 @@
+# Ernest on its own: FrankenPHP serves HTTPS itself (HTTP/1.1, HTTP/2, HTTP/3), with a Let's Encrypt certificate it
+# gets and renews alone (docs/installation.md, "Three ways to serve Ernest").
+#   docker compose -f compose.yaml -f compose.standalone.yaml up -d --build
+# Needs, in .env.local: SERVER_NAME=<the site's domain name> (a name whose DNS points at this machine), and ports 80 and
+# 443 (TCP and UDP) reachable from Let's Encrypt for its HTTP-01 / TLS-ALPN-01 challenges.
+services:
+  php:
+    ports:
+      # HTTP: Let's Encrypt's challenge, then a redirection to HTTPS.
+      - "80:80"
+      - "443:443"
+      # HTTP/3 (QUIC) is UDP: without this line, browsers stay on HTTP/2, silently.
+      - "443:443/udp"

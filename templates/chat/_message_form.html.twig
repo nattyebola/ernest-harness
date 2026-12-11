@@ -1,0 +1,165 @@
+{# Message composer of ConversationView and NewConversation (Live: sent with the "send" action, attachments included).
+   One framed box: text area on top, attachments chosen as chips, then attach | model | context | send; the "thinking"
+   badge sits on its top-right border while a turn of the conversation is running or queued.
+   Variables: form, sent (new ids after each send), refused, rateLimited, limitReached (a sharing limit), busy, context
+   (optional: the conversation's id, for its "Context" button, ContextButton), stopping (optional: the user stopped the running turn, which has
+   not ended yet), microphone (optional: {send, conversation}, chat/_microphone.html.twig; null without it), idle
+   (optional: what the status says, visually hidden, once no turn runs: "The agent answered", or how the last turn
+   ended; announced when it replaces "Thinking…", never on page load). While busy, a Stop button (and Escape) stops
+   the conversation's turns. #}
+{% if form.connector is defined and form.connector.vars.choices is empty %}
+    <p class="text-body-secondary">{{ 'model.none_available'|trans }}</p>
+{% else %}
+    {% set attachments_id = 'attachments-' ~ sent %}
+    {# Why the last send sent nothing. Always rendered, empty otherwise: a live region announces changes to an element
+       already there, never one inserted with its text. #}
+    <div class="composer-feedback" role="status">
+        {%- if rateLimited -%}
+            <div class="alert alert-warning mb-2">{{ 'chat.rate_limited'|trans }}</div>
+        {%- endif -%}
+        {%- if limitReached ?? null -%}
+            <div class="alert alert-warning mb-2">{{ ('chat.' ~ limitReached)|trans }}</div>
+        {%- endif -%}
+        {%- for refusal in refused -%}
+            <div class="small text-danger-emphasis mb-1" id="{{ attachments_id }}-refused-{{ loop.index }}">{{ refusal.message|trans(refusal.parameters) }}</div>
+        {%- endfor -%}
+    </div>
+    {% set microphone = microphone ?? null %}
+    {% set working = (busy ?? false) or (stopping ?? false) %}
+    {# The wake word's files (microphone_controller.js), fetched only once a long press turns it on. #}
+    {% set wake_word = {
+        worker: asset('microphone/wake_word_worker.js'),
+        worklet: asset('microphone/capture_worklet.js'),
+        runtime: asset('lib/micro-wakeword4j-1.0.0-1/teavm-runtime.js'),
+        wasm: asset('lib/micro-wakeword4j-1.0.0-1/micro-wakeword.wasm'),
+        wakeWord: {manifest: asset('lib/micro-wake-word-models-v2/okay_nabu.json'), model: asset('lib/micro-wake-word-models-v2/okay_nabu.tflite')},
+        voice: {manifest: asset('lib/micro-wake-word-models-v2/vad.json'), model: asset('lib/micro-wake-word-models-v2/vad.tflite')},
+    } %}
+    <div class="composer"
+        {%- if microphone %} data-controller="microphone" data-microphone-url-value="{{ path('chat_transcription') }}"
+            data-microphone-busy-value="{{ working ? 'true' : 'false' }}" data-microphone-wake-value="{{ wake_word|json_encode }}"
+            data-microphone-wake-hint-value="{{ 'chat.microphone_wake_hint'|trans }}" data-microphone-wake-hint-off-value="{{ 'chat.microphone_wake_hint_off'|trans }}"
+            data-microphone-wake-listening-value="{{ 'chat.microphone_wake_listening'|trans }}" data-microphone-wake-off-value="{{ 'chat.microphone_wake_off'|trans }}"
+            data-microphone-wake-unsupported-value="{{ 'chat.microphone_wake_unsupported'|trans }}"
+            data-microphone-send-value="{{ microphone.send ? 'true' : 'false' }}" data-microphone-conversation-value="{{ microphone.conversation }}"
+            data-microphone-recording-value="{{ 'chat.microphone_recording'|trans }}" data-microphone-transcribing-value="{{ 'chat.microphone_transcribing'|trans }}"
+            data-microphone-empty-value="{{ 'chat.microphone_empty'|trans }}" data-microphone-denied-value="{{ 'chat.microphone_denied'|trans }}"
+            data-microphone-failed-value="{{ 'chat.microphone_failed'|trans }}" data-microphone-start-value="{{ 'chat.microphone'|trans }}"
+            data-microphone-stop-value="{{ 'chat.microphone_stop'|trans }}"{% endif %}>
+        {# Always rendered, never display: none: a live region announces only changes to an element already in the
+           accessibility tree. A badge while a turn runs; visually hidden otherwise, holding `idle`. #}
+        <span class="composer-status{{ working ? '' : ' visually-hidden' }}" role="status">
+            {%- if stopping ?? false -%}
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ 'chat.stopping'|trans }}
+            {%- elseif busy ?? false -%}
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ 'chat.thinking'|trans }}
+            {%- else -%}
+                {{ idle ?? '' }}
+            {%- endif -%}
+        </span>
+        {# files|send: the attachments chosen below are sent with the action.
+           The form is display: contents, so its fields are laid out in the composer's grid. #}
+        {{ form_start(form, {attr: {id: 'message-form-' ~ sent, 'data-action': 'live#action:prevent', 'data-live-action-param': 'files|send'}}) }}
+            {# A new id after each send (the re-render then empties the field): the label and the errors follow it. The
+               error is named by aria-describedby only while there is one. #}
+            {% set text_id = form.text.vars.id ~ '_' ~ sent %}
+            {% set text_errors = form.text.vars.errors|length %}
+            <div class="composer-text">
+                {{ form_label(form.text, null, {id: text_id, label_attr: {class: 'visually-hidden'}}) }}
+                {{ form_widget(form.text, {id: text_id, attr: form.text.vars.attr|merge(text_errors ? {'aria-invalid': 'true', 'aria-describedby': range(1, text_errors)|map(i => text_id ~ '_error' ~ i)|join(' ')} : {})}) }}
+                {{ form_errors(form.text, {id: text_id}) }}
+            </div>
+            {% if form.connector is defined %}
+                {# The model: a Bootstrap dropdown, not a <select>: a native select's open
+                   list is drawn by the browser, which no theme reaches. The field stays the Live form's: each item sets
+                   it (live#update + data-value, Live's own way to set a model from a button) and the view re-renders
+                   with the new label; ChoiceType still refuses any other value. With no value yet, the first choice is
+                   the chosen one, as a select (and Live's form values) would have it. A single choice is no choice:
+                   its name as quiet text in the same place, the field still sent with
+                   that value (Live's form values) and validated. #}
+                {% set connector_errors = form.connector.vars.errors|length %}
+                {% set connector_id = form.connector.vars.id %}
+                {% set connector_choices = form.connector.vars.choices %}
+                {% set connector_value = form.connector.vars.value is not empty ? form.connector.vars.value : (connector_choices|first).value %}
+                {% set connector_label = (connector_choices|filter(choice => choice.value == connector_value)|first).label ?? 'chat.agent'|trans %}
+                {% if connector_choices|length == 1 %}
+                <div class="composer-agent">
+                    {# Not a control: <data> keeps the key as its value for the microphone (connectorTarget.value). #}
+                    <data id="{{ connector_id }}" class="composer-agent-name" value="{{ connector_value }}" data-microphone-target="connector">
+                        <span class="visually-hidden">{{ 'chat.agent_current'|trans({model: connector_label}) }}</span>
+                        <span class="composer-agent-name-shown" aria-hidden="true">{{ ux_icon('bi:cpu', {width: '1rem', height: '1rem'}) }}<span class="composer-agent-label">{{ connector_label }}</span></span>
+                    </data>
+                    {{ form_errors(form.connector) }}
+                </div>
+                {% else %}
+                <div class="composer-agent dropup">
+                    {# Named "Model: <name>" (the visible text is the name alone). value + data-microphone-target: a
+                       question spoken before the conversation exists is priced at this model. #}
+                    <button type="button" id="{{ connector_id }}" class="composer-agent-toggle btn btn-sm btn-quiet dropdown-toggle{{ connector_errors ? ' is-invalid' }}"
+                            data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'chat.agent_current'|trans({model: connector_label}) }}"
+                            value="{{ connector_value }}" data-microphone-target="connector"
+                            {%- if connector_errors %} aria-invalid="true" aria-describedby="{{ range(1, connector_errors)|map(i => connector_id ~ '_error' ~ i)|join(' ') }}"{% endif %}>
+                        {{ ux_icon('bi:cpu', {width: '1rem', height: '1rem'}) }}<span class="composer-agent-label">{{ connector_label }}</span>
+                    </button>
+                    {# Not an ARIA menu (Bootstrap's dropdown has no Home/End nor roving tabindex): a list of buttons, the
+                       chosen one .active + aria-current, as Bootstrap documents it, and checked (not the color alone). #}
+                    <ul class="dropdown-menu composer-agent-menu" aria-label="{{ 'chat.agent'|trans }}">
+                        {% for choice in connector_choices %}
+                            {% set chosen = choice.value == connector_value %}
+                            <li>
+                                <button type="button" id="{{ connector_id }}_{{ loop.index0 }}" class="dropdown-item{{ chosen ? ' active' }}"{% if chosen %} aria-current="true"{% endif %}
+                                        data-action="live#update" data-model="{{ form.connector.vars.full_name }}" data-value="{{ choice.value }}">
+                                    <span class="composer-agent-check">{% if chosen %}{{ ux_icon('bi:check2', {width: '1rem', height: '1rem'}) }}{% endif %}</span>
+                                    <span>{{ choice.label }}</span>
+                                </button>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {{ form_errors(form.connector) }}
+                </div>
+                {% endif %}
+                {% do form.connector.setRendered() %}
+            {% endif %}
+            {{ form_rest(form) }}
+        {{ form_end(form) }}
+        {# data-skip-morph: replaced whole on each re-render, so that the controller lists the chosen files again (and
+           follows the model chosen meanwhile). A photo or PDF the model will see as such carries an eye: the
+           kinds the conversation's model reads, attachment_kinds(). #}
+        {% set chat_connector = form.connector is defined
+            ? (form.connector.vars.value is not empty ? form.connector.vars.value : (form.connector.vars.choices|first).value ?? null)
+            : (conversation.connector ?? null) %}
+        <div class="composer-files" data-skip-morph data-controller="attachments" data-attachments-input-value="{{ attachments_id }}"
+             data-attachments-kinds-value="{{ attachment_kinds(chat_connector)|json_encode }}"
+             data-attachments-image-value="{{ 'chat.attachment_seen_image'|trans }}"
+             data-attachments-pdf-value="{{ 'chat.attachment_seen_pdf'|trans({max: constant('App\\Attachment\\Attachment::MAX_PDF_PAGES')}) }}">
+            <ul class="list-unstyled d-flex flex-wrap gap-1 mb-0" data-attachments-target="list" aria-label="{{ 'chat.attached_files'|trans }}"></ul>
+            <template data-attachments-target="seen">{{ ux_icon('bi:eye', {class: 'bi me-1'}) }}</template>
+        </div>
+        {# Outside <form>: inside it, Live would bind the input to a model by its name (data-model="*").
+           Here it is only registered when a file is chosen; a new id after each send empties it.
+           Visually hidden but focusable: the label right after it is the visible button. #}
+        <input type="file" multiple name="{{ constant('App\\Chat\\MessageSender::ATTACHMENTS') }}[]" id="{{ attachments_id }}" class="composer-attach-input visually-hidden"
+            {%- if refused is not empty %} aria-invalid="true" aria-describedby="{{ range(1, refused|length)|map(i => attachments_id ~ '-refused-' ~ i)|join(' ') }}"{% endif %}>
+        <label for="{{ attachments_id }}" class="composer-attach btn btn-sm btn-quiet" data-bs-toggle="tooltip" data-bs-title="{{ 'chat.attach'|trans }}">
+            {{ ux_icon('bi:paperclip', {width: '1rem', height: '1rem'}) }}
+            <span class="visually-hidden">{{ 'chat.attach'|trans }}</span>
+        </label>
+        {# The conversation's context, cost and share: none before the first message. #}
+        {% if context ?? null %}<twig:ContextButton id="context-status" :conversationId="context" />{% endif %}
+        {% if microphone %}{% include 'chat/_microphone.html.twig' %}{% endif %}
+        {% if (busy ?? false) and not (stopping ?? false) %}
+            {# A LiveAction of ConversationView; Escape clicks it (stop-shortcut). Gone once the turn stops: the focus it
+               had goes to the text area (assets/live/focus.js). #}
+            <button type="button" class="composer-stop btn btn-sm btn-quiet" data-focus-after-render="{{ text_id }}" data-bs-toggle="tooltip" data-bs-title="{{ 'chat.stop_shortcut'|trans }}"
+                    data-controller="stop-shortcut" data-action="live#action keydown@window->stop-shortcut#stop" data-live-action-param="stop" data-loading="addAttribute(disabled)">
+                {{ ux_icon('bi:stop-fill', {width: '1.25rem', height: '1.25rem'}) }}
+                <span class="visually-hidden">{{ 'chat.stop'|trans }}</span>
+            </button>
+        {% endif %}
+        {# form="…": a submit button outside the form still submits it (and Ctrl+Enter in the text area). #}
+        <button type="submit" form="message-form-{{ sent }}" class="composer-send btn btn-sm btn-primary" data-bs-toggle="tooltip" data-bs-title="{{ 'chat.send_shortcut'|trans }}" data-loading="addAttribute(disabled)">
+            {{ ux_icon('bi:arrow-up', {width: '1rem', height: '1rem'}) }}
+            <span class="visually-hidden">{{ 'chat.send'|trans }}</span>
+        </button>
+    </div>
+{% endif %}

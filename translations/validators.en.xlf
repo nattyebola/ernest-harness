@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" target-language="en" datatype="plaintext" original="file.ext">
+    <body>
+      <trans-unit id="user.email.taken" resname="user.email.taken">
+        <source>user.email.taken</source>
+        <target>This email address is already used.</target>
+      </trans-unit>
+      <trans-unit id="password.mismatch" resname="password.mismatch">
+        <source>password.mismatch</source>
+        <target>The two passwords do not match.</target>
+      </trans-unit>
+      <trans-unit id="password.current.invalid" resname="password.current.invalid">
+        <source>password.current.invalid</source>
+        <target>The current password is wrong.</target>
+      </trans-unit>
+      <trans-unit id="user.admin.last_admin" resname="user.admin.last_admin">
+        <source>user.admin.last_admin</source>
+        <target>This is the last administrator account: keep its administrator role, or make another account administrator first.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

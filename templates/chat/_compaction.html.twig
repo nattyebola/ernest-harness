@@ -1,0 +1,13 @@
+{# Compaction separator: from here on, the agent only sees the messages above through this summary. #}
+<details class="chat-compaction">
+    {# One flex item between the two dashed rules (app.css): the scissors and the text. #}
+    <summary class="small text-body-secondary"><span>{{ ux_icon('bi:scissors', {class: 'bi me-1'}) }}{{ 'chat.compaction.title'|trans({count: compaction.summarized}) }}</span></summary>
+    <div class="card card-body small mt-2">
+        <div class="fw-semibold mb-1">{{ 'chat.compaction.summary'|trans }}</div>
+        <div class="markdown" data-turbo-prefetch="false">{{ compaction.summary|markdown_to_html }}</div>
+        {% if compaction.lastAnswer %}
+            <div class="fw-semibold mt-2 mb-1">{{ 'chat.compaction.last_answer'|trans }}</div>
+            <div class="markdown" data-turbo-prefetch="false">{{ compaction.lastAnswer|markdown_to_html }}</div>
+        {% endif %}
+    </div>
+</details>

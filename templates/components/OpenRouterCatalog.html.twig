@@ -1,0 +1,309 @@
+{% import 'components/_table.html.twig' as table %}
+{# Prices are per million tokens; the real price (fee + VAT) is shown in small under the list price. #}
+{% macro price(amount, billing) %}
+    {{- amount|format_currency('USD', {min_fraction_digit: 2, max_fraction_digit: 3}) -}}
+    <br><small class="text-body-secondary">{{ 'admin.openrouter.real'|trans({price: billing.real(amount)|format_currency('USD', {min_fraction_digit: 2, max_fraction_digit: 3})}) }}</small>
+{% endmacro %}
+
+{# One turn's price: two significant digits, whatever its size (0.096 $, 0.0004 $). #}
+{% macro turn_cost(cost) %}
+    {{- cost == 0 ? 'admin.openrouter.free'|trans : cost|format_currency('USD', {significant_digits_used: true, max_significant_digits_used: 2}) -}}
+{% endmacro %}
+
+
+<div{{ attributes }}>
+    {% set billing = this.billing %}
+    {% set models = computed.models %}
+    {% set target = this.target %}
+    {% set in_use = this.inUse %}
+    {% set eval_connector = this.evalConnector %}
+    {% set evaluations = this.evaluations %}
+    {% set profiles = computed.profiles %}
+    {% set typical = profiles.typical %}
+    {% set sort = this.getSort() %}
+    {% set direction = this.getDirection() %}
+    {% set sort_name = ('admin.openrouter.sort.' ~ sort)|trans|lower %}
+    {% set direction_name = ('table.direction.' ~ direction)|trans %}
+
+    {# One band: the account above, the connector being set up below. #}
+    {% set balance = this.balance %}
+    {% set spend = this.monthSpend %}
+    <div class="card mb-3">
+        <div class="card-body py-2 small d-flex flex-wrap align-items-center column-gap-3 row-gap-1">
+            {% if balance %}
+                <span><strong>{{ 'admin.openrouter.balance.remaining'|trans({amount: balance.remaining|format_currency('USD')}) }}</strong>
+                    {{ 'admin.openrouter.balance.detail'|trans({bought: balance.totalCredits|format_currency('USD'), used: balance.totalUsage|format_currency('USD')}) }}</span>
+                {% if balance.keyMonthlyUsage is not null %}
+                    <span>{{ 'admin.openrouter.balance.key_month'|trans({amount: balance.keyMonthlyUsage|format_currency('USD')}) }}</span>
+                {% endif %}
+                {% if balance.keyLimit is not null %}
+                    <span>{{ 'admin.openrouter.balance.key_limit'|trans({limit: balance.keyLimit|format_currency('USD'), left: (balance.keyLimitRemaining ?? 0)|format_currency('USD')}) }}</span>
+                {% endif %}
+            {% else %}
+                <span class="text-body-secondary">{{ 'admin.openrouter.balance.unavailable'|trans }}</span>
+            {% endif %}
+            <span>{{ 'admin.openrouter.balance.harness_month'|trans({amount: spend.cost|format_currency('USD', {min_fraction_digit: 2, max_fraction_digit: 4}), real: billing.real(spend.cost)|format_currency('USD', {min_fraction_digit: 2, max_fraction_digit: 4}), calls: spend.calls}) }}</span>
+            <span class="text-body-secondary">
+                {{- 'admin.openrouter.billing'|trans({
+                    multiplier: billing.multiplier|format_number({min_fraction_digit: 3, max_fraction_digit: 3}),
+                    fee: billing.feeRate|format_number({max_fraction_digit: 1}, 'percent'),
+                    top_up: billing.topUp|format_currency('USD', {fraction_digit: 0}),
+                    vat: billing.vatRate|format_number({max_fraction_digit: 1}, 'percent'),
+                }) -}}
+            </span>
+        </div>
+        <div class="card-footer py-2 small d-flex flex-wrap align-items-center column-gap-3 row-gap-1">
+            {% if target %}
+                <span>
+                    <strong>{{ 'admin.openrouter.for_connector'|trans({connector: target.key}) }}</strong>
+                    {% if target.model %}{{ 'admin.openrouter.current'|trans({model: target.model, providers: target.providers is empty ? 'admin.openrouter.any_provider'|trans : target.providers|join(', ')}) }}{% else %}{{ 'admin.openrouter.no_model'|trans }}{% endif %}
+                </span>
+                {% if target.model %}
+                    <span class="text-body-secondary">{{ 'admin.openrouter.chosen_by'|trans({by: target.updatedBy, date: target.updatedAt|format_datetime('short', 'short', timezone: app.user.timezone)}) }}</span>
+                {% endif %}
+                <a class="ms-md-auto" href="{{ path('admin_connector_index') }}">{{ 'admin.openrouter.back_to_models'|trans }}</a>
+            {% else %}
+                <span class="text-body-secondary">{{ 'admin.openrouter.browsing'|trans }}</span>
+                <a class="ms-md-auto" href="{{ path('admin_connector_index') }}">{{ 'nav.admin_connectors'|trans }}</a>
+            {% endif %}
+        </div>
+    </div>
+    {# The result of a search, a sort or a page, announced once (Modern Web Guidance, dynamic-sort). #}
+    <p class="visually-hidden" role="status">
+        {%- if models is not null %}{{ 'admin.openrouter.shown'|trans({sort: sort_name, direction: direction_name, count: models|length, page: this.currentPage(models), pages: this.lastPage(models)}) }}{% endif -%}
+    </p>
+    {# Always rendered: the result of "Choose" is announced when it appears. #}
+    <div role="status">
+        {%- if choice %}<div class="alert alert-{{ choice == 'refused' ? 'warning' : 'success' }} py-2">{{ ('admin.openrouter.choice.' ~ choice)|trans }}</div>{% endif -%}
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        {# A visible label: a placeholder disappears as soon as something is typed. The column headers sort. #}
+        <div class="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0">
+            <label class="small text-body-secondary text-nowrap" for="openrouter-search">{{ 'admin.openrouter.search'|trans }}</label>
+            <input type="search" id="openrouter-search" class="form-control form-control-sm" data-model="debounce(300)|query" value="{{ query }}" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
+        <span class="small text-body-secondary ms-md-auto">
+            {% if models is not null %}{{ 'admin.openrouter.count'|trans({count: models|length}) }} · {% endif %}
+            {% if this.fetchedAt %}{{ 'admin.openrouter.fetched_at'|trans({date: this.fetchedAt|format_datetime('short', 'short', timezone: app.user.timezone)}) }}{% endif %}
+        </span>
+        {# Stays after its action: gets the focus back (assets/live/focus.js; disabled while it runs, Chrome took it away). #}
+        <button type="button" class="btn btn-sm btn-quiet" id="openrouter-refresh" data-focus-after-render="openrouter-refresh" data-action="live#action" data-live-action-param="refresh" data-loading="addAttribute(disabled)">{{ 'admin.openrouter.refresh'|trans }}</button>
+    </div>
+
+    {# The providers a turn is averaged over: filters to play with, applied as they change
+       like the search (Live). Labels above their field; 0 turns a limit off. #}
+    <search class="d-block mb-2">
+        <fieldset class="border rounded px-2 pb-2 small" aria-describedby="openrouter-filters-help">
+            <legend class="float-none w-auto fs-6 px-1 mb-1">{{ 'admin.openrouter.filters.legend'|trans }}</legend>
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-auto">
+                    <fieldset>
+                        <legend class="col-form-label py-0 mb-1">{{ 'admin.openrouter.filters.bits'|trans }}</legend>
+                        {% for bits in [0, 8, 16] %}
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="minimumBits" id="openrouter-bits-{{ bits }}" value="{{ bits }}" data-model="minimumBits"{% if minimumBits == bits %} checked{% endif %}>
+                                <label class="form-check-label" for="openrouter-bits-{{ bits }}">{{ 'admin.openrouter.filters.bits_value'|trans({bits: bits}) }}</label>
+                            </div>
+                        {% endfor %}
+                    </fieldset>
+                </div>
+                <div class="col-6 col-md-auto">
+                    <label class="form-label mb-1" for="openrouter-uptime">{{ 'admin.openrouter.filters.uptime'|trans }}</label>
+                    <input type="number" class="form-control form-control-sm" id="openrouter-uptime" name="minimumUptime" min="0" max="100" step="0.5" inputmode="decimal" data-model="debounce(400)|minimumUptime" value="{{ minimumUptime }}" aria-describedby="openrouter-filters-help">
+                </div>
+                <div class="col-6 col-md-auto">
+                    <label class="form-label mb-1" for="openrouter-seconds">{{ 'admin.openrouter.filters.seconds'|trans }}</label>
+                    <input type="number" class="form-control form-control-sm" id="openrouter-seconds" name="maximumSeconds" min="0" step="1" inputmode="decimal" data-model="debounce(400)|maximumSeconds" value="{{ maximumSeconds }}" aria-describedby="openrouter-filters-help">
+                </div>
+                <div class="col-12 col-md-auto">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="premiumTiers" id="openrouter-premium" data-model="premiumTiers"{% if premiumTiers %} checked{% endif %}>
+                        <label class="form-check-label" for="openrouter-premium">{{ 'admin.openrouter.filters.premium'|trans }}</label>
+                    </div>
+                </div>
+                <div class="col-12 col-md-auto ms-md-auto">
+                    <button type="button" class="btn btn-sm btn-quiet" id="openrouter-reset-filters" data-focus-after-render="openrouter-reset-filters" data-action="live#action" data-live-action-param="resetFilters" data-loading="addAttribute(disabled)">{{ 'admin.openrouter.filters.reset'|trans }}</button>
+                </div>
+            </div>
+            <p class="text-body-secondary mt-2 mb-0" id="openrouter-filters-help">{{ 'admin.openrouter.filters.help'|trans }}</p>
+        </fieldset>
+    </search>
+
+    <p class="small text-body-secondary" id="openrouter-estimates">
+        {{- 'admin.openrouter.estimates'|trans({
+            input: typical.inputTokens,
+            cached: typical.cachedShare|format_number({max_fraction_digit: 0}, 'percent'),
+            output: typical.outputTokens,
+            calls: typical.modelCalls|format_number({max_fraction_digit: 1}),
+            source: profiles.measured ? 'measured' : 'default',
+            days: constant('App\\OpenRouter\\TurnProfiles::DAYS'),
+        }) -}}
+    </p>
+
+    {% if refreshFailed %}
+        <div class="alert alert-warning py-2">{{ 'admin.openrouter.refresh_failed'|trans }}</div>
+    {% endif %}
+
+    {% if models is null %}
+        <div class="alert alert-danger">{{ 'admin.openrouter.unavailable'|trans }}</div>
+    {% elseif models is empty %}
+        <p class="text-body-secondary fst-italic">{{ 'admin.openrouter.none'|trans }}</p>
+    {% else %}
+        {% set shown = this.pageOf(models) %}
+        {% set estimates = computed.estimates %}
+        {% set filter = computed.filter %}
+        {% set current = this.currentPage(models) %}
+        {# Dimmed while a search, a sort or a page is on its way (the list stays on screen meanwhile); the component's
+           root carries aria-busy for assistive technologies (Live). The delay avoids a flicker on a quick answer. #}
+        {# Named and reachable by the keyboard when it scrolls (Modern Web Guidance, responsive-table). #}
+        <div class="table-responsive position-relative" data-loading="delay(200)|addClass(opacity-50)" role="region" tabindex="0" aria-labelledby="openrouter-caption">
+            {# One line per model: its name opens its providers. #}
+            <table class="table table-sm table-bordered table-striped table-hover align-middle small bg-body shadow-sm mb-2 table-figures" aria-describedby="openrouter-estimates">
+                <caption class="visually-hidden" id="openrouter-caption">{{ 'admin.openrouter.caption'|trans({sort: sort_name, direction: direction_name, page: current, pages: this.lastPage(models)}) }}</caption>
+                <thead class="text-nowrap align-middle">
+                    <tr>
+                        {{ table.sort_header('name', 'admin.openrouter.model'|trans, sort, direction, 'sortBy', 'openrouter-sort', '') }}
+                        {{ table.sort_header('intelligence', 'admin.openrouter.intelligence_short'|trans, sort, direction, 'sortBy', 'openrouter-sort', 'text-end') }}
+                        {{ table.sort_header('cost', 'admin.openrouter.turn_cost'|trans, sort, direction, 'sortBy', 'openrouter-sort', 'text-end') }}
+                        {# Not sortable: the same order as the cost. #}
+                        <th scope="col" class="text-end d-none d-md-table-cell">{{ 'admin.openrouter.turn_real'|trans }}</th>
+                        {{ table.sort_header('value', 'admin.openrouter.value'|trans, sort, direction, 'sortBy', 'openrouter-sort', 'text-end') }}
+                        {{ table.sort_header('duration', 'admin.openrouter.duration'|trans, sort, direction, 'sortBy', 'openrouter-sort', 'text-end') }}
+                        {{ table.sort_header('throughput', 'admin.openrouter.throughput_short'|trans, sort, direction, 'sortBy', 'openrouter-sort', 'text-end d-none d-md-table-cell') }}
+                        {{ table.sort_header('latency', 'admin.openrouter.latency'|trans, sort, direction, 'sortBy', 'openrouter-sort', 'text-end d-none d-lg-table-cell') }}
+                        {{ table.sort_header('context', 'admin.openrouter.context'|trans, sort, direction, 'sortBy', 'openrouter-sort', 'text-end d-none d-lg-table-cell') }}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for model in shown %}
+                        {% set row_id = 'openrouter-' ~ model.id|replace({'/': '-', ':': '-', '.': '-'}) %}
+                        {% set estimate = estimates[model.id] ?? null %}
+                        {% set means = estimate ? estimate.means : null %}
+                        {% set seconds = estimate ? estimate.seconds : null %}
+                        <tr id="{{ row_id }}">
+                            <th scope="row" class="fw-normal">
+                                <button type="button" class="btn btn-link btn-sm px-0 py-1 text-start text-decoration-none fw-semibold" data-action="live#action" data-live-action-param="toggle" data-live-id-param="{{ model.id }}" aria-expanded="{{ open == model.id ? 'true' : 'false' }}"{% if open == model.id %} aria-controls="{{ row_id }}-providers"{% endif %}>{{ model.name }}</button>
+                                {% if in_use[model.id] is defined %}<span class="badge text-bg-success">{{ 'admin.openrouter.in_use'|trans }}</span>{% endif %}
+                                {% if evaluations[model.id] is defined %}
+                                    {% set evaluation = evaluations[model.id] %}
+                                    <a class="badge text-bg-info text-decoration-none" href="{{ path('admin_eval_show', {id: evaluation.series.id}) }}">{# Short below xl: a badge does not wrap, the whole one widened the column on a phone. #}<span class="d-xl-none">{{ 'admin.openrouter.evaluated_short'|trans({score: evaluation.score.rate|format_number({max_fraction_digit: 0}, 'percent')}) }}</span><span class="d-none d-xl-inline">{{ 'admin.openrouter.evaluated'|trans({score: evaluation.score.rate|format_number({max_fraction_digit: 0}, 'percent'), scenarios: evaluation.score.scenarios, cost: evaluation.score.costPerTrial|format_currency('USD', {min_fraction_digit: 2, max_fraction_digit: 4}), date: evaluation.series.createdAt|format_date('short')}) }}</span></a>
+                                {% endif %}
+                                <small class="text-body-secondary d-none d-xl-inline">{{ model.id }}</small>
+                            </th>
+                            <td class="text-end">{{ model.intelligenceIndex is null ? '—' : model.intelligenceIndex|format_number({max_fraction_digit: 0}) }}</td>
+                            {% if model.pricing.variable %}
+                                <td class="text-end text-body-secondary">{{ 'admin.openrouter.variable'|trans }}</td>
+                                <td class="text-end d-none d-md-table-cell">—</td>
+                            {% elseif estimate is null or estimate.cost is null %}
+                                {# No provider kept by the filters, or OpenRouter did not give them (said in the note). #}
+                                <td class="text-end text-body-secondary">{{ means is null ? '?' : '—' }}<span class="visually-hidden"> {{ (means is null ? 'admin.openrouter.providers_unavailable' : 'admin.openrouter.none_kept')|trans }}</span></td>
+                                <td class="text-end d-none d-md-table-cell">—</td>
+                            {% else %}
+                                <td class="text-end text-nowrap">{{ _self.turn_cost(estimate.cost) }}</td>
+                                <td class="text-end text-nowrap text-body-secondary d-none d-md-table-cell">{{ _self.turn_cost(billing.real(estimate.cost)) }}</td>
+                            {% endif %}
+                            <td class="text-end text-nowrap">
+                                {{- estimate and estimate.value is not null ? estimate.value|format_number({max_fraction_digit: estimate.value < 10 ? 1 : 0}) : '—' -}}
+                                {%- if estimate and estimate.best %} <span class="text-primary" aria-hidden="true">●</span><span class="visually-hidden"> {{ 'admin.openrouter.best'|trans }}</span>{% endif -%}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                {%- if seconds is null -%}
+                                    —
+                                {%- elseif estimate.profile.measuredSeconds is not null -%}
+                                    {{ 'admin.openrouter.seconds'|trans({value: seconds|format_number({max_fraction_digit: 0})}) }}
+                                {%- else -%}
+                                    {{ 'admin.openrouter.about_seconds'|trans({value: seconds|format_number({max_fraction_digit: 0})}) }}
+                                {%- endif -%}
+                            </td>
+                            <td class="text-end d-none d-md-table-cell">{{ means and means.throughput is not null ? means.throughput|format_number({max_fraction_digit: 0}) : '—' }}</td>
+                            <td class="text-end text-nowrap d-none d-lg-table-cell">{{ means and means.latency is not null ? 'admin.openrouter.seconds'|trans({value: (means.latency / 1000)|format_number({min_fraction_digit: 1, max_fraction_digit: 1})}) : '—' }}</td>
+                            <td class="text-end text-nowrap d-none d-lg-table-cell">{{ model.contextLength is null ? '—' : (model.contextLength >= 1000000 ? 'admin.openrouter.mega_tokens'|trans({value: (model.contextLength / 1000000)|round(1)}) : 'admin.openrouter.kilo_tokens'|trans({value: model.contextLength / 1000})) }}</td>
+                        </tr>
+                        {% if open == model.id %}
+                            <tr id="{{ row_id }}-providers">
+                                <td colspan="9" class="bg-body-tertiary">
+                                    {% set endpoints = computed.endpoints %}
+                                    {% if endpoints is null %}
+                                        <p class="text-warning-emphasis mb-0">{{ 'admin.openrouter.providers_unavailable'|trans }}</p>
+                                    {% elseif endpoints is empty %}
+                                        <p class="text-body-secondary fst-italic mb-0">{{ 'admin.openrouter.no_providers'|trans }}</p>
+                                    {% else %}
+                                        {% set provider_sort = this.getProviderSort() %}
+                                        {% set provider_direction = this.getProviderDirection() %}
+                                        {% set profile = estimate ? estimate.profile : typical %}
+                                        <p class="mb-1">
+                                            {%- if means %}{{ 'admin.openrouter.kept'|trans({kept: means.kept, offered: means.offered}) }} {% endif -%}
+                                            {{ 'admin.openrouter.prices'|trans }}
+                                        </p>
+                                        {# Scrolls on its own, as wide as its cell: it no longer widens the whole list on a phone. #}
+                                        <div class="table-nested" role="region" tabindex="0" aria-label="{{ 'admin.openrouter.providers_of'|trans({model: model.name}) }}">
+                                        <table class="table table-sm table-bordered mb-0">
+                                            <thead>
+                                                <tr>
+                                                    {{ table.sort_header('provider', 'admin.openrouter.provider'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', '') }}
+                                                    {{ table.sort_header('quantization', 'admin.openrouter.quantization'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', '') }}
+                                                    {{ table.sort_header('context', 'admin.openrouter.context'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', 'text-end') }}
+                                                    {{ table.sort_header('input', 'admin.openrouter.input'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', 'text-end') }}
+                                                    {{ table.sort_header('output', 'admin.openrouter.output'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', 'text-end') }}
+                                                    {{ table.sort_header('cache', 'admin.openrouter.cache'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', 'text-end') }}
+                                                    {{ table.sort_header('turn', 'admin.openrouter.turn_cost'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', 'text-end') }}
+                                                    {{ table.sort_header('value', 'admin.openrouter.value'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', 'text-end') }}
+                                                    {{ table.sort_header('uptime', 'admin.openrouter.uptime'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', 'text-end') }}
+                                                    {{ table.sort_header('latency', 'admin.openrouter.latency'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', 'text-end') }}
+                                                    {{ table.sort_header('throughput', 'admin.openrouter.throughput'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', 'text-end') }}
+                                                    {{ table.sort_header('tools', 'admin.openrouter.tools'|trans, provider_sort, provider_direction, 'sortProvidersBy', 'openrouter-provider-sort', 'text-center') }}
+                                                    <th><span class="visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for endpoint in endpoints %}
+                                                    {% set refusal = filter.refusal(endpoint, profile) %}
+                                                    {% set turn = profile.cost(endpoint.pricing) %}
+                                                    {% set value = this.valueAt(endpoint, profile, model.intelligenceIndex) %}
+                                                    {# Set aside by the filters: dimmed, and why in words (never by its colour alone). #}
+                                                    <tr{% if refusal %} class="text-body-secondary"{% endif %}>
+                                                        {# Every row has "Choose" and "Evaluate": each describes itself by its provider. #}
+                                                        {% set endpoint_id = 'endpoint-' ~ loop.index %}
+                                                        <td id="{{ endpoint_id }}">{{ endpoint.providerName }}<br><small class="text-body-secondary">{{ endpoint.tag }}</small>
+                                                            {%- if refusal %}<br><small class="text-warning-emphasis">{{ 'admin.openrouter.refusal'|trans({reason: refusal, bits: filter.minimumBits, uptime: filter.minimumUptime, seconds: filter.maximumSeconds, estimate: profile.estimatedSeconds(endpoint) ?? 0}) }}</small>{% endif -%}
+                                                        </td>
+                                                        <td>{{ endpoint.quantization in [null, 'unknown'] ? '—' : endpoint.quantization }}</td>
+                                                        <td class="text-end text-nowrap">{{ endpoint.contextLength is null ? '—' : endpoint.contextLength|format_number }}</td>
+                                                        <td class="text-end text-nowrap">{{ _self.price(endpoint.pricing.promptPerMillion, billing) }}</td>
+                                                        <td class="text-end text-nowrap">{{ _self.price(endpoint.pricing.completionPerMillion, billing) }}</td>
+                                                        <td class="text-end text-nowrap">{{ endpoint.pricing.cacheReadPerMillion is null ? '—' : _self.price(endpoint.pricing.cacheReadPerMillion, billing) }}</td>
+                                                        <td class="text-end text-nowrap">{{ turn is null ? '—' : _self.turn_cost(turn) }}</td>
+                                                        <td class="text-end text-nowrap">{{ value is null ? '—' : value|format_number({max_fraction_digit: value < 10 ? 1 : 0}) }}</td>
+                                                        <td class="text-end">{{ endpoint.uptimeLastDay is null ? '—' : (endpoint.uptimeLastDay / 100)|format_number({max_fraction_digit: 1}, 'percent') }}</td>
+                                                        <td class="text-end text-nowrap">{{ endpoint.latency is null ? '—' : 'admin.openrouter.ms'|trans({value: endpoint.latency|round}) }}</td>
+                                                        <td class="text-end text-nowrap">{{ endpoint.throughput is null ? '—' : 'admin.openrouter.tps'|trans({value: endpoint.throughput|round}) }}</td>
+                                                        <td class="text-center">{% include 'admin/_yes_no.html.twig' with {yes: endpoint.supports('tools')} %}</td>
+                                                        <td class="text-end">
+                                                            {% if target and model.id == target.model and endpoint.tag in target.providers %}
+                                                                <span class="badge text-bg-success">{{ 'admin.openrouter.in_use'|trans }}</span>
+                                                            {% elseif target and endpoint.supports('tools') %}
+                                                                <button type="button" class="btn btn-sm btn-primary text-nowrap" data-action="live#action" data-live-action-param="choose" data-live-id-param="{{ model.id }}" data-live-provider-param="{{ endpoint.tag }}" data-loading="addAttribute(disabled)" aria-describedby="{{ endpoint_id }}">{{ 'admin.openrouter.choose'|trans }}</button>
+                                                            {% endif %}
+                                                            {% if eval_connector and endpoint.supports('tools') %}
+                                                                <a class="btn btn-sm btn-quiet btn-quiet-primary text-nowrap" href="{{ path('admin_eval_new', {connector: eval_connector, model: model.id, provider: endpoint.tag}) }}" aria-describedby="{{ endpoint_id }}">{{ 'admin.evals.evaluate'|trans }}</a>
+                                                            {% endif %}
+                                                        </td>
+                                                    </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {{ table.pagination(current, this.lastPage(models), this.pagesOf(models), 'openrouter', 'admin.openrouter.pages'|trans, 'table.range'|trans({from: (current - 1) * constant('App\\Twig\\Components\\OpenRouterCatalog::PER_PAGE') + 1, to: (current - 1) * constant('App\\Twig\\Components\\OpenRouterCatalog::PER_PAGE') + shown|length, count: models|length})) }}
+        <p class="small text-body-secondary">{{ 'admin.openrouter.attribution'|trans }} <a href="https://artificialanalysis.ai/" target="_blank" rel="noopener">artificialanalysis.ai<span class="visually-hidden"> {{ 'link.new_tab'|trans }}</span></a></p>
+    {% endif %}
+</div>

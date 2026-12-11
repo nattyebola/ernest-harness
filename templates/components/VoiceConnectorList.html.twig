@@ -1,0 +1,131 @@
+{# The section "Voice" (its title and help: templates/admin/voice/index.html.twig). #}
+<div{{ attributes }}>
+    {# A card per voice connector, like the chat connectors: readable at 375 px. No delete button: turned off instead. #}
+    <ul class="list-unstyled d-grid gap-2">
+        {% for connector in this.connectors %}
+            {% set type = connector.type.value %}
+            {# Both cards have the same buttons: each describes itself by its card's name (aria-describedby). #}
+            {% set name_id = 'voice-connector-' ~ type ~ '-name' %}
+            <li class="card shadow-sm" id="voice-connector-{{ type }}">
+                <div class="card-body py-2">
+                    <div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-2">
+                        <div class="me-auto">
+                            <div id="{{ name_id }}">
+                                <span class="badge text-bg-light border">{{ ('admin.connectors.type.' ~ type)|trans }}</span>
+                                <strong>{{ connector.label }}</strong>
+                            </div>
+                            <small class="text-body-secondary">
+                                <span class="badge text-bg-{{ connector.enabled ? 'success' : 'secondary' }}">{{ (connector.enabled ? 'model.enabled' : 'model.disabled')|trans }}</span>
+                                {% if connector.voice %} · {{ 'admin.voice.voice'|trans({voice: connector.voice}) }}{% endif %}
+                            </small>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if editing != type %}
+                                {# data-focus-after-render (assets/live/focus.js): the focus goes to the form's first
+                                   field when this button leaves, and comes back here when the form closes. #}
+                                <button type="button" class="btn btn-sm btn-primary" id="voice-edit-{{ type }}" data-focus-after-render="voice-model-{{ type }}" data-action="live#action" data-live-action-param="edit" data-live-type-param="{{ type }}" aria-describedby="{{ name_id }}">{{ 'admin.connectors.choose_model'|trans }}</button>
+                            {% endif %}
+                            {# Stays after its action: gets the focus back (disabled while it runs, Chrome took it away). #}
+                            <button type="button" class="btn btn-sm btn-quiet {{ connector.enabled ? 'btn-quiet-danger' : 'btn-quiet-success' }}" id="voice-toggle-{{ type }}" data-focus-after-render="voice-toggle-{{ type }}" data-action="live#action" data-live-action-param="toggle" data-live-type-param="{{ type }}" data-live-enabled-param="{{ connector.enabled ? 0 : 1 }}" data-loading="addAttribute(disabled)" aria-describedby="{{ name_id }}">{{ (connector.enabled ? 'model.disable' : 'model.enable')|trans }}</button>
+                        </div>
+                    </div>
+
+                    {% if editing == type %}
+                        {% set models = this.models %}
+                        {% if models is null %}
+                            <div class="alert alert-warning py-2 mt-2 mb-0" role="alert">{{ 'admin.voice.unreachable'|trans }}</div>
+                        {% else %}
+                            {% set chosen = this.chosenModel %}
+                            {# Closed (Save, Cancel): the focus goes back to "Choose the model"; refused, to the model. #}
+                            <form class="mt-3 admin-form" data-action="live#action:prevent" data-live-action-param="save" data-focus-after-render="voice-edit-{{ type }} voice-model-{{ type }}" novalidate>
+                                {# The admin forms' layout (form/admin_layout.html.twig): labels on the left from md, small fields. #}
+                                <div class="row mb-2">
+                                    <label class="col-md-4 col-form-label col-form-label-sm" for="voice-model-{{ type }}">{{ 'admin.voice.model'|trans }}</label>
+                                    <div class="col-md-8">
+                                    {# The price help, and the refusal while there is one (named only then). #}
+                                    <select class="form-select form-select-sm" id="voice-model-{{ type }}" data-model="model" required aria-describedby="voice-model-{{ type }}-help{{ refused ? ' voice-refused-' ~ type }}"{% if refused %} aria-invalid="true"{% endif %}>
+                                        {% if not chosen %}<option value="" selected></option>{% endif %}
+                                        {% for id, option in models %}
+                                            {# The price right after the name: a closed select on a phone cuts the end of the line. #}
+                                            <option value="{{ id }}"{% if id == model %} selected{% endif %}>{{ option.name }}{% if option.price %} · {{ _self.price(option.price) }}{% endif %} · {{ id }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text" id="voice-model-{{ type }}-help">{{ 'admin.voice.price_help'|trans({characters: constant('App\\OpenRouter\\VoicePrice::CHARACTERS_PER_MINUTE')|format_number}) }}</div>
+                                    </div>
+                                </div>
+                                {% if chosen %}
+                                    <div class="row mb-2">
+                                        <label class="col-md-4 col-form-label col-form-label-sm" for="voice-provider-{{ type }}">{{ 'admin.voice.provider'|trans }}</label>
+                                        <div class="col-md-8">
+                                        <select class="form-select form-select-sm" id="voice-provider-{{ type }}" data-model="provider" required>
+                                            {% set prices = this.providerPrices %}
+                                            {% for slug, option in chosen.providers %}
+                                                <option value="{{ slug }}"{% if slug == provider %} selected{% endif %}>{{ option.name }} · {{ slug }}
+                                                    {%- if prices[slug] is defined %} · {{ _self.price(prices[slug]) }}
+                                                    {#- OpenRouter lists some providers without a price of their own (Voxtral at "mistral/eu", for instance). #}
+                                                    {%- elseif chosen.price %} · {{ 'admin.voice.price.model'|trans({price: _self.price(chosen.price)}) }}{% endif %}</option>
+                                            {% endfor %}
+                                        </select>
+                                        </div>
+                                    </div>
+                                    {% if type == 'speech' %}
+                                        {% set voices = this.voices %}
+                                        <div class="row mb-2">
+                                            <label class="col-md-4 col-form-label col-form-label-sm" for="voice-voice-{{ type }}">{{ 'admin.voice.default_voice'|trans }}</label>
+                                            <div class="col-md-8">
+                                            {% if voices is empty %}
+                                                {# Sent on change (not on each key): the sample below follows the typed voice. #}
+                                                <input type="text" class="form-control form-control-sm" id="voice-voice-{{ type }}" data-model="on(change)|voice" value="{{ voice }}" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="voice-voice-{{ type }}-help">
+                                            {% else %}
+                                                <select class="form-select form-select-sm" id="voice-voice-{{ type }}" data-model="voice" required aria-describedby="voice-voice-{{ type }}-help">
+                                                    {% for option in voices %}
+                                                        <option value="{{ option }}"{% if option == voice %} selected{% endif %}>{{ option }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            {% endif %}
+                                            <div class="form-text" id="voice-voice-{{ type }}-help">{{ 'admin.voice.default_voice_help'|trans }}</div>
+                                            </div>
+                                        </div>
+                                        {% if voice %}
+                                            {# The browser's own player: nothing is synthesized before "play" (preload none), then the
+                                               sample is kept (VoiceSamples). A new choice changes its src. #}
+                                            <div class="row mb-2">
+                                                {# Not a <label>: an <audio> is not a labelable element; named by aria-labelledby. #}
+                                                <div class="col-md-4 col-form-label col-form-label-sm" id="voice-sample-{{ type }}-label">{{ 'admin.voice.sample'|trans }}</div>
+                                                <div class="col-md-8">
+                                                <audio class="d-block w-100" id="voice-sample-{{ type }}" controls preload="none" src="{{ path('admin_voice_sample', {model: model, provider: provider, voice: voice}) }}" aria-labelledby="voice-sample-{{ type }}-label" aria-describedby="voice-sample-{{ type }}-help"></audio>
+                                                <div class="form-text" id="voice-sample-{{ type }}-help">{{ 'admin.voice.sample_help'|trans }}</div>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                                <div class="row">
+                                    <div class="col-md-8 offset-md-4">
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <button type="submit" class="btn btn-primary" data-loading="addAttribute(disabled)"{% if not chosen %} disabled{% endif %}>{{ 'action.save'|trans }}</button>
+                                            <button type="button" class="btn btn-quiet" data-action="live#action" data-live-action-param="cancelEdit">{{ 'action.cancel'|trans }}</button>
+                                        </div>
+                                        {# Always rendered while the form is open: the refusal is announced when it appears. #}
+                                        <div class="small text-danger-emphasis" id="voice-refused-{{ type }}" role="status">
+                                            {%- if refused %}{{ 'admin.voice.refused'|trans }}{% endif -%}
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+
+{# A VoicePrice as the admin reads it: dollars per minute, or per million tokens when a minute's tokens are unknown. #}
+{% macro price(price) -%}
+    {%- if price.perMinute is not null -%}
+        {{ 'admin.voice.price.minute'|trans({price: price.perMinute|format_number({max_fraction_digit: 4})}) }}
+    {%- else -%}
+        {{ 'admin.voice.price.tokens'|trans({input: price.promptPerMillion|format_number({max_fraction_digit: 2}), output: price.completionPerMillion|format_number({max_fraction_digit: 2})}) }}
+    {%- endif -%}
+{%- endmacro %}

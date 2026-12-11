@@ -1,0 +1,8 @@
+{#
+    Who speaks in a bubble, for assistive technologies only (a heading per bubble: position and color tell a question
+    from an answer on screen, a screen reader gets neither; the headings also let it jump from bubble to bubble). h2:
+    under the conversation's title (h1), like the side panels' titles. Tests listing a bubble's parts skip it
+    (.chat-speaker).
+    speaker: 'user' or 'agent'.
+#}
+<h2 class="chat-speaker visually-hidden">{{ ('chat.speaker.' ~ speaker)|trans }}</h2>

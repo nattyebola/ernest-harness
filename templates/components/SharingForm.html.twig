@@ -1,0 +1,75 @@
+{% from 'chat/_macros.html.twig' import usd %}
+{# data-focus-invalid: a refused save takes the focus to the first field in error (assets/live/focus.js). #}
+<div{{ attributes.defaults({'data-focus-invalid': ''}) }}>
+    {% set limits = this.limits %}
+    {% set spend = this.harnessSpend %}
+    {% form_theme form 'form/admin_layout.html.twig' %}
+    <div class="card shadow-sm admin-form mb-3">
+        <div class="card-body">
+            {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'save'}}) }}
+                {{ form_widget(form) }}
+                {# The buttons under the fields' column (admin forms: labels on the left from md). #}
+                <div class="row">
+                    <div class="col-md-8 offset-md-4">
+                        <button class="btn btn-primary" data-loading="addAttribute(disabled)">{{ 'action.save'|trans }}</button>
+                    </div>
+                </div>
+            {{ form_end(form) }}
+        </div>
+        <div class="card-footer small text-body-secondary">
+            {%- if limits.setting -%}
+                {{ 'admin.sharing.chosen_by'|trans({by: limits.setting.updatedBy, date: limits.setting.updatedAt|format_datetime('short', 'short', timezone: app.user.timezone)}) }}
+            {%- else -%}
+                {{ 'admin.sharing.defaults'|trans }}
+            {%- endif -%}
+        </div>
+    </div>
+
+    {% set forecast = this.forecast %}
+    {% set price = forecast.price %}
+    <h2 class="h5">{{ 'admin.sharing.forecast'|trans }}</h2>
+    <div class="mb-2">{% include 'chat/_forecast.html.twig' %}</div>
+    <p class="small text-body-secondary">
+        {%- if price -%}
+            {{ ('admin.sharing.price.' ~ price.source)|trans({price: usd(price.perMillion), envelope: usd(price.of(forecast.envelope))}) }}
+        {%- else -%}
+            {{ 'admin.sharing.price.unknown'|trans }}
+        {%- endif -%}
+    </p>
+
+    <p>{{ 'admin.sharing.harness_month'|trans({spent: spend|format_currency('USD', {min_fraction_digit: 2, max_fraction_digit: 4}), limit: limits.monthlyDollars|format_currency('USD')}) }}</p>
+
+    <h2 class="h5">{{ 'admin.sharing.accounts'|trans }}</h2>
+    {% set accounts = this.accounts %}
+    {% if accounts is empty %}
+        <p class="text-body-secondary">{{ 'admin.sharing.no_account'|trans }}</p>
+    {% else %}
+        <div class="table-responsive position-relative">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'user.email'|trans }}</th>
+                        <th scope="col" class="text-end">{{ 'admin.sharing.shares'|trans }}</th>
+                        <th scope="col" class="text-end">{{ 'admin.sharing.share'|trans }}</th>
+                        <th scope="col" class="text-end">{{ 'admin.sharing.used'|trans }}</th>
+                        <th scope="col" class="text-end">{{ 'admin.sharing.cost'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for account in accounts %}
+                        {% set ratio = account.ratio %}
+                        <tr>
+                            <td><a href="{{ path('admin_user_edit', {id: account.user.id}) }}">{{ account.user.email }}</a></td>
+                            <td class="text-end">{{ account.user.tokenShares }}</td>
+                            <td class="text-end">{{ account.share|format_number }}{% if price %}<br><small class="text-body-secondary">≈ {{ usd(price.of(account.share)) }}</small>{% endif %}</td>
+                            <td class="text-end{{ ratio >= 1 ? ' text-danger-emphasis' : (ratio >= constant('App\\Sharing\\ShareStatus::ALERT') ? ' text-warning-emphasis') }}">
+                                {{ account.used|format_number }} <small class="text-body-secondary">({{ ratio|format_percent_number }})</small>
+                            </td>
+                            <td class="text-end">{{ account.realCost|format_currency('USD', {min_fraction_digit: 2, max_fraction_digit: 4}) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>

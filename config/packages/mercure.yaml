@@ -1,0 +1,18 @@
+mercure:
+    # The subscriber JWT lives 12 h (1 h otherwise, the session cookie having no lifetime): a page left open through a
+    # sleep or a network cut reconnects with a valid token. Logging out still drops it (clear_cookie_on_logout).
+    default_cookie_lifetime: 43200
+    hubs:
+        default:
+            url: '%env(default::MERCURE_URL)%'
+            public_url: '%env(default::MERCURE_PUBLIC_URL)%'
+            jwt:
+                # The file secrets/mercure_jwt_secret, also read by the hub (frankenphp/Caddyfile). No default: never an empty key.
+                secret: '%env(trim:file:MERCURE_JWT_SECRET_FILE)%'
+                publish: '*'
+                claims:
+                    iss: '%env(MERCURE_JWT_ISSUER)%'
+                    # Fixed audience (not the hub URL): see resource_identifier in the Caddyfile.
+                    aud: '%env(MERCURE_RESOURCE_ID)%'
+                    sub: 'app'
+                    client_id: 'app'

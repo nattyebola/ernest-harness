@@ -1,0 +1,18 @@
+{# data-focus-invalid: a refused save takes the focus to the first field in error (assets/live/focus.js). #}
+<div{{ attributes.defaults({'data-focus-invalid': ''}) }}>
+    {% form_theme form 'form/admin_layout.html.twig' %}
+    <div class="card shadow-sm admin-form">
+        <div class="card-body">
+            {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'save'}}) }}
+                {{ form_widget(form) }}
+                {# The buttons under the fields' column (admin forms: labels on the left from md). #}
+                <div class="row">
+                    <div class="col-md-8 offset-md-4 d-flex flex-wrap gap-2">
+                        <button class="btn btn-primary" data-loading="addAttribute(disabled)">{{ 'action.save'|trans }}</button>
+                        <a class="btn btn-quiet" href="{{ path('admin_user_index') }}">{{ 'action.cancel'|trans }}</a>
+                    </div>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+</div>

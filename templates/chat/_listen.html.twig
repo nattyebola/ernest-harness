@@ -1,0 +1,29 @@
+{#
+    Reads a bubble's answer aloud: its last text, chunk by chunk
+    (chat_speech, speech_controller.js), with the account's voice. Placed at the bubble's bottom right, left of the
+    copy button. Only for an account allowed to hear answers (ConversationView::getListen()).
+    bubble: the BUBBLE entry; conversation; listen: {autoplay: true (every turn), false (none) or the turn ids read
+    without a click (their question was spoken into the microphone), version: the voice and language, in the URL (v)
+    so that the browser's copy of a chunk is never played with another voice}.
+    data-skip-morph: replaced whole on each re-render, so that the controller shows again whether it is playing.
+    id + data-focus-after-render: the focus goes to the new button (assets/live/focus.js). Each chunk synthesized
+    re-renders the conversation (its cost, TurnSpeech) while the button just pressed still has the focus.
+#}
+{% set chunks = bubble.turnId ? spoken_chunks(bubble) : 0 %}
+{% set autoplay = listen.autoplay is iterable ? bubble.turnId in listen.autoplay : listen.autoplay %}
+{% if chunks > 0 %}
+    <span class="chat-listen" data-skip-morph>
+        <button type="button" id="listen-{{ bubble.turnId }}" data-focus-after-render="listen-{{ bubble.turnId }}" class="btn-listen" data-bs-toggle="tooltip" data-bs-title="{{ 'chat.listen'|trans }}" aria-label="{{ 'chat.listen'|trans }}"
+                data-controller="speech" data-action="speech#toggle"
+                data-speech-url-value="{{ path('chat_speech', {id: conversation.id.toRfc4122, turn: bubble.turnId, index: 0, v: listen.version}) }}"
+                data-speech-count-value="{{ chunks }}" data-speech-turn-value="{{ bubble.turnId }}"
+                data-speech-autoplay-value="{{ autoplay ? 'true' : 'false' }}"
+                data-speech-listen-value="{{ 'chat.listen'|trans }}" data-speech-stop-value="{{ 'chat.listen_stop'|trans }}"
+                data-speech-failed-value="{{ 'chat.listen_failed'|trans }}">
+            {# Its two outer waves pulse while the first chunk is being synthesized (app.css, .btn-listen.loading). #}
+            {{ ux_icon('bi:volume-up', {width: '1rem', height: '1rem'}) }}
+        </button>
+        {# Says a failure aloud (the controller writes it): outside the button, whose children are not announced. #}
+        <span class="visually-hidden" role="status"></span>
+    </span>
+{%- endif -%}

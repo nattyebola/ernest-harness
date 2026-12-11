@@ -1,0 +1,10 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'evals' %}
+
+{% block title %}{{ 'admin.evals.new'|trans }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<h1 class="h3 mb-2">{{ 'admin.evals.new'|trans }}</h1>
+<p class="text-body-secondary">{{ 'admin.evals.new_help'|trans }}</p>
+<twig:EvalLauncher :connector="connector" :model="model" :provider="provider" />
+{% endblock %}

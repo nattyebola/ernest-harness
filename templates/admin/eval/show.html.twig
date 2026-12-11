@@ -1,0 +1,11 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'evals' %}
+
+{% block title %}{{ series.label }} · {{ 'nav.admin_evals'|trans }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<p class="mb-2"><a href="{{ path('admin_eval_index') }}">{{ ux_icon('bi:arrow-left', {class: 'bi me-1'}) }}{{ 'admin.evals.title'|trans }}</a></p>
+{# tabindex -1: where the focus goes once "Cancel" is gone (EvalSeriesView). #}
+<h1 class="h3 mb-3" id="eval-series-title">{{ series.model }}{% if series.providers is not empty %} <small class="text-body-secondary fs-6">{{ series.providers|join(', ') }}</small>{% endif %}</h1>
+<twig:EvalSeriesView :series="series" :compare="compare" />
+{% endblock %}

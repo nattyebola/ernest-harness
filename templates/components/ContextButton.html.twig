@@ -1,0 +1,87 @@
+{#
+ # The composer's "Context" button (ContextButton): a ring filled as the context is, and its
+ # percentage; a click opens, above it, the context gauge, what the conversation cost (paid calls only) and the owner's
+ # share of the month. A Bootstrap dropup, as the model's menu: opened by a tap, a click, Enter or Space, closed by
+ # Escape or a click outside (data-bs-auto-close="outside": a click on a figure keeps it open). Not a tooltip: too long
+ # for one, and a phone has no hover (Modern Web Guidance, tooltip: a toggletip). Not an ARIA menu either: text, no
+ # items; the toggle says whether it is open (aria-expanded), the panel follows it in the reading order.
+ #}
+{% from 'chat/_macros.html.twig' import usd %}
+<div{{ attributes.defaults({class: 'composer-context dropup'}) }}>
+    {% set status = this.status %}
+    {% set ratio = min(status.ratio, 1) %}
+    {% set percent = (ratio * 100)|round %}
+    {# Named by the percentage in words; the ring and the figure are what a sighted user reads of the same thing.
+       popper-config: Bootstrap's own modifiers (it replaces the list, not merges it) plus 8px kept from the window's
+       edges, which a phone-wide panel otherwise touches (seen at 375px). #}
+    <button type="button" id="context-toggle" class="composer-context-toggle btn btn-sm btn-quiet{{ status.overThreshold ? ' over' }}"
+            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-controls="context-panel"
+            data-bs-popper-config='{"modifiers":[{"name":"preventOverflow","options":{"boundary":"clippingParents","padding":8}},{"name":"offset","options":{"offset":[0,2]}}]}'
+            aria-label="{{ 'chat.context.button'|trans({ratio: ratio}) }}">
+        <span class="context-ring" style="--context: {{ percent }}%" aria-hidden="true"></span>
+        <span class="context-percent" aria-hidden="true">{{ ratio|format_percent_number }}</span>
+    </button>
+    <div class="dropdown-menu dropdown-menu-end composer-context-menu" id="context-panel">
+        <section class="composer-context-section">
+            <div class="d-flex justify-content-between gap-2 small mb-1">
+                <h2 class="composer-context-title" id="context-gauge-label">{{ 'chat.context'|trans }}</h2>
+                <span class="text-nowrap">~{{ status.estimatedTokens|format_number }} / {{ status.window|format_number }}</span>
+            </div>
+            {# Named by the visible label; aria-valuetext says the tokens, not only a percentage. #}
+            <div class="progress" role="progressbar" aria-labelledby="context-gauge-label" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"
+                 aria-valuetext="{{ 'chat.context.valuetext'|trans({used: status.estimatedTokens, window: status.window, percent: percent}) }}" style="height: .5rem">
+                <div class="progress-bar{{ status.overThreshold ? ' bg-warning' }}" style="width: {{ max(percent, 1) }}%"></div>
+            </div>
+            <div class="small text-body-secondary mt-1">{{ 'chat.context.summary'|trans({total: status.totalMessages, covered: status.coveredMessages}) }}</div>
+        </section>
+        {# What the conversation cost: only calls that cost money (nothing for a local model).
+           The tokens, the energy as minutes of oven on (App\Chat\Energy, an estimate), the real price. #}
+        {% set usage = this.usage %}
+        {% if usage and usage.hasCost %}
+            {% set tokens = usage.tokens %}
+            {% set oven = tokens is null ? null : tokens|oven_minutes %}
+            <section class="composer-context-section">
+                <h2 class="composer-context-title mb-1">{{ 'chat.context.cost'|trans }}</h2>
+                <dl class="composer-context-figures small mb-0">
+                    {% if tokens is not null %}
+                        <dt>{{ 'chat.context.tokens'|trans }}</dt>
+                        <dd>{{ tokens|format_number }}</dd>
+                        <dt>{{ 'chat.context.oven'|trans }}</dt>
+                        <dd>{{ 'chat.context.minutes'|trans({minutes: oven > 0 and oven < 0.01 ? '< ' ~ 0.01|format_number({fraction_digit: 2}) : oven|format_number({fraction_digit: 2})}) }}</dd>
+                    {% endif %}
+                    <dt>{{ 'chat.context.price'|trans }}</dt>
+                    {# As the bubbles' "$" (chat/_usage.html.twig): up to four decimals, "< $0.0001" for the smallest amounts. #}
+                    {% set money = {min_fraction_digit: 2, max_fraction_digit: 4} %}
+                    <dd>{{ usage.realCost > 0 and usage.realCost < 0.0001 ? '< ' ~ 0.0001|format_currency('USD', money) : usage.realCost|format_currency('USD', money) }}</dd>
+                </dl>
+            </section>
+        {% endif %}
+        {# The owner's share of the accounts' shared envelope this month (nothing for an account without paid models), its
+           equivalent in dollars (an estimate, TokenPrice) and in minutes of oven on. The envelope's own figures stay in
+           the admin section "Token quotas". #}
+        {% set share = this.share %}
+        {% if share %}
+            {% set price = this.price %}
+            {% set share_percent = min((share.ratio * 100)|round, 100) %}
+            <section class="composer-context-section">
+                <div class="d-flex justify-content-between gap-2 small mb-1">
+                    <h2 class="composer-context-title" id="context-share-label">{{ 'chat.share'|trans }}</h2>
+                    <span class="text-nowrap">{{ share.used|format_number }} / {{ share.share|format_number }}</span>
+                </div>
+                <div class="progress" role="progressbar" aria-labelledby="context-share-label" aria-valuenow="{{ share_percent }}" aria-valuemin="0" aria-valuemax="100"
+                     aria-valuetext="{{ 'chat.share.valuetext'|trans({used: share.used, share: share.share, percent: share_percent}) }}" style="height: .5rem">
+                    <div class="progress-bar{{ share.spent ? ' bg-danger' : (share.nearlySpent ? ' bg-warning') }}" style="width: {{ max(share_percent, 1) }}%"></div>
+                </div>
+                {% set minutes = {max_fraction_digit: 2} %}
+                <div class="small text-body-secondary mt-1">{{ 'chat.share.equivalent'|trans({
+                    has_dollars: price ? 'yes' : 'no',
+                    used: price ? usd(price.of(share.used)) : '',
+                    share: price ? usd(price.of(share.share)) : '',
+                    oven_used: share.used|oven_minutes|format_number(minutes),
+                    oven_share: share.share|oven_minutes|format_number(minutes),
+                }) }}</div>
+                <p class="small text-body-secondary mt-1 mb-0">{{ 'chat.share.help'|trans }}</p>
+            </section>
+        {% endif %}
+    </div>
+</div>

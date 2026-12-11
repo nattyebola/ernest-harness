@@ -1,0 +1,7 @@
+{#
+    The text of a question, rendered as Markdown like the answers: same converter, so raw HTML is escaped, unsafe links
+    refused and images shown as links (twig_extra.yaml, ImagesAsLinksExtension); nothing in it ever runs (only the
+    model's ```shell blocks become commands). Each line break the user typed stays one (a hard break), as before.
+    text: the question.
+#}
+<div class="markdown" data-turbo-prefetch="false">{{ text|replace({"\r\n": "\n"})|replace({"\n": "  \n"})|markdown_to_html }}</div>

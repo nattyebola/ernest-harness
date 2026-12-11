@@ -1,0 +1,31 @@
+{#
+    A tool call in the thread, identical live and on reload: a line with the tool and the message id, then what it
+    was given right below (inside a folded "N commands" group, so no folding of its own). A run_command call is a bash
+    command line: a ```bash block; any other call its JSON.
+#}
+{% set command = toolCall|shell_command %}
+<div{% if elementId ?? null %} id="{{ elementId }}"{% endif %} class="chat-tool">
+    <div class="chat-tool-head">
+        <code>{{ toolCall.name }}</code>
+        {#- Stored calls only: an announced call (Turn) has no stored message yet. #}
+        {% include 'chat/_message_id.html.twig' with {id: messageId ?? null} %}
+    </div>
+    {# Markdown code block: same rendering (and same highlighting) as code in the agent's answers. raw: the code block
+       already escapes; the fence is longer than any run of backticks in the command, so it cannot be closed early. #}
+    <div class="markdown chat-tool-arguments" data-turbo-prefetch="false">
+        {%- if command is not null -%}
+            {%- set fence = command|code_fence -%}
+            {%- apply markdown_to_html -%}
+{{ fence }}bash
+{{ command|raw }}
+{{ fence }}
+            {%- endapply -%}
+        {%- else -%}
+            {%- apply markdown_to_html -%}
+```json
+{{ toolCall.arguments|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}
+```
+            {%- endapply -%}
+        {%- endif -%}
+    </div>
+</div>

@@ -1,0 +1,76 @@
+# One file for every way Ernest is served (docs/installation.md, "Three ways to serve Ernest"):
+# - development: SERVER_NAME empty, HTTP on :8080 only (compose.override.yaml publishes it on 127.0.0.1);
+# - on its own (compose.standalone.yaml): SERVER_NAME=ernest.example.org, Caddy gets a Let's Encrypt certificate and
+#   serves HTTPS with HTTP/1.1, HTTP/2 and HTTP/3 on 443 (TCP and UDP), port 80 redirecting to it;
+# - behind another HTTPS proxy (compose.proxy.yaml): SERVER_NAME empty, the proxy talks plain HTTP to php:8080.
+# In every case, http://:8080 stays: the worker publishes to the Mercure hub through it (MERCURE_URL) and the
+# healthcheck reads /health on it. It is published only in development; otherwise only the Docker networks reach it.
+{
+	admin off
+
+	# Extra global options from the environment, e.g. "email admin@example.org" for Let's Encrypt's notices, or
+	# "acme_ca https://acme-staging-v02.api.letsencrypt.org/directory" for a first try. Empty by default.
+	{$CADDY_GLOBAL_OPTIONS}
+
+	frankenphp {
+		# Files sent from the conversation's "Files" panel (App\Workspace\WorkspaceFiles::MAX_SIZE = 20M).
+		# post_max_size leaves room for several files and the Live Component payload in one request.
+		php_ini upload_max_filesize 20M
+		php_ini post_max_size 64M
+
+		# Worker mode: the Symfony application boots once, then handles requests in a loop.
+		# Consequence: no conversation state may live in a service.
+		worker {
+			file /app/public/index.php
+			# Development only: the "watch" lines that restart the workers when the code changes
+			# (compose.override.yaml). Caddy replaces {$…} before reading the file, so one variable may hold several lines.
+			{$FRANKENPHP_WORKER_CONFIG}
+		}
+	}
+}
+
+# The public address (SERVER_NAME, empty unless Ernest serves HTTPS itself) and the internal one, one site: a single
+# Mercure hub for both, so the worker's updates reach browsers connected through either.
+{$SERVER_NAME} http://:8080 {
+	root /app/public
+
+	# No compression on the Mercure SSE stream (memory per subscriber + BREACH-style attacks).
+	@compressible not path /.well-known/mercure
+	encode @compressible zstd br gzip
+
+	# Mercure hub built into FrankenPHP: pushes the agentic loop's events to the browser.
+	mercure {
+		# Named: with SERVER_NAME set, this site is two Caddy servers (:443 and :8080), each provisioning this block, and
+		# Mercure allows only one unnamed hub. One name for both: they share one hub (its local transport is pooled by
+		# name), so an update the worker publishes on :8080 reaches the browsers subscribed on :443. `frankenphp adapt`
+		# does not see the error, `frankenphp validate` does.
+		name ernest
+		# No history: the bolt transport would keep every update without limit (its "size" defaults to 0, unlimited, in
+		# Mercure 1.1.6). The page never needs a replay: when its subscription (re)opens, the components the hub feeds
+		# re-render once from the server (assets/turbo/live_render.js).
+		transport local
+		# Recent Mercure: each JWT key is bound to a trusted issuer ("iss" claim).
+		# Must match MERCURE_JWT_ISSUER on the Symfony side (.env). The key is the file secrets/mercure_jwt_secret (Compose
+		# secret), read by Caddy's {file.*} placeholder.
+		issuer {$MERCURE_TRUSTED_ISSUERS:https://localhost} {
+			publisher {
+				jwt {file./run/secrets/mercure_jwt_secret} HS256
+			}
+			subscriber {
+				jwt {file./run/secrets/mercure_jwt_secret} HS256
+			}
+		}
+		# No "anonymous" directive: every subscriber presents a JWT (cookie set by ConversationController through
+		# mercure-bundle's Authorization), restricted to the topics of its owner's conversations.
+		# Name of the cookie set by mercure-bundle (protocol 1.0). Without this directive, the hub only accepts
+		# the JWT in the Authorization header, and the browser (EventSource) cannot send one.
+		cookie_name mercure_access_token
+		# Audience ("aud") expected in the JWTs, fixed: without it, the hub would derive it from each request's
+		# host, and the same token would be rejected depending on whether localhost or 127.0.0.1 is opened.
+		# Must match MERCURE_RESOURCE_ID on the Symfony side (.env).
+		resource_identifier {$MERCURE_RESOURCE_ID:https://harness.local/.well-known/mercure}
+		# No "subscriptions" directive: nothing reads who is subscribed to what (less surface).
+	}
+
+	php_server
+}

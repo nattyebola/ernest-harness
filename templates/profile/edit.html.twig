@@ -1,0 +1,14 @@
+{% extends 'profile/layout.html.twig' %}
+
+{% set section = 'general' %}
+
+{% block section_body %}
+<h1 class="h3 mb-4" id="profile-preferences-title">{{ 'profile.preferences'|trans }}</h1>
+{# The admin forms' layout (form/admin_layout.html.twig): a card as wide as .admin-form; its form is named by
+   the page's title (aria-labelledby). #}
+<div class="card shadow-sm admin-form">
+    <div class="card-body">
+        <twig:ProfileForm />
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A page split into sections, their menu on the left: the administration and "My
+    preferences". Each section has its own URL (Turbo Drive swaps the page), never tabs of one document.
+    The layout that extends this one sets, outside its blocks:
+      - sections: {key: [route, label's translation key, icon, badge]}, the badge optional: {count, label}, a count
+        shown after the label when above 0, named for assistive technologies by `label` (a translation key given
+        {count}), e.g. the administration's failed messages;
+      - sections_id: the menu's id (admin-nav, profile-nav);
+      - sections_title: the menu's title (a translation key), also the drawer button's;
+    and the page sets `section`, the current key, also outside its blocks.
+    Mobile first: below lg the menu is a Bootstrap drawer (offcanvas-lg), opened by a button that names the current
+    section; from lg, a sticky column (.sections-layout in app.css). No Stimulus: Bootstrap's data API.
+#}
+{% block body %}
+<div class="sections-layout">
+    <button type="button" class="btn btn-quiet sections-nav-toggle d-lg-none mb-3" data-bs-toggle="offcanvas" data-bs-target="#{{ sections_id }}" aria-controls="{{ sections_id }}">
+        {{- ux_icon('bi:list', {class: 'bi me-2'}) }}{{ sections_title|trans }} · <strong>{{ sections[section][1]|trans }}</strong>
+    </button>
+    <nav class="offcanvas-lg offcanvas-start sections-nav" id="{{ sections_id }}" tabindex="-1" aria-labelledby="{{ sections_id }}-title">
+        <div class="offcanvas-header">
+            <h2 class="offcanvas-title h5" id="{{ sections_id }}-title">{{ sections_title|trans }}</h2>
+            <twig:CloseButton dismiss="offcanvas" target="#{{ sections_id }}" />
+        </div>
+        <div class="offcanvas-body">
+            <ul class="nav nav-pills flex-column flex-grow-1 gap-1">
+                {% for key, entry in sections %}
+                    {# The current section: active and aria-current, bold too (not the color alone). A sub-page (an
+                       account's form, a series' results…) keeps its section current ("true": the link is not this
+                       page, it leads back to the section). #}
+                    {% set current = key == section %}
+                    <li class="nav-item">
+                        {% set badge = entry[3] ?? null %}
+                        <a class="nav-link{{ current ? ' active fw-semibold' }}" href="{{ path(entry[0]) }}"{% if current %} aria-current="{{ app.request.attributes.get('_route') == entry[0] ? 'page' : 'true' }}"{% endif %}>
+                            {{- ux_icon(entry[2], {class: 'bi me-2'}) }}{{ entry[1]|trans -}}
+                            {# The number is seen, the sentence is heard ("3 failed messages"), never the bare figure. #}
+                            {%- if badge and badge.count > 0 %} <span class="badge rounded-pill text-bg-danger"><span aria-hidden="true">{{ badge.count|format_number }}</span><span class="visually-hidden">{{ badge.label|trans({count: badge.count}) }}</span></span>{% endif -%}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </nav>
+    <div class="sections-content">
+        {% block section_body %}{% endblock %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+# Full configuration reference: https://symfony.com/bundles/ux-icons/current/index.html#configuration
+ux_icons:
+
+    # Default HTML attributes to add to all icons
+    default_icon_attributes:
+
+        # Use current text color to fill the icon
+        fill: currentColor
+
+        # Default dimensions
+        height: '1em'
+        width: '1em'
+
+    # Throw an exception if an icon is not
+    ignore_not_found: false
+
+    # Bootstrap Icons' own class (app.css: aligned on the text like their font). A call that sets a class replaces
+    # it: repeat "bi" there.
+    icon_sets:
+        bi:
+            icon_attributes:
+                class: bi
+
+    # Icons are read from assets/icons/ only (committed, imported once with `bin/console ux:icons:import bi:<name>`):
+    # never fetched from Iconify's API while a page renders, in any environment
+    # (users' privacy). The import and lock commands still reach it, when a developer runs them.
+    iconify:
+        on_demand: false
+
+
+when@prod:
+    ux_icons:
+        # Suppress exceptions for missing icons in production
+        ignore_not_found: true

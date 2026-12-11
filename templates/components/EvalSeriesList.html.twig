@@ -1,0 +1,121 @@
+{% import 'components/_table.html.twig' as table %}
+{#
+    The eval series: a search and a model filter, then a bordered table sorted by its column
+    headers, 15 rows a page. Polled every 5 s while a series is queued or running.
+#}
+<div{{ attributes.defaults(this.active ? {'data-poll': 'delay(5000)|$render'} : {}) }}>
+    {% set rows = this.rows %}
+    {% set sort = this.getSort() %}
+    {% set direction = this.getDirection() %}
+    {% set sort_name = ('admin.evals.sort.' ~ sort)|trans|lower %}
+    {% set direction_name = ('table.direction.' ~ direction)|trans %}
+    {% set current = this.currentPage(rows) %}
+
+    {# One sentence per search, filter, sort or page, for screen readers (Modern Web Guidance, dynamic-sort). #}
+    <p class="visually-hidden" role="status">{{ 'admin.evals.shown'|trans({count: rows|length, sort: sort_name, direction: direction_name, page: current, pages: this.lastPage(rows)}) }}</p>
+    {# Said once after a deletion (visible too: the rows just vanished). #}
+    <p class="small text-success mb-2" role="status">{% if deleted > 0 %}{{ 'admin.evals.deleted'|trans({count: deleted}) }}{% endif %}</p>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        {# Visible labels: a placeholder disappears as soon as something is typed. #}
+        <div class="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0">
+            <label class="small text-body-secondary text-nowrap" for="eval-search">{{ 'admin.evals.search'|trans }}</label>
+            <input type="search" id="eval-search" class="form-control form-control-sm" data-model="debounce(300)|query" value="{{ query }}" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0">
+            <label class="small text-body-secondary text-nowrap" for="eval-model">{{ 'admin.evals.model'|trans }}</label>
+            <select id="eval-model" class="form-select form-select-sm" data-model="model">
+                <option value="">{{ 'admin.evals.every_model'|trans }}</option>
+                {% for name in this.models %}
+                    <option value="{{ name }}"{{ name == model ? ' selected' }}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <span class="small text-body-secondary ms-md-auto">{{ 'admin.evals.count'|trans({count: this.total}) }}</span>
+    </div>
+
+    {% if rows is empty %}
+        <p class="text-body-secondary fst-italic">{{ (this.total == 0 ? 'admin.evals.none' : 'admin.evals.no_match')|trans }}</p>
+    {% else %}
+        {% set shown = this.pageOf(rows) %}
+        {% set selected_ids = this.selectedIds %}
+        {% set chosen = this.selectedSeries|length %}
+        {% set page_ids = shown|filter(row => row.series.closed)|map(row => row.series.id ~ '') %}
+        {% set page_ticked = page_ids is not empty and page_ids|filter(id => id in selected_ids)|length == page_ids|length %}
+        {# The ticked series, kept across pages and searches; "Delete" asks again in place (like an unused model in
+           Connectors), the focus going from one button to the other (assets/live/focus.js). #}
+        {% if chosen > 0 %}
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2 p-2 border rounded {{ confirming ? 'border-danger' : 'bg-body-tertiary' }}" id="eval-selection">
+                {% if confirming %}
+                    <span class="small me-auto" id="eval-delete-warning">{{ 'admin.evals.delete_confirm'|trans({count: chosen}) }}</span>
+                    <button type="button" class="btn btn-sm btn-danger" id="eval-delete-confirm" aria-describedby="eval-delete-warning" data-focus-after-render="eval-search" data-action="live#action" data-live-action-param="delete" data-loading="addAttribute(disabled)">{{ 'admin.evals.delete_confirm_button'|trans({count: chosen}) }}</button>
+                    <button type="button" class="btn btn-sm btn-quiet" id="eval-delete-cancel" data-focus-after-render="eval-delete" data-action="live#action" data-live-action-param="cancelDelete">{{ 'action.cancel'|trans }}</button>
+                {% else %}
+                    <span class="small me-auto">{{ 'admin.evals.selected'|trans({count: chosen}) }}</span>
+                    <button type="button" class="btn btn-sm btn-quiet" id="eval-unselect" data-focus-after-render="eval-search" data-action="live#action" data-live-action-param="unselect">{{ 'admin.evals.unselect'|trans }}</button>
+                    <button type="button" class="btn btn-sm btn-quiet btn-quiet-danger" id="eval-delete" data-focus-after-render="eval-delete-confirm" data-action="live#action" data-live-action-param="askDelete">{{ 'admin.evals.delete'|trans({count: chosen}) }}</button>
+                {% endif %}
+            </div>
+        {% endif %}
+        {# Dimmed while a search, a sort or a page is on its way; named and reachable by the keyboard when it scrolls. #}
+        <div class="table-responsive position-relative" data-loading="delay(200)|addClass(opacity-50)" role="region" tabindex="0" aria-labelledby="eval-caption">
+            <table class="table table-sm table-bordered table-striped table-hover align-middle small bg-body shadow-sm mb-2 table-figures">
+                <caption class="visually-hidden" id="eval-caption">{{ 'admin.evals.caption'|trans({sort: sort_name, direction: direction_name, page: current, pages: this.lastPage(rows)}) }}</caption>
+                <thead class="text-nowrap align-middle">
+                    <tr>
+                        <th scope="col" class="eval-select-cell">
+                            {# Ticks the page's finished series, or unticks them all. The browser's own toggle is
+                               prevented (click, not input: only click can be cancelled), so that the box only ever
+                               shows the server's state: toggled by the browser, its `checked` property no longer
+                               matched its attribute, and the morph, which compares attributes, left it ticked after a
+                               deletion or "Unselect". #}
+                            <label class="eval-select">
+                                <input type="checkbox" class="form-check-input m-0" id="eval-select-page"{{ page_ticked ? ' checked' }}{{ page_ids is empty ? ' disabled' }} data-action="click->live#action:prevent" data-live-action-param="selectPage">
+                                <span class="visually-hidden">{{ 'admin.evals.select_page'|trans }}</span>
+                            </label>
+                        </th>
+                        {{ table.sort_header('label', 'admin.evals.series'|trans, sort, direction, 'sortBy', 'eval-sort', '') }}
+                        {{ table.sort_header('date', 'admin.evals.date'|trans, sort, direction, 'sortBy', 'eval-sort', 'd-none d-md-table-cell') }}
+                        {{ table.sort_header('model', 'admin.evals.model'|trans, sort, direction, 'sortBy', 'eval-sort', 'd-none d-md-table-cell') }}
+                        {{ table.sort_header('score', 'admin.evals.score'|trans, sort, direction, 'sortBy', 'eval-sort', 'text-end') }}
+                        <th scope="col" class="text-end d-none d-sm-table-cell">{{ 'admin.evals.progress'|trans }}</th>
+                        {{ table.sort_header('cost', 'admin.evals.cost'|trans, sort, direction, 'sortBy', 'eval-sort', 'text-end') }}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in shown %}
+                        {% set series = row.series %}
+                        <tr{{ (series.id ~ '') in selected_ids ? ' class="table-active"' }}>
+                            <td class="eval-select-cell">
+                                {# A series still queued or running is cancelled first (its page). #}
+                                <label class="eval-select">
+                                    <input type="checkbox" class="form-check-input m-0" id="eval-select-{{ series.id }}" value="{{ series.id }}" data-model="selected[]"{{ (series.id ~ '') in selected_ids ? ' checked' }}{{ not series.closed ? ' disabled' }}>
+                                    <span class="visually-hidden">{{ (series.closed ? 'admin.evals.select' : 'admin.evals.select_running')|trans({label: series.label}) }}</span>
+                                </label>
+                            </td>
+                            <th scope="row" class="fw-normal">
+                                <a href="{{ path('admin_eval_show', {id: series.id}) }}" id="eval-series-{{ series.id }}-link">{{ series.label }}</a>
+                                {# Only what is not plain "done" (Modern Web Guidance: not the colour alone, a word). #}
+                                {% if series.status != 'done' %}<span class="badge text-bg-{{ series.status in ['queued', 'running'] ? 'info' : 'secondary' }}">{{ ('admin.evals.status.' ~ series.status)|trans }}</span>{% endif %}
+                                {% if series.requestedBy is null %}<span class="badge text-bg-light border">{{ 'admin.evals.console'|trans }}</span>{% endif %}
+                                <br><small class="text-body-secondary text-break">
+                                    <span class="d-md-none">{{ series.model }} · {{ series.createdAt|format_datetime('short', 'short', timezone: app.user.timezone) }} · </span>
+                                    {{- series.files|map(f => f|split('/')|last|replace({'.feature': ''}))|join(', ') -}}
+                                </small>
+                            </th>
+                            <td class="d-none d-md-table-cell text-nowrap">{{ series.createdAt|format_datetime('short', 'short', timezone: app.user.timezone) }}</td>
+                            <td class="d-none d-md-table-cell">{{ series.model }}{% if series.providers is not empty %}<br><small class="text-body-secondary">{{ series.providers|join(', ') }}</small>{% endif %}</td>
+                            <td class="text-end text-nowrap">{{ row.score ? row.score.rate|format_number({max_fraction_digit: 0}, 'percent') : '—' }}</td>
+                            <td class="text-end text-nowrap d-none d-sm-table-cell">{{ series.trialsDone }}/{{ series.trialsTotal }}</td>
+                            <td class="text-end text-nowrap">
+                                {{ row.cost > 0 ? row.cost|format_currency('USD', {max_fraction_digit: 4}) : '—' }}
+                                {% if series.maxCost is not null %}<br><small class="text-body-secondary">{{ 'admin.evals.cap_of'|trans({amount: series.maxCost|format_currency('USD')}) }}</small>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ table.pagination(current, this.lastPage(rows), this.pagesOf(rows), 'eval', 'admin.evals.pages'|trans, 'table.range'|trans({from: (current - 1) * constant('App\\Twig\\Components\\EvalSeriesList::PER_PAGE') + 1, to: (current - 1) * constant('App\\Twig\\Components\\EvalSeriesList::PER_PAGE') + shown|length, count: rows|length})) }}
+    {% endif %}
+</div>

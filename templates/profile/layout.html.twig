@@ -1,0 +1,15 @@
+{% extends 'layout/sections.html.twig' %}
+
+{#
+    "My preferences": its sections' menu on the left, like the administration (layout/sections.html.twig).
+    A page sets `section` (a key of `sections` below) outside its blocks and writes its content in
+    `section_body`.
+#}
+{% set sections = {
+    general: ['app_profile', 'profile.preferences', 'bi:sliders'],
+    password: ['app_profile_password', 'password.title', 'bi:key'],
+} %}
+{% set sections_id = 'profile-nav' %}
+{% set sections_title = 'profile.title' %}
+
+{% block title %}{{ sections[section][1]|trans }} · {{ 'profile.title'|trans }} · {{ parent() }}{% endblock %}

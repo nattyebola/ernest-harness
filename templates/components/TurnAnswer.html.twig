@@ -1,0 +1,11 @@
+{# The text a running turn is writing (TurnAnswer, child of Turn): every block is a skeleton until the turn is over
+   (chat/_pending_block.html.twig). Its ids follow the bubble's parts (as in chat/_part): once stored, this text is the
+   next part, a code the user opened stays open. Always rendered, hidden while empty: the next tick fills it in place.
+   Started with no text yet: nothing here, the composer shows "thinking" (chat/_message_form.html.twig). #}
+{% set text = this.text %}
+<div{{ attributes.defaults({class: 'chat-text chat-partial'}) }}{% if text is empty %} hidden{% endif %}>
+    {% if text is not empty %}
+        <div class="markdown" data-turbo-prefetch="false">{% include 'chat/_segments.html.twig' with {text: text, writing: true, prefix: prefix} %}</div>
+        <span class="spinner-grow spinner-grow-sm text-body-secondary"></span>
+    {% endif %}
+</div>

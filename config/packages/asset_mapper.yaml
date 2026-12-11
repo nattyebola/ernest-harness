@@ -1,0 +1,14 @@
+framework:
+    asset_mapper:
+        # The paths to make available to the asset mapper.
+        paths:
+            - assets/
+        missing_import_mode: strict
+        # No es-module-shims: import maps are Baseline Widely available. Its loader was an inline script and an
+        # origin of its own (ga.jspm.io) the CSP would have to allow.
+        importmap_polyfill: false
+
+when@prod:
+    framework:
+        asset_mapper:
+            missing_import_mode: warn

@@ -1,0 +1,48 @@
+{#
+    A ```map block of a final answer (App\Markdown\Block\MapBlock): the map drawn by the server
+    as an image (an SVG data URI: no script, nothing loaded from elsewhere), its title as the caption, then its legend in
+    text (numbered points, colours named by their label: the colours are never the only clue), the places the atlas did
+    not find, the source of the background and "Show the code". The map is itself the button that shows it full screen
+    with its legend (#enlarge-modal, assets/bootstrap/enlarge.js; no separate "Enlarge" under it),
+    named "Enlarge:" and its alt text.
+    segment: its TextSegment (block: a MapView); id: unique on the page (the collapse's).
+    Unreadable block: a note, then the code.
+#}
+{%- set map = segment.block -%}
+<figure class="markdown-map">
+    {%- if map.drawable -%}
+        {%- if map.title -%}
+            <figcaption class="markdown-map-title">{{ map.title }}</figcaption>
+        {%- endif -%}
+        <button type="button" class="markdown-enlarge" data-bs-toggle="modal" data-bs-target="#enlarge-modal" data-enlarge="copy" data-enlarge-title="{{ map.title ?? 'chat.map.title'|trans }}">
+            <span class="visually-hidden">{{ 'chat.enlarge_picture'|trans }} </span>
+            <img class="markdown-map-image border rounded" src="{{ map.src }}" width="{{ map.width }}" height="{{ map.height }}"
+                 alt="{{ map.title ? 'chat.map.label_titled'|trans({title: map.title}) : 'chat.map.label'|trans }}" data-enlarge-part>
+        </button>
+        {%- if map.legend is not empty -%}
+            <ul class="markdown-map-legend list-unstyled" data-enlarge-part>
+                {%- for entry in map.legend -%}
+                    <li>
+                        {%- if entry.number -%}
+                            <span class="markdown-map-number">{{ entry.number }}</span>
+                        {%- else -%}
+                            <span class="markdown-map-swatch markdown-map-swatch-{{ entry.kind.value }}" style="--map-color: {{ entry.color }}" aria-hidden="true"></span>
+                        {%- endif -%}
+                        <span>{{ entry.label }}{% if entry.note %} — {{ entry.note }}{% endif %}</span>
+                    </li>
+                {%- endfor -%}
+            </ul>
+        {%- endif -%}
+        {%- if map.missing is not empty -%}
+            <p class="small text-body-secondary fst-italic mb-1" data-enlarge-part>{{ 'chat.map.missing'|trans({count: map.missing|length, places: map.missing|join(', ')}) }}</p>
+        {%- endif -%}
+        <div class="markdown-figure-actions">
+            <button type="button" class="btn btn-sm btn-quiet" data-bs-toggle="collapse" data-bs-target="#{{ id }}" aria-controls="{{ id }}" aria-expanded="false">{{ ux_icon('bi:code-slash', {class: 'bi me-1'}) }}{{ 'chat.diagram.code'|trans }}</button>
+            <span class="markdown-map-credit small text-body-secondary">{{ 'chat.map.credit'|trans }}</span>
+        </div>
+        <div class="collapse" id="{{ id }}">{{ segment.text|fenced_code('map')|markdown_to_html }}</div>
+    {%- else -%}
+        <p class="small text-body-secondary fst-italic mb-1">{{ 'chat.map.failed'|trans }}</p>
+        {{ segment.text|fenced_code('map')|markdown_to_html }}
+    {%- endif -%}
+</figure>

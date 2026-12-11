@@ -1,0 +1,39 @@
+{#
+    The administration's forms: Bootstrap's horizontal layout, the label in a column on the left
+    from md (col-md-4, above the field below md, one column on a phone), small fields and labels. Applied by each admin
+    form's template: {% form_theme form 'form/admin_layout.html.twig' %}, and by the profile's forms (ProfileForm,
+    PasswordForm), laid out the same way. The hand-written admin forms use the same
+    classes (docs/architecture/front.md, "Admin forms").
+    Small fields are 14px with a mouse; a finger gets 16px (app.css, pointer: coarse), below which iOS zooms.
+#}
+{% use 'bootstrap_5_horizontal_layout.html.twig' %}
+
+{% block form_label_class -%}
+    col-md-4 col-form-label-sm
+{%- endblock form_label_class %}
+
+{% block form_group_class -%}
+    col-md-8
+{%- endblock form_group_class %}
+
+{% block form_widget_simple -%}
+    {%- if type is not defined or type not in ['hidden', 'range', 'color'] -%}
+        {%- set attr = attr|merge({class: (attr.class|default('') ~ ' form-control-sm')|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_widget_simple %}
+
+{% block textarea_widget -%}
+    {%- set attr = attr|merge({class: (attr.class|default('') ~ ' form-control-sm')|trim}) -%}
+    {{- parent() -}}
+{%- endblock textarea_widget %}
+
+{% block choice_widget_collapsed -%}
+    {%- set attr = attr|merge({class: (attr.class|default('') ~ ' form-select-sm')|trim}) -%}
+    {{- parent() -}}
+{%- endblock choice_widget_collapsed %}
+
+{% block money_widget -%}
+    {%- set group_class = 'input-group-sm' -%}
+    {{- parent() -}}
+{%- endblock money_widget %}

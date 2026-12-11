@@ -1,0 +1,6 @@
+{# Empty page: the composer is centred in the column; the conversation page docks it at the bottom. #}
+<div{{ attributes.defaults({class: 'chat-new'}) }}>
+    <h1 class="h4 text-center mb-3">{{ 'chat.new'|trans }}</h1>
+    {# sent: always 0, a successful send leaves the page. #}
+    {% include 'chat/_message_form.html.twig' with {sent: 0, microphone: this.microphone} %}
+</div>

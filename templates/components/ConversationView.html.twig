@@ -1,0 +1,48 @@
+{# follow: keeps the end of the thread in view, above the docked composer (assets/controllers/follow_controller.js). #}
+<div{{ attributes.defaults({class: 'chat-conversation', 'data-controller': 'follow', 'data-action': 'submit->follow#sent click->follow#folded'}) }}>
+    {% set conversation = this.conversation %}
+    {% include 'chat/_model.html.twig' with {available: this.available} %}
+    {# The 🔊 of the bubbles (chat/_listen.html.twig): null when the owner may not hear answers. #}
+    {% set listen = this.listen %}
+    <div id="thread" class="d-flex flex-column gap-2 mb-3">
+        {% set entries = this.entries %}
+        {# The agent's questions waiting for an answer, if any: their form is open (chat/_part.html.twig, ChoicesForm). #}
+        {% set openChoices = this.openChoices %}
+        {% for entry in entries %}
+            {% include 'chat/_entry.html.twig' %}
+        {% endfor %}
+        {# The last turn ended without an answer: the store has no trace of it, shown until the next message. #}
+        {% set failure = this.failure %}
+        {% if failure %}
+            {% if failure.question is not null %}
+                <div class="chat-msg chat-user">{% include 'chat/_speaker.html.twig' with {speaker: 'user'} %}{% include 'chat/_question.html.twig' with {text: failure.question} %}</div>
+            {% endif %}
+            {% set tone = {failed: 'text-danger-emphasis', stopped: 'chat-note small text-body-secondary fst-italic'}[failure.kind] ?? 'text-warning-emphasis' %}
+            <div class="chat-msg chat-assistant {{ tone }}">{% include 'chat/_speaker.html.twig' with {speaker: 'agent'} %}{{ ('chat.' ~ failure.kind)|trans }}</div>
+        {% endif %}
+        {# Sent and not finished: each turn re-renders alone when the worker signals it. #}
+        {% for turn in this.active %}
+            <twig:Turn :id="'turn-' ~ turn.turnId" :key="turn.turnId" :conversationId="conversationId" :turnId="turn.turnId" />
+        {% endfor %}
+    </div>
+    {# Floats at the bottom of the column (sticky): the thread scrolls under it. #}
+    <div id="message-form" class="composer-dock">
+        {# idle: said (visually hidden) by the composer's status once no turn runs, so that the end of a turn is
+           announced: how the last one ended when it failed or was stopped (a failure the store has no trace of, or
+           the note closing its bubble: stopped, failed…), else that the agent answered. #}
+        {% set closing = (entries|filter(entry => entry.kind == 'bubble')|last).parts|default([])|last %}
+        {% set ending = failure ? failure.kind : (closing and closing.kind == 'failure' ? closing.text : (entries is not empty ? 'answered' : null)) %}
+        {% include 'chat/_message_form.html.twig' with {
+            busy: this.active is not empty,
+            context: conversationId,
+            stopping: this.stopping,
+            microphone: this.microphone,
+            idle: ending ? ('chat.' ~ ending)|trans : '',
+        } %}
+    </div>
+    {# Target of the conversation links (ConversationList): the end of the page, so they open on the latest
+       messages. Not the composer itself: docked (sticky), it is always "in view" and a browser would not scroll.
+       Turbo focuses the anchor it scrolls to: the focus goes on to the text area (assets/live/focus.js), as on a page
+       load (autofocus). #}
+    <span id="latest" data-focus-after-render="{{ form.text.vars.id ~ '_' ~ sent }}"></span>
+</div>

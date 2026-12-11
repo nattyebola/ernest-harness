@@ -1,0 +1,10 @@
+{% extends 'chat/layout.html.twig' %}
+
+{% block title %}{{ 'chat.new'|trans }} · {{ parent() }}{% endblock %}
+
+{% block chat_main %}
+{# From xl, once the conversations panel is folded: brings it back (no details panel here; no header to float on an
+   empty page). #}
+<div class="d-none d-xl-flex">{% include 'chat/_panel_toggle.html.twig' with {side: 'left', place: 'header'} %}</div>
+<twig:NewConversation />
+{% endblock %}

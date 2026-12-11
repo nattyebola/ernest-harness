@@ -1,0 +1,278 @@
+<div{{ attributes }}{% if this.downloading %} data-poll="delay(2000)|$render"{% endif %}>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 admin-form">
+        {% set gpu = this.availableVram %}
+        <small class="text-body-secondary me-auto">
+            {%- if gpu is null -%}
+                {{ 'admin.connectors.vram_unknown'|trans }}
+            {%- else -%}
+                {{ 'admin.connectors.vram'|trans({available: gpu|round(1)}) }}
+            {%- endif -%}
+        </small>
+        <div class="dropdown">
+            <button type="button" class="btn btn-sm btn-primary dropdown-toggle" id="add-connector" data-bs-toggle="dropdown" aria-expanded="false">{{ 'admin.connectors.add'|trans }}</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                {# A type whose service is down (ConnectorBackends) cannot be added: its item is disabled (Bootstrap's
+                   menu skips it), and the note below the bar says why. #}
+                {% set openrouter_up = this.up('openrouter') %}
+                {% set ollama_up = this.up('ollama') %}
+                {# Not the focus helper on this one: it leads to another page. #}
+                <li><button type="button" class="dropdown-item" id="add-openrouter"
+                    {%- if openrouter_up %} data-action="live#action" data-live-action-param="addOpenRouter"{% else %} disabled aria-describedby="backend-down-openrouter"{% endif %}>{{ 'admin.connectors.add_openrouter'|trans }}</button></li>
+                {# The new connector's panel opens with its model form; the focus goes to its title (assets/live/focus.js),
+                   the closed menu's item having lost it. #}
+                <li><button type="button" class="dropdown-item" id="add-ollama"
+                    {%- if ollama_up %} data-focus-after-render="connector-panel-title" data-action="live#action" data-live-action-param="addOllama"{% else %} disabled aria-describedby="backend-down-ollama"{% endif %}>{{ 'admin.connectors.add_ollama'|trans }}</button></li>
+            </ul>
+        </div>
+    </div>
+    {% if not openrouter_up or not ollama_up %}
+        <ul class="list-unstyled small text-body-secondary d-grid gap-1 mb-3 admin-form">
+            {% if not openrouter_up %}<li id="backend-down-openrouter">{{ 'admin.connectors.backend_down.openrouter'|trans }}</li>{% endif %}
+            {% if not ollama_up %}<li id="backend-down-ollama">{{ 'admin.connectors.backend_down.ollama'|trans }}</li>{% endif %}
+        </ul>
+    {% endif %}
+
+    {% set row = this.selectedRow %}
+    {% if this.rows is empty %}
+        <p class="text-body-secondary">{{ 'admin.connectors.none'|trans }}</p>
+    {% else %}
+        {# The list: one line per connector, its name and state; choosing one shows its panel below,
+           none before. Real links (?connector=), handled in place by Live. The
+           focus stays on the chosen line. #}
+        <div class="list-group mb-3 admin-form" aria-label="{{ 'nav.admin_connectors'|trans }}">
+            {% for item in this.rows %}
+                {% set connector = item.connector %}
+                {% set current = row is not null and connector.key == row.connector.key %}
+                <a class="list-group-item list-group-item-action d-flex flex-wrap align-items-center column-gap-2 row-gap-1{{ current ? ' active fw-semibold' }}"
+                   id="connector-item-{{ connector.key }}" href="{{ path('admin_connector_index', {connector: connector.key}) }}"
+                   data-action="live#action:prevent" data-live-action-param="select" data-live-key-param="{{ connector.key }}"
+                   {%- if current %} aria-current="true"{% endif %}>
+                    <span class="me-auto">
+                        {#- The pseudonym users see, else the technical name. #}
+                        <span>{{ connector.pseudonym ?: (connector.model ? connector.label : ('admin.connectors.new'|trans)) }}</span>
+                        <small class="fw-normal {{ current ? 'opacity-75' : 'text-body-secondary' }}">#{{ connector.key }} · {{ ('admin.connectors.type.' ~ connector.type.value)|trans }}{% if connector.pseudonym and connector.model %} · {{ connector.label }}{% endif %}</small>
+                    </span>
+                    {% if connector.model and connector.key == computed.defaultKey %}<span class="badge text-bg-light border">{{ 'admin.connectors.default'|trans }}</span>{% endif %}
+                    {% if not item.up %}
+                        <span class="badge text-bg-warning">{{ 'admin.connectors.unavailable'|trans }}</span>
+                    {% endif %}
+                    {% if connector.pendingModel %}
+                        <span class="badge text-bg-info">{{ 'admin.connectors.downloading_short'|trans }}</span>
+                    {% elseif connector.model %}
+                        <span class="badge text-bg-{{ connector.enabled ? 'success' : 'secondary' }}">{{ (connector.enabled ? 'model.enabled' : 'model.disabled')|trans }}</span>
+                    {% else %}
+                        <span class="badge text-bg-warning">{{ 'admin.connectors.no_model'|trans }}</span>
+                    {% endif %}
+                </a>
+            {% endfor %}
+        </div>
+
+        {% if row is null %}
+            <p class="small text-body-secondary admin-form">{{ 'admin.connectors.choose'|trans }}</p>
+        {% else %}
+        {% set connector = row.connector %}
+        {% set key = connector.key %}
+        {% set ollama = connector.type.value == 'ollama' %}
+        {# The panel's buttons ("Disable", "Change"…) describe themselves by the connector's name (aria-describedby). #}
+        {% set name_id = 'name-connector-' ~ key %}
+        <section class="card shadow-sm admin-form" id="connector-{{ key }}" aria-labelledby="connector-panel-title">
+            <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                {# Focusable by script only: where the focus goes when a new connector's panel opens. #}
+                <h2 class="h6 mb-0 me-auto" id="connector-panel-title" tabindex="-1">
+                    <span id="{{ name_id }}"><span class="text-body-secondary">#{{ key }}</span>
+                    {%- if connector.pseudonym %} <strong>{{ connector.pseudonym }}</strong>{% endif %}
+                    {%- if connector.model %} {% if connector.pseudonym %}<span class="text-body-secondary">({{ connector.label }})</span>{% else %}<strong>{{ connector.label }}</strong>{% endif %}{% endif %}</span>
+                    <small class="text-body-secondary fw-normal">{{ ('admin.connectors.type.' ~ connector.type.value)|trans }}</small>
+                    {% if connector.model and key == computed.defaultKey %}<span class="badge text-bg-primary">{{ 'admin.connectors.default'|trans }}</span>{% endif %}
+                </h2>
+                {% if connector.model %}
+                    {% if connector.enabled and row.up %}<a class="btn btn-sm btn-quiet btn-quiet-primary" href="{{ path('admin_eval_new', {connector: key}) }}" aria-describedby="{{ name_id }}">{{ 'admin.evals.evaluate'|trans }}</a>{% endif %}
+                    {# Quiet buttons in the mode's emphasis colors (.btn-quiet-*, app.css): outline buttons' text fell to
+                       ~2:1 on some themes. A button that stays after its action gets the focus back (assets/live/focus.js):
+                       disabled while it runs (data-loading), Chrome took it away. #}
+                    <button type="button" class="btn btn-sm btn-quiet {{ connector.enabled ? 'btn-quiet-danger' : 'btn-quiet-success' }}" id="toggle-connector-{{ key }}" data-focus-after-render="toggle-connector-{{ key }}" data-action="live#action" data-live-action-param="toggle" data-live-key-param="{{ key }}" data-live-enabled-param="{{ connector.enabled ? 0 : 1 }}" data-loading="addAttribute(disabled)" aria-describedby="{{ name_id }}">{{ (connector.enabled ? 'model.disable' : 'model.enable')|trans }}</button>
+                {% endif %}
+            </div>
+
+            <div class="card-body">
+                {% if not row.up %}
+                    {# Why the connector is offered to nobody now; the same note as the one under the bar. #}
+                    <p class="alert alert-warning small py-2">{{ ('admin.connectors.backend_down.' ~ connector.type.value)|trans }}</p>
+                {% endif %}
+                {# Labels on the left from md, like the admin forms (form/admin_layout.html.twig). #}
+                <div class="row mb-2">
+                    <div class="col-md-4 col-form-label col-form-label-sm" id="connector-model-label">{{ 'admin.connectors.row.model'|trans }}</div>
+                    <div class="col-md-8">
+                        <div class="d-flex flex-wrap align-items-center gap-2 small py-md-1">
+                            <span class="me-auto">
+                                {%- if connector.model -%}
+                                    {{ connector.label }}
+                                    {%- if row.loaded is not null %} · {{ (row.loaded ? 'model.gpu_loaded' : 'model.gpu_free')|trans }}
+                                    {%- elseif ollama and row.up %} · <span class="text-warning-emphasis">{{ 'model.gpu_unknown'|trans }}</span>{% endif -%}
+                                {%- elseif not connector.pendingModel -%}
+                                    <span class="text-warning-emphasis">{{ 'admin.connectors.no_model'|trans }}</span>
+                                {%- endif -%}
+                            </span>
+                            {% if not ollama %}
+                                <a class="btn btn-sm btn-primary" href="{{ path('admin_openrouter', {connector: key}) }}" aria-describedby="{{ name_id }}">{{ 'admin.connectors.choose_model'|trans }}</a>
+                            {% elseif not connector.pendingModel and editing != key and row.up %}
+                                {# data-focus-after-render: where the focus goes when this button leaves (the form it opens),
+                                   and comes back to when the form closes. #}
+                                <button type="button" class="btn btn-sm btn-primary" id="choose-model-{{ key }}" data-focus-after-render="ollama-model-{{ key }}" data-action="live#action" data-live-action-param="edit" data-live-key-param="{{ key }}" aria-describedby="{{ name_id }}">{{ 'admin.connectors.choose_model'|trans }}</button>
+                            {% endif %}
+                        </div>
+
+                        {# What an Ollama download is doing, said once per change: started, model ready, failed. Always
+                           rendered (a live region announces changes to an element already there); never the counter,
+                           re-rendered every 2 s by the poll: its gigabytes are in the bar's aria-valuetext. #}
+                        {% if ollama %}
+                            <span class="visually-hidden" role="status">
+                                {%- if connector.pendingModel -%}
+                                    {{ 'admin.connectors.downloading'|trans({model: connector.pendingModel}) }}
+                                {%- elseif connector.failure -%}
+                                    {{ 'admin.connectors.download_failed_short'|trans }}
+                                {%- elseif connector.model -%}
+                                    {{ 'admin.connectors.model_ready'|trans({model: connector.model}) }}
+                                {%- endif -%}
+                            </span>
+                        {% endif %}
+                        {% if connector.pendingModel %}
+                            {% set progress = row.progress %}
+                            {% set gigabytes = progress ? 'admin.connectors.progress'|trans({completed: (progress.completed / 1e9)|round(1), total: (progress.total / 1e9)|round(1)}) %}
+                            <div class="mt-1">
+                                <div class="small d-flex flex-wrap align-items-center gap-2"><span>{{ 'admin.connectors.downloading'|trans({model: connector.pendingModel}) }}
+                                    {%- if progress %} · {{ gigabytes }}{% endif %}</span>
+                                    <button type="button" class="btn btn-sm btn-quiet ms-auto" id="cancel-download-{{ key }}" data-focus-after-render="choose-model-{{ key }}" data-action="live#action" data-live-action-param="cancelDownload" data-live-key-param="{{ key }}" data-loading="addAttribute(disabled)" aria-describedby="{{ name_id }}">{{ 'action.cancel'|trans }}</button></div>
+                                {% set percent = progress ? (100 * progress.completed / progress.total)|round : 0 %}
+                                <div class="progress mt-1" role="progressbar" aria-label="{{ 'admin.connectors.downloading'|trans({model: connector.pendingModel}) }}" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100"{% if progress %} aria-valuetext="{{ gigabytes }}"{% endif %}>
+                                    <div class="progress-bar{% if not progress %} progress-bar-striped progress-bar-animated w-100{% endif %}"{% if progress %} style="width: {{ percent }}%"{% endif %}></div>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        {% if connector.failure %}
+                            {# Announced by the status above (a role="alert" inserted with its text is not reliably read). #}
+                            <div class="alert alert-warning small py-2 mt-2 mb-0">
+                                {{ 'admin.connectors.download_failed'|trans({reason: connector.failure == constant('App\\Entity\\Connector::NO_TOOLS') ? 'admin.connectors.no_tools'|trans : connector.failure}) }}
+                            </div>
+                        {% endif %}
+
+                        {% if ollama and editing == key and not connector.pendingModel %}
+                            {% set field_id = 'ollama-model-' ~ key %}
+                            {# Closed (Cancel), the focus goes back to "Choose the model"; downloading, to the download's
+                               "Cancel"; refused, the form stays and its field gets it (its message is its description). #}
+                            <form class="mt-2" data-action="live#action:prevent" data-live-action-param="download" data-focus-after-render="choose-model-{{ key }} cancel-download-{{ key }} {{ field_id }}" novalidate>
+                                <label class="form-label small mb-1" for="{{ field_id }}">{{ 'admin.connectors.ollama_model'|trans }}</label>
+                                <div class="d-flex flex-wrap gap-2">
+                                    {# The help, and the refusal while there is one (named only then: a description is read even
+                                       when empty). #}
+                                    <input type="text" class="form-control form-control-sm w-auto flex-grow-1{{ refusal == 'invalid_name' ? ' is-invalid' }}" id="{{ field_id }}" data-model="norender|modelName" value="{{ modelName }}" placeholder="qwen3:14b" autocomplete="off" autocapitalize="none" spellcheck="false" required
+                                           aria-describedby="{{ field_id }}-help{{ refusal ? ' ' ~ field_id ~ '-error' }}"{% if refusal == 'invalid_name' %} aria-invalid="true"{% endif %}>
+                                    <button type="submit" class="btn btn-sm btn-primary" data-loading="addAttribute(disabled)">{{ 'admin.connectors.download'|trans }}</button>
+                                    <button type="button" class="btn btn-sm btn-quiet" data-action="live#action" data-live-action-param="cancelEdit">{{ 'action.cancel'|trans }}</button>
+                                </div>
+                                <div class="form-text" id="{{ field_id }}-help">{{ 'admin.connectors.ollama_model_help'|trans }}</div>
+                                <a class="d-inline-block py-2 small" href="{{ this.libraryUrl }}" target="_blank" rel="noopener noreferrer">{{ 'admin.connectors.ollama_library'|trans }}{{ ux_icon('bi:box-arrow-up-right', {class: 'bi ms-1'}) }}<span class="visually-hidden"> {{ 'link.new_tab'|trans }}</span></a>
+                                {# Always rendered while the form is open: the refusal is announced when it appears. #}
+                                <div class="small text-danger-emphasis" id="{{ field_id }}-error" role="status">
+                                    {%- if refusal %}{{ ('admin.connectors.refused.' ~ refusal)|trans(refusalDetails) }}{% endif -%}
+                                </div>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row mb-2">
+                    {% set field_id = 'pseudonym-field-' ~ key %}
+                    {% if naming == key %}
+                        {% set max = constant('App\\Entity\\Connector::PSEUDONYM_LENGTH') %}
+                        {# Saved or cancelled, the focus goes back to "Change"; refused, the form stays and its field gets
+                           it (its message is its description). #}
+                        <label class="col-md-4 col-form-label col-form-label-sm" for="{{ field_id }}">{{ 'admin.connectors.pseudonym_field'|trans }}</label>
+                        <form class="col-md-8" data-action="live#action:prevent" data-live-action-param="saveName" data-focus-after-render="pseudonym-{{ key }} {{ field_id }}" novalidate>
+                            <div class="d-flex flex-wrap gap-2">
+                                <input type="text" class="form-control form-control-sm w-auto flex-grow-1{{ pseudonymRefusal ? ' is-invalid' }}" id="{{ field_id }}" data-model="norender|pseudonym" value="{{ pseudonym }}" maxlength="{{ max }}" autocomplete="off" enterkeyhint="done"
+                                       aria-describedby="{{ field_id }}-help{{ pseudonymRefusal ? ' ' ~ field_id ~ '-error' }}"{% if pseudonymRefusal %} aria-invalid="true"{% endif %}>
+                                <button type="submit" class="btn btn-sm btn-primary" data-loading="addAttribute(disabled)">{{ 'action.save'|trans }}</button>
+                                <button type="button" class="btn btn-sm btn-quiet" data-action="live#action" data-live-action-param="cancelEdit">{{ 'action.cancel'|trans }}</button>
+                            </div>
+                            <div class="form-text" id="{{ field_id }}-help">{{ 'admin.connectors.pseudonym_help'|trans({max: max}) }}</div>
+                            {# Always rendered while the form is open: the refusal is announced when it appears. #}
+                            <div class="small text-danger-emphasis" id="{{ field_id }}-error" role="status">
+                                {%- if pseudonymRefusal %}{{ ('admin.connectors.pseudonym_refused.' ~ pseudonymRefusal)|trans({max: max}) }}{% endif -%}
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="col-md-4 col-form-label col-form-label-sm" id="connector-pseudonym-label">{{ 'admin.connectors.pseudonym'|trans }}</div>
+                        <div class="col-md-8 d-flex flex-wrap align-items-center gap-2 small py-md-1">
+                            <span class="me-auto">{{ connector.pseudonym ?? 'admin.connectors.no_pseudonym'|trans }}</span>
+                            {# Opens the pseudonym form; the focus goes to its field, and back here when it closes. #}
+                            <button type="button" class="btn btn-sm btn-quiet btn-quiet-primary" id="pseudonym-{{ key }}" data-focus-after-render="{{ field_id }}" data-action="live#action" data-live-action-param="name" data-live-key-param="{{ key }}" aria-describedby="connector-pseudonym-label">{{ 'admin.connectors.change'|trans }}</button>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if connector.model %}
+                    <div class="row mb-2">
+                        <div class="col-md-4 col-form-label col-form-label-sm" id="connector-default-label">{{ 'admin.connectors.row.default'|trans }}</div>
+                        <div class="col-md-8 d-flex flex-wrap align-items-center gap-2 small py-md-1">
+                            <span class="me-auto">{{ (key == computed.defaultKey ? 'admin.connectors.is_default' : 'admin.connectors.not_default')|trans }}</span>
+                            {# Leaves once done: the focus goes to "Disable". #}
+                            {% if key != computed.defaultKey %}<button type="button" class="btn btn-sm btn-quiet btn-quiet-primary" id="make-default-{{ key }}" data-focus-after-render="make-default-{{ key }} toggle-connector-{{ key }}" data-action="live#action" data-live-action-param="makeDefault" data-live-key-param="{{ key }}" data-loading="addAttribute(disabled)" aria-describedby="{{ name_id }}">{{ 'admin.connectors.make_default'|trans }}</button>{% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="row mb-2">
+                    <div class="col-md-4 col-form-label col-form-label-sm" id="connector-prompt-label">{{ 'admin.connectors.row.system_prompt'|trans }}</div>
+                    <div class="col-md-8 d-flex flex-wrap align-items-center gap-2 small py-md-1">
+                        {# Prompts live in the section "System prompt": this leads to the connector's own page there. #}
+                        <span class="me-auto">{{ (connector.systemPrompt.overridden ? 'admin.system_prompt.own' : 'admin.system_prompt.inherited')|trans }}</span>
+                        <a class="btn btn-sm btn-quiet btn-quiet-primary" href="{{ path('admin_connector_system_prompt', {id: key}) }}" aria-describedby="connector-prompt-label">{{ 'admin.connectors.change'|trans }}</a>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 col-form-label col-form-label-sm">{{ 'admin.connectors.row.usage'|trans }}</div>
+                    <div class="col-md-8 small py-md-1 col-form-label-sm">
+                        {{ 'admin.connectors.conversations'|trans({count: row.conversations}) }}
+                        {% if row.evaluation %}
+                            · <a href="{{ path('admin_eval_show', {id: row.evaluation.series.id}) }}">{{ 'admin.connectors.scored'|trans }} {% include 'admin/eval/_score.html.twig' with {score: row.evaluation.score} %}</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-footer d-flex justify-content-end">
+                <twig:DeleteButton
+                    :action="path('admin_connector_delete', {id: connector.id})"
+                    tokenId="delete-connector"
+                    :confirm="(ollama and connector.model ? 'admin.connectors.delete_confirm_ollama' : 'admin.connectors.delete_confirm')|trans({connector: key, count: row.conversations, model: connector.model ?? ''})"
+                    :describedBy="name_id"
+                />
+            </div>
+        </section>
+        {% endif %}
+    {% endif %}
+
+    {% set unused = this.unusedModels %}
+    {% if unused is not empty %}
+        <h2 class="h5 mt-4">{{ 'admin.connectors.unused'|trans }}</h2>
+        <p class="small text-body-secondary">{{ 'admin.connectors.unused_help'|trans }}</p>
+        <ul class="list-unstyled d-grid gap-2 admin-form">
+            {% for name, size in unused %}
+                {% set unused_id = 'unused-model-' ~ loop.index %}
+                <li class="card"><div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+                    <span class="me-auto"><span id="{{ unused_id }}">{{ name }}</span> <small class="text-body-secondary">{{ (size / 1e9)|format_number({max_fraction_digit: 1}) }} {{ 'admin.connectors.gb'|trans }}</small></span>
+                    {# The focus goes from "Delete" to its confirmation and back on Cancel (assets/live/focus.js). #}
+                    {% if confirming == name %}
+                        <button type="button" class="btn btn-sm btn-danger" id="{{ unused_id }}-confirm" data-action="live#action" data-live-action-param="deleteUnused" data-live-name-param="{{ name }}" data-loading="addAttribute(disabled)" aria-describedby="{{ unused_id }}">{{ 'admin.connectors.delete_model_confirm'|trans }}</button>
+                        <button type="button" class="btn btn-sm btn-quiet" data-focus-after-render="{{ unused_id }}-delete" data-action="live#action" data-live-action-param="cancelEdit">{{ 'action.cancel'|trans }}</button>
+                    {% else %}
+                        <button type="button" class="btn btn-sm btn-quiet btn-quiet-danger" id="{{ unused_id }}-delete" data-focus-after-render="{{ unused_id }}-confirm" data-action="live#action" data-live-action-param="confirmDelete" data-live-name-param="{{ name }}" aria-describedby="{{ unused_id }}">{{ 'action.delete'|trans }}</button>
+                    {% endif %}
+                </div></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

@@ -1,0 +1,72 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'failures' %}
+
+{% block title %}{{ 'nav.admin_failures'|trans }} · {{ parent() }}{% endblock %}
+
+{#
+    The messages the worker could not handle (FailureController, FailedMessages): read and
+    deleted, never retried, never their content (a turn carries its question). A list rather than a table: an error's
+    message is long, a table would scroll sideways on a phone.
+#}
+{% block section_body %}
+<div class="admin-failures-actions d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">{{ 'admin.failure.title'|trans }}</h1>
+    {% if count > 0 %}
+        <twig:DeleteButton
+            :action="path('admin_failure_delete_all')"
+            tokenId="delete-failures"
+            :label="'admin.failure.delete_all'|trans"
+            :confirm="'admin.failure.delete_all_confirm'|trans({count: count})"
+        />
+    {% endif %}
+</div>
+<p class="text-body-secondary">{{ 'admin.failure.intro'|trans }}</p>
+
+{% if messages is empty %}
+    <p class="mb-0">{{ 'admin.failure.empty'|trans }}</p>
+{% else %}
+    {% if count > messages|length %}
+        <p>{{ 'admin.failure.more'|trans({shown: messages|length, count: count}) }}</p>
+    {% endif %}
+    <ol class="list-group shadow-sm admin-failures">
+        {% for failure in messages %}
+            <li class="list-group-item" id="failure-{{ failure.id }}">
+                <div class="d-flex flex-wrap align-items-baseline column-gap-2">
+                    {# The row's name, which its "Delete" button describes itself by (aria-describedby). #}
+                    <h2 class="h6 mb-0" id="failure-{{ failure.id }}-name">{{ failure.type ?? 'admin.failure.unreadable'|trans }}</h2>
+                    <small class="text-body-secondary">
+                        {%- if failure.transport %}{{ failure.transport }} · {% endif -%}
+                        {{ failure.failedAt ? failure.failedAt|format_datetime('medium', 'short', timezone: app.user.timezone) : 'admin.failure.unknown_date'|trans -}}
+                    </small>
+                    <div class="ms-auto">
+                        <twig:DeleteButton
+                            :action="path('admin_failure_delete', {id: failure.id})"
+                            tokenId="delete-failure"
+                            :confirm="'admin.failure.delete_confirm'|trans({type: failure.type ?? 'admin.failure.unreadable'|trans})"
+                            :describedBy="'failure-' ~ failure.id ~ '-name'"
+                        />
+                    </div>
+                </div>
+                {% if failure.errorClass %}<p class="mb-1 mt-2 text-break"><code>{{ failure.errorClass }}</code></p>{% endif %}
+                {# Escaped first, then its line breaks kept (an HTTP error's body spans lines). #}
+                <p class="mb-1 text-break">{{ failure.errorMessage|nl2br }}</p>
+                {% if failure.location or failure.causes is not empty %}
+                    <details>
+                        <summary class="small">{{ 'admin.failure.details'|trans({causes: failure.causes|length}) }}</summary>
+                        <dl class="small mb-0 mt-2">
+                            {% if failure.location %}
+                                <dt>{{ 'admin.failure.location'|trans }}</dt>
+                                <dd class="text-break"><code>{{ failure.location }}</code></dd>
+                            {% endif %}
+                            {% for cause in failure.causes %}
+                                <dt>{{ 'admin.failure.cause'|trans }} · <code class="text-break">{{ cause.class }}</code></dt>
+                                <dd class="text-break">{{ cause.message|nl2br }}<br><code>{{ cause.location }}</code></dd>
+                            {% endfor %}
+                        </dl>
+                    </details>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'users' %}
+
+{% block title %}{{ 'nav.admin_users'|trans }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">{{ 'nav.admin_users'|trans }}</h1>
+    <a class="btn btn-primary" href="{{ path('admin_user_new') }}">{{ 'admin.user.new'|trans }}</a>
+</div>
+{# Mobile first: the table scrolls in its frame rather than the page, and the language and time zone (shown on the
+   account's form) only from md. #}
+<div class="table-responsive position-relative">
+<table class="table table-hover bg-body shadow-sm">
+    <thead>
+        <tr>
+            <th scope="col">{{ 'user.email'|trans }}</th>
+            <th scope="col">{{ 'user.role'|trans }}</th>
+            <th scope="col" class="d-none d-md-table-cell">{{ 'user.locale'|trans }}</th>
+            <th scope="col" class="d-none d-md-table-cell">{{ 'user.timezone'|trans }}</th>
+            <th scope="col"><span class="visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for user in users %}
+            <tr>
+                {# Each row's buttons ("Edit", "Delete"…) describe themselves by its account (aria-describedby). #}
+                <th scope="row" class="fw-normal" id="user-{{ user.id }}">{{ user.email }}</th>
+                <td>{{ (user.admin ? 'user.role.admin' : 'user.role.user')|trans }}</td>
+                <td class="d-none d-md-table-cell">{{ user.locale|upper }}</td>
+                <td class="d-none d-md-table-cell">{{ user.timezone }}</td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-quiet" href="{{ path('admin_user_conversations', {id: user.id}) }}" aria-describedby="user-{{ user.id }}">{{ 'nav.conversations'|trans }}</a>
+                    <a class="btn btn-sm btn-quiet" href="{{ path('admin_user_edit', {id: user.id}) }}" aria-describedby="user-{{ user.id }}">{{ 'action.edit'|trans }}</a>
+                    {# No deleting one's own account (also checked server-side). #}
+                    <twig:DeleteButton
+                        :action="path('admin_user_delete', {id: user.id})"
+                        tokenId="delete-user"
+                        :confirm="'admin.user.delete_confirm'|trans({email: user.email})"
+                        :disabled="user.id == app.user.id"
+                        :describedBy="'user-' ~ user.id"
+                    />
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_USER
+
+    providers:
+        # Web interface users ("user" table).
+        app_users:
+            entity: { class: App\Entity\User, property: email }
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        main:
+            lazy: true
+            provider: app_users
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                default_target_path: app_home
+                enable_csrf: true
+            # Logged in for a month, while the session itself ends after a day idle
+            # (framework.session.gc_maxlifetime): this signed cookie logs the account in again. Always on, no checkbox.
+            # Invalid once the password changes (signature_properties, "password" by default); logging out removes it.
+            remember_me:
+                lifetime: 2592000
+                always_remember_me: true
+            # Reset links created by an admin (admin_user_edit, PasswordResetLink):
+            # Symfony's login links, no bundle. Signed with the password, so the first new password voids them; used
+            # once (remembered in cache.app, Valkey); 5 hours. check_post_only: opening the link
+            # shows a button, so that a messaging app's preview does not use it up. Then the account chooses a new
+            # password without the former one (PasswordResetLinkSuccess, PasswordReset).
+            login_link:
+                check_route: app_password_reset
+                check_post_only: true
+                # Void once the password changes, or another link is created or used (User::$resetLinkVersion):
+                # single use without a cache, Valkey keeping nothing across a restart.
+                signature_properties: ['password', 'resetLinkVersion']
+                lifetime: 18000
+                success_handler: App\Security\PasswordResetLinkSuccess
+            # Brute-force protection: 5 attempts per minute per username/IP (symfony/rate-limiter).
+            login_throttling:
+                max_attempts: 5
+            logout:
+                path: app_logout
+                target: app_login
+                # Logout via POST with a CSRF token: a booby-trapped link cannot log the user out.
+                enable_csrf: true
+                # A shared device: the browser forgets the pages and the read-aloud audio
+                # it kept (HTTP cache, 24 h) and the storages. Not "cookies": the language and the folded panels
+                # (chat_panels) stay; the session cookie is invalidated by the logout itself, and the Mercure one dropped
+                # by mercure-bundle (clear_cookie_on_logout, on by default). The logout form leaves Turbo (data-turbo="false"): its page cache
+                # goes too.
+                clear_site_data: ['cache', 'storage']
+
+    access_control:
+        - { path: ^/login$, roles: PUBLIC_ACCESS }
+        # A reset link (login_link above): opened before any account.
+        - { path: ^/login/reset$, roles: PUBLIC_ACCESS }
+        # Container healthcheck (HealthController): no account, no session.
+        - { path: ^/health$, roles: PUBLIC_ACCESS }
+        - { path: ^/locale/, roles: PUBLIC_ACCESS }
+        # CSP violation reports (CspReportController): the login page sends them too, before any account.
+        - { path: ^/csp-report$, roles: PUBLIC_ACCESS }
+        - { path: ^/admin, roles: ROLE_ADMIN }
+        # The whole rest of the interface requires being logged in.
+        - { path: ^/, roles: ROLE_USER }
+
+when@test:
+    security:
+        password_hashers:
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4 # Lowest possible value for bcrypt
+                time_cost: 3 # Lowest possible value for argon
+                memory_cost: 10 # Lowest possible value for argon

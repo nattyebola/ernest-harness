@@ -1,0 +1,10 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'openrouter' %}
+
+{% block title %}{{ 'nav.admin_openrouter'|trans }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<h1 class="h3 mb-2">{{ 'admin.openrouter.title'|trans }}</h1>
+<p class="text-body-secondary">{{ 'admin.openrouter.help'|trans }}</p>
+<twig:OpenRouterCatalog />
+{% endblock %}

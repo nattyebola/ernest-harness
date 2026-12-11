@@ -1,0 +1,51 @@
+{#
+    A Live Component's table sorted by its column headers and shown by pages (PHP side: App\Twig\Components\Table\
+    SortedPages). Import: {% import 'components/_table.html.twig' as table %}.
+#}
+
+{#
+    A sortable column header: a button in the <th> calling the component's action with the column (LiveArg "column"),
+    aria-sort on the sorted column only (Modern Web Guidance, sortable-table; app.css tints it), decorative arrows (the
+    neutral one from md only, it widened the phone's tables). The id ({prefix}-{column}) keeps the focus on the header
+    pressed through Live's morphing.
+#}
+{% macro sort_header(column, label, sorted, direction, action, prefix, class) %}
+    <th scope="col" class="{{ class }}"{% if column == sorted %} aria-sort="{{ direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+        <button type="button" class="btn btn-link btn-sm px-0 py-1 fw-semibold text-reset text-decoration-none text-nowrap" id="{{ prefix }}-{{ column }}" data-action="live#action" data-live-action-param="{{ action }}" data-live-column-param="{{ column }}">
+            {{- label }} {% if column == sorted and direction == 'asc' %}{{ ux_icon('bi:arrow-up', {class: 'bi'}) }}{% elseif column == sorted %}{{ ux_icon('bi:arrow-down', {class: 'bi'}) }}{% else %}{{ ux_icon('bi:arrow-down-up', {class: 'bi opacity-50 d-none d-md-inline'}) }}{% endif -%}
+        </button>
+    </th>
+{% endmacro %}
+
+{#
+    Under the table: "1–15 of 34" and the page links (action goTo). prefix: the ids' prefix ({prefix}-page-N,
+    {prefix}-current-page); label: the nav's name; range: the "from–to of count" text.
+#}
+{% macro pagination(current, last, pages, prefix, label, range) %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="small text-body-secondary me-auto">{{ range }}</span>
+        {% if last > 1 %}
+            {# The page pressed is replaced by the new one: the focus goes to the page shown (assets/live/focus.js). #}
+            <nav aria-label="{{ label }}" data-focus-after-render="{{ prefix }}-current-page">
+                <ul class="pagination pagination-sm mb-0 flex-wrap">
+                    <li class="page-item{{ current == 1 ? ' disabled' }}">
+                        <button type="button" class="page-link" id="{{ prefix }}-page-previous" data-action="live#action" data-live-action-param="goTo" data-live-page-param="{{ current - 1 }}"{{ current == 1 ? ' disabled' }}>{{ 'table.previous'|trans }}</button>
+                    </li>
+                    {% for page in pages %}
+                        {% if page is null %}
+                            <li class="page-item disabled"><span class="page-link">…</span></li>
+                        {% elseif page == current %}
+                            <li class="page-item active"><span class="page-link" id="{{ prefix }}-current-page" tabindex="-1" aria-current="page">{{ page }}</span></li>
+                        {% else %}
+                            {# Ids: Live's morphing matches nodes by id, never turning the page pressed into another page that keeps the focus. #}
+                            <li class="page-item"><button type="button" class="page-link" id="{{ prefix }}-page-{{ page }}" data-action="live#action" data-live-action-param="goTo" data-live-page-param="{{ page }}">{{ page }}</button></li>
+                        {% endif %}
+                    {% endfor %}
+                    <li class="page-item{{ current == last ? ' disabled' }}">
+                        <button type="button" class="page-link" id="{{ prefix }}-page-next" data-action="live#action" data-live-action-param="goTo" data-live-page-param="{{ current + 1 }}"{{ current == last ? ' disabled' }}>{{ 'table.next'|trans }}</button>
+                    </li>
+                </ul>
+            </nav>
+        {% endif %}
+    </div>
+{% endmacro %}

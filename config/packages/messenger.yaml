@@ -1,0 +1,43 @@
+framework:
+    messenger:
+        failure_transport: failed
+
+        # The worker keeps one PostgreSQL connection for its lifetime (up to --time-limit): if PostgreSQL restarted
+        # while it waited, the connection is dead. Checked, and opened again, before each message is handled.
+        default_bus: messenger.bus.default
+        buses:
+            messenger.bus.default:
+                middleware:
+                    - doctrine_ping_connection
+
+        transports:
+            # Queue stored in the database (PostgreSQL: SKIP LOCKED, workers woken by LISTEN/NOTIFY): no extra
+            # infrastructure (Redis, RabbitMQ…).
+            # The agentic loop is consumed from it by the "worker" service of compose.yaml.
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    # An agent turn costs tokens and is not idempotent (the user message would be duplicated):
+                    # no automatic retry, the failure goes to the "failed" transport for inspection.
+                    max_retries: 0
+            # Slow work that can wait (eval trials queued from the admin, photos looked up again at Wikimedia): the
+            # worker consumes it after "async" (messenger:consume async background), so that a chat turn waits at most
+            # for the message in progress.
+            background:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: background
+                retry_strategy:
+                    # A trial costs tokens, a photo lookup queues its own retry: no automatic retry either.
+                    max_retries: 0
+            failed: 'doctrine://default?queue_name=failed'
+            sync: 'sync://'
+
+        # Each message names its transport itself: #[AsMessage] on the classes of src/Message/.
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'
+                background: 'in-memory://'

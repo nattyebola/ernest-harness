@@ -1,0 +1,46 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'users' %}
+
+{% set title = 'admin.user.conversations'|trans({email: user.email}) %}
+{% block title %}{{ title }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">{{ title }}</h1>
+    <a class="btn btn-link" href="{{ path('admin_user_index') }}">{{ 'nav.admin_users'|trans }}</a>
+</div>
+{% if conversations is empty %}
+    <p class="text-body-secondary">{{ 'admin.user.no_conversations'|trans }}</p>
+{% else %}
+    {# Titles only: an administrator does not read the content of other people's conversations. #}
+    <div class="table-responsive position-relative">
+    <table class="table align-middle bg-body shadow-sm">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'admin.user.conversation.title'|trans }}</th>
+                <th scope="col">{{ 'chat.agent'|trans }}</th>
+                <th scope="col">{{ 'admin.user.conversation.updated'|trans }}</th>
+                <th scope="col"><span class="visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for conversation in conversations %}
+                <tr>
+                    <th scope="row" class="fw-normal" id="conversation-{{ conversation.id }}">{{ conversation.title }}</th>
+                    <td><small class="text-body-secondary">{{ model_admin_label(conversation.connector) }}</small></td>
+                    <td><small class="text-body-secondary">{{ conversation.updatedAt|format_datetime('medium', 'short', timezone: app.user.timezone) }}</small></td>
+                    <td class="text-end">
+                        <twig:DeleteButton
+                            :action="path('chat_delete', {id: conversation.id})"
+                            tokenId="delete-conversation"
+                            :confirm="'conversation.delete_confirm'|trans({title: conversation.title})"
+                            :describedBy="'conversation-' ~ conversation.id"
+                        />
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,50 @@
+framework:
+    cache:
+        # Unique name of your app: used to compute stable namespaces for cache keys.
+        #prefix_seed: your_vendor_name/app_name
+
+        # Shared pools live in Valkey (service "valkey"): the site, the worker and the console
+        # see the same items. Nothing in them must outlive a Valkey restart (no persistence there).
+        # cache.system stays local on purpose: it holds what is derived from the code (metadata of the validator, the
+        # serializer, Doctrine's DQL → SQL), read on every request from OPcache, specific to one build.
+        default_valkey_provider: '%app.valkey_url%'
+        # The rate limiters without a pool of their own (chat_turns, transcriptions, csp_reports) and Doctrine's
+        # result cache (doctrine.result_cache_pool, unused today).
+        app: cache.adapter.valkey
+
+        pools:
+            # Progress of running turns (text being written, announced tool calls): written by the worker, read by
+            # the Live Components of the conversation page (App\Chat\TurnProgress).
+            turns.cache:
+                adapter: cache.adapter.valkey
+                default_lifetime: 86400
+            # Progress of the Ollama downloads (App\Model\OllamaDownloads): written by the worker, read by the page
+            # "Connectors". Cache data: lost, the page shows the download without figures.
+            downloads.cache:
+                adapter: cache.adapter.valkey
+                default_lifetime: 86400
+            # OpenRouter model catalogue (App\OpenRouter\OpenRouterModelList): read by the site and the worker.
+            # No expiry here: the list decides when to refresh, and keeps the old one if OpenRouter does not answer
+            # (not after a Valkey restart: then it is fetched again).
+            openrouter.cache:
+                adapter: cache.adapter.valkey
+                default_lifetime: 0
+            # Request rates learned from OpenRouter's 429 and the state of the limiters built on them
+            # (App\OpenRouter\OpenRouterRateLimits): shared by the site, the worker and the console. Every item sets
+            # its own expiry. Cache data on purpose: lost, the next 429 teaches the limit again.
+            ratelimits.cache:
+                adapter: cache.adapter.valkey
+                default_lifetime: 86400
+            # Whether Ollama answers (App\Model\ConnectorBackends): probed at most every 30 s (10 s after a failure),
+            # the verdict shared by the site, the worker and the console. Cache data: lost, Ollama is probed again.
+            backends.cache:
+                adapter: cache.adapter.valkey
+                default_lifetime: 30
+            # Maps drawn from ```map blocks (App\Markdown\Block\MapBlock): written by the site and by the worker (guard
+            # UndrawableMaps). The only pool that grows with use, so a short lifetime: Valkey
+            # deletes expired keys itself, whereas a disk or database pool keeps them until prune(). A day of maps
+            # (~80 KB each) stays far below maxmemory, which Valkey would answer by refusing writes, locks included
+            # (noeviction). Cache data: lost or expired, a map is drawn again (a few hundred milliseconds).
+            maps.cache:
+                adapter: cache.adapter.valkey
+                default_lifetime: 86400

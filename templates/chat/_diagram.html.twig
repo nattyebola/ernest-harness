@@ -1,0 +1,26 @@
+{#
+    What the diagram controller (diagram_controller.js) builds around each Mermaid block it draws, written here so that
+    its text is translated and its icons come from ux-icons. <template>: inert, neither shown nor read.
+    figure: the drawing (fitted to the bubble's width), itself the button that enlarges it (the #enlarge-modal of
+    chat/layout.html.twig, full screen; no separate "Enlarge" under a diagram), named "Enlarge the diagram" (its image is
+    presentational in a button: the text alternative is the code) and "Show the code" (a Bootstrap collapse holding the
+    block as written: the drawing's text alternative); the controller gives the collapse its id. failure: said above a block Mermaid could not read, left as
+    code. loading: the modal's body while it draws the enlarged copy.
+#}
+<template data-diagram-target="figure">
+    <figure class="markdown-diagram">
+        <button type="button" class="markdown-diagram-drawing markdown-enlarge" data-diagram-drawing data-label="{{ 'chat.diagram.label'|trans }}" aria-label="{{ 'chat.diagram.enlarge_label'|trans }}" data-bs-toggle="modal" data-bs-target="#enlarge-modal" data-enlarge data-enlarge-title="{{ 'chat.diagram.title'|trans }}" data-action="diagram#enlarge"></button>
+        <div class="markdown-diagram-actions">
+            <button type="button" class="btn btn-sm btn-quiet" data-bs-toggle="collapse" aria-expanded="false" data-diagram-code-toggle>{{ ux_icon('bi:code-slash', {class: 'bi me-1'}) }}{{ 'chat.diagram.code'|trans }}</button>
+        </div>
+        <div class="collapse" data-diagram-code></div>
+    </figure>
+</template>
+<template data-diagram-target="failure">
+    <p class="markdown-diagram-failure small text-body-secondary fst-italic mb-1">{{ 'chat.diagram.failed'|trans }}</p>
+</template>
+<template data-diagram-target="loading">
+    <div class="d-flex justify-content-center p-4">
+        <span class="spinner-border text-body-secondary" role="status"><span class="visually-hidden">{{ 'chat.diagram.loading'|trans }}</span></span>
+    </div>
+</template>

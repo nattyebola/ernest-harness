@@ -1,0 +1,10 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'connectors' %}
+
+{% block title %}{{ 'nav.admin_connectors'|trans }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<h1 class="h3 mb-2">{{ 'nav.admin_connectors'|trans }}</h1>
+<p class="text-body-secondary">{{ 'admin.models.help'|trans }}</p>
+<twig:ConnectorList />
+{% endblock %}

@@ -1,0 +1,8 @@
+#!/bin/bash
+# The jail has no network: `wikipedia "Title"` is fetched by the harness when a command starts with it
+# (App\Wikipedia\WikipediaCommandLine), which then runs a cat of the article's file instead.
+# This command only runs when the harness did not read the call (elsewhere in the line, title not quoted): it says how
+# to write it, never a bare "command not found". The sandbox speaks no language: it prints a marker that the worker
+# replaces with the explanation in the turn's language (WikipediaCommandLine::USAGE, RunCommand).
+echo '[harness:wikipedia-usage]' >&2
+exit 2

@@ -1,0 +1,12 @@
+framework:
+    default_locale: en
+    # Only these locales are accepted (URL, Accept-Language, profile): anything else falls back to "en".
+    enabled_locales: [en, fr]
+    # Anonymous visitor: the browser's preferred language (Accept-Language header).
+    # Logged-in user: their profile language wins (App\EventListener\UserLocaleListener).
+    set_locale_from_accept_language: true
+    set_content_language_from_locale: true
+    translator:
+        default_path: '%kernel.project_dir%/translations'
+        fallbacks: [en]
+        providers:

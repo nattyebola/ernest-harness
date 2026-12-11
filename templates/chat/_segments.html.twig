@@ -1,0 +1,26 @@
+{#
+    An answer's text (App\Markdown\TextSegments): its Markdown, each block the server shows by its own template
+    (App\Markdown\Block\ServerBlock::template(), given `segment` and `id`), and each pending block (written, or waiting
+    for its controller to draw it) as a skeleton (chat/_pending_block.html.twig). A text without one is a single
+    Markdown piece.
+    text: the Markdown, or segments: its pieces already cut; writing: the text is still being written (a running turn:
+    every block pending); prefix: makes the ids of its pieces unique on the page (the message's id); conversationId: the
+    conversation shown (an ```image of its files); form: inside ChoicesForm, which answers the questions and never
+    re-renders the rest (data-live-ignore, matched by id: formulas and diagrams drawn by their controllers stay drawn).
+#}
+{%- for segment in segments ?? ((writing ?? false) ? writing_segments(text) : text_segments(text)) -%}
+    {%- set html -%}
+        {%- if segment.type is null -%}
+            {{ segment.text|markdown_to_html }}
+        {%- elseif segment.pending -%}
+            {% include 'chat/_pending_block.html.twig' with {id: segment.type.language ~ '-' ~ prefix ~ '-' ~ loop.index} %}
+        {%- else -%}
+            {% include segment.type.template with {id: segment.type.language ~ '-' ~ prefix ~ '-' ~ loop.index} %}
+        {%- endif -%}
+    {%- endset -%}
+    {%- if (form ?? false) and not segment.question -%}
+        <div id="{{ prefix }}-s{{ loop.index }}" data-live-ignore>{{ html }}</div>
+    {%- else -%}
+        {{ html }}
+    {%- endif -%}
+{%- endfor -%}

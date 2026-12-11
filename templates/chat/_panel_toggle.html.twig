@@ -1,0 +1,18 @@
+{#
+ # Folds or unfolds the conversations panel of the conversation pages, from xl (below, it is a drawer). Two of them:
+ # at the top of the open panel ("panel", folds it), and in the page's floating header ("header", shown only once the
+ # panel is folded, brings it back: a folded panel is gone entirely). CSS shows each by aria-expanded (app.css);
+ # panels_controller.js toggles the panel, updates every button of its side and hands the focus to the one now shown.
+ # The folded side is kept in the cookie read here (and by chat/layout.html.twig): a Live re-render of the header renders
+ # the state the user chose.
+ # The one in the header stands a little apart from the title that follows it (me-2, on top of the row's gap).
+ # Variables: side ("left", the only one left), place ("panel" or "header").
+ # Open: a sidebar shown (inset); folded: an empty one.
+ #}
+{% set folded = side in (app.request.cookies.get('chat_panels') ?? '')|split('.') %}
+{% set name = 'chat.panel.conversations'|trans %}
+<button type="button" class="btn btn-sm btn-quiet flex-shrink-0 chat-panel-toggle chat-panel-toggle-{{ place }}{{ place == 'header' ? ' me-2' }}" data-action="panels#toggle" data-panels-side-param="{{ side }}"
+    aria-controls="conversations" aria-expanded="{{ folded ? 'false' : 'true' }}"
+    data-bs-toggle="tooltip" data-bs-title="{{ name }}" aria-label="{{ name }}">
+    {{- ux_icon('bi:layout-sidebar-inset', {class: 'bi chat-panel-open'}) }}{{ ux_icon('bi:layout-sidebar', {class: 'bi chat-panel-closed'}) -}}
+</button>

@@ -1,0 +1,12 @@
+{#
+    Only when the parameter app.message_ids is on (Twig global message_ids, off by default): the technical id of the
+    stored message a bubble or tool call comes from, shown on hover (Bootstrap tooltip) and copied on click (clipboard
+    controller). id: null for what is not stored yet.
+    No text in the button (an "i" icon, aria-hidden; its name is the aria-label): the bubble's text stays clean, for a
+    copy and for tests.
+#}
+{% if message_ids and id %}
+    <button type="button" class="chat-msg-id" data-bs-toggle="tooltip" data-bs-title="{{ id }}" aria-label="{{ 'chat.message_id.copy'|trans({id: id}) }}"
+            data-controller="clipboard" data-action="clipboard#copy"
+            data-clipboard-text-value="{{ id }}" data-clipboard-done-value="{{ 'chat.message_id.copied'|trans }}">{{ ux_icon('bi:info') }}</button>
+{%- endif -%}

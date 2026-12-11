@@ -1,0 +1,17 @@
+{# data-focus-invalid: a refused save takes the focus to the first field in error (assets/live/focus.js).
+   data-turbo="false": the save's redirect is a plain page load, not a Turbo visit. A new theme changes the tracked
+   stylesheets, so the visit would render the page (and use up the "saved" flash) before Turbo reloads it whole,
+   without the flash. #}
+<div{{ attributes.defaults({'data-focus-invalid': '', 'data-turbo': 'false'}) }}>
+    {# The admin forms' layout: labels on the left from md, small fields. #}
+    {% form_theme form 'form/admin_layout.html.twig' %}
+    {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'save', 'aria-labelledby': 'profile-preferences-title'}}) }}
+        {{ form_widget(form) }}
+        {# The button under the fields' column. #}
+        <div class="row">
+            <div class="col-md-8 offset-md-4">
+                <button class="btn btn-primary" data-loading="addAttribute(disabled)">{{ 'action.save'|trans }}</button>
+            </div>
+        </div>
+    {{ form_end(form) }}
+</div>

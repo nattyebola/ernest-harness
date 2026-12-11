@@ -1,0 +1,66 @@
+ai:
+    # Platform = provider-agnostic transport layer. Switching provider = switching bridge, not code.
+    # see https://symfony.com/doc/current/ai/components/platform.html
+    platform:
+        # Token marketplace: one API for the models of many vendors, each served by competing providers. The model
+        # is named at call time (the connector's, App\Model\ConnectorInputProcessor) among every model OpenRouter
+        # lists today, read from its API by our own catalogue (not the bridge's "api: true", which throws on an
+        # unknown modality).
+        openrouter:
+            api_key: '%env(OPENROUTER_API_KEY)%'
+            http_client: 'openrouter.client'
+            model_catalog:
+                service: 'App\OpenRouter\OpenRouterModelCatalog'
+        # Local models ("ollama" container, AMD GPU): free, downloaded from the admin section "Connectors".
+        ollama:
+            # No "endpoint": the client below already carries the URL, and its maximum duration (framework.yaml).
+            http_client: 'ollama.chat.client'
+
+    # One agent per connector type (App\Model\ConnectorType::agent()), not per model:
+    # the admin adds connectors in the admin section "Connectors" (App\Entity\Connector), and the agent calls the model of the
+    # current connector (App\Model\ConnectorInputProcessor, priority 20). The "model" below is only a placeholder
+    # the processor replaces at every call.
+    # The compaction summary uses the conversation's model (App\Context\PlatformSummarizer), not a dedicated agent:
+    # every agent declared here receives the compaction, clock and summary InputProcessors.
+    # Agent = the agentic loop (model call -> tools -> model call again).
+    # Each agent becomes the "ai.agent.<name>" service.
+    # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+    agent:
+        open_router:
+            platform: 'ai.platform.openrouter'
+            model: 'openrouter/auto'
+            # The text is a translation key (translations/prompts.*.xlf): the agent speaks the locale
+            # active at call time (LocaleSwitcher::runWithLocale on the caller's side).
+            prompt: &assistant_prompt
+                text: 'agent.assistant.system'
+                enable_translation: true
+                translation_domain: 'prompts'
+            # Explicit list rather than "tools: true": a future tool will not be enabled by accident. One tool only:
+            # the model types bash commands as in a terminal (src/Terminal/), run in a
+            # jail; files, dates and computations all go through it.
+            tools: &assistant_tools
+                - 'App\Tool\RunCommand'
+            # Harness safeguard: max number of tool calls (commands) per turn. 30: at 10, models that debug step by
+            # step (GLM-5.3, MiniMax M3) were cut off mid-task.
+            max_tool_calls: 30
+            # Conversation history (reloaded and saved by the agent from the conversation id).
+            message_store: &conversations 'ai.message_store.doctrine.dbal.conversations'
+
+        # Its num_predict limit: App\Context\OllamaGenerationLimitInputProcessor.
+        ollama:
+            platform: 'ai.platform.ollama'
+            model: 'qwen3:14b'
+            prompt: *assistant_prompt
+            tools: *assistant_tools
+            max_tool_calls: 30
+            message_store: *conversations
+
+    message_store:
+        doctrine:
+            dbal:
+                conversations:
+                    connection: default
+                    table_name: ai_conversations
+
+    # see https://symfony.com/doc/current/ai/components/store.html
+    store:

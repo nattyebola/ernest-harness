@@ -1,0 +1,154 @@
+{#
+    One eval series: a band, then one line per scenario that opens its failed trials in place.
+    Polled every 5 s while the series is queued or running.
+#}
+{% macro rate(row) %}
+    {%- if row is null %}—{% else %}{{ row.ok }}/{{ row.trials }} <small class="text-body-secondary">({{ row.low|round }}–{{ row.high|round }} %)</small>{% if row.extra > 0 %} <span class="badge text-bg-secondary">{{ 'admin.evals.extra_count'|trans({count: row.extra}) }}</span>{% endif %}{% endif -%}
+{% endmacro %}
+
+<div{{ attributes.defaults(series.closed ? {} : {'data-poll': 'delay(5000)|$render'}) }}>
+    {% set score = this.score %}
+    {% set other = this.other %}
+    {% set cost = this.cost %}
+
+    {# The band (like the OpenRouter page's): the score first, the series' facts, the comparison in its footer. #}
+    <div class="card mb-3">
+        <div class="card-body py-2 d-flex flex-wrap align-items-center column-gap-3 row-gap-1">
+            {% if score %}
+                <span class="fs-4 fw-semibold">{{ score.rate|format_number({max_fraction_digit: 0}, 'percent') }}</span>
+                <span class="small">{{ 'admin.evals.on_scenarios'|trans({count: score.scenarios}) }}{% if score.costPerTrial > 0 %} · {{ 'admin.evals.per_trial'|trans({cost: score.costPerTrial|format_currency('USD', {min_fraction_digit: 2, max_fraction_digit: 4})}) }}{% endif %}</span>
+            {% elseif not series.closed %}
+                {# Running: its progress instead of a score. #}
+                <div class="progress flex-grow-1" style="max-width: 16rem" role="progressbar" aria-label="{{ 'admin.evals.progress'|trans }}" aria-valuemin="0" aria-valuemax="{{ series.trialsTotal }}" aria-valuenow="{{ series.trialsDone }}">
+                    <div class="progress-bar" style="width: {{ series.trialsTotal > 0 ? (100 * series.trialsDone / series.trialsTotal)|round : 0 }}%"></div>
+                </div>
+            {% endif %}
+            {# Focused after "Cancel" (tabindex -1): it then reads the new state. #}
+            <span class="small text-body-secondary" id="eval-series-facts" tabindex="-1">
+                {%- if series.status != 'done' %}<span class="badge text-bg-{{ series.status in ['queued', 'running'] ? 'info' : 'secondary' }}">{{ ('admin.evals.status.' ~ series.status)|trans }}</span> {% endif -%}
+                {{ 'admin.evals.trials_done'|trans({done: series.trialsDone, total: series.trialsTotal}) }}
+                · {{ cost > 0 ? cost|format_currency('USD', {max_fraction_digit: 4}) : 'admin.evals.free'|trans }}{% if series.maxCost is not null %} ({{ 'admin.evals.cap_of'|trans({amount: series.maxCost|format_currency('USD')}) }}){% endif %}
+                · {{ series.createdAt|format_datetime('medium', 'short', timezone: app.user.timezone) }}
+                {%- if series.requestedBy is null %} · <span class="badge text-bg-light border">{{ 'admin.evals.console'|trans }}</span>{% endif -%}
+            </span>
+            {% if not series.closed %}
+                {# Gone once cancelled (disabled while it runs, Chrome took the focus away): the focus goes to the facts, which say "cancelled" (the title is outside the component). #}
+                <button type="button" class="btn btn-sm btn-quiet btn-quiet-danger ms-auto" data-focus-after-render="eval-series-facts" data-action="live#action" data-live-action-param="cancel" data-loading="addAttribute(disabled)">{{ 'admin.evals.cancel'|trans }}</button>
+            {% endif %}
+            <small class="w-100 text-body-secondary text-break">{{ series.label }} · {{ series.files|join(', ') }}</small>
+        </div>
+        <div class="card-footer small d-flex flex-wrap align-items-center gap-2">
+            <label class="text-nowrap" for="eval-compare">{{ 'admin.evals.compare_with'|trans }}</label>
+            {# A view filter, like the search of a list: the table follows the choice (Live), nothing is submitted. #}
+            <select class="form-select form-select-sm w-auto mw-100 flex-grow-1 flex-md-grow-0" id="eval-compare" data-model="compare">
+                <option value="">{{ 'admin.evals.compare_none'|trans }}</option>
+                {% for candidate in this.others %}
+                    <option value="{{ candidate.label }}"{{ candidate.label == compare ? ' selected' }}>{{ candidate.label }} · {{ candidate.model }}</option>
+                {% endfor %}
+            </select>
+            {% if other %}
+                {% set other_score = this.otherScore %}
+                <span class="text-body-secondary">
+                    {{- 'admin.evals.compared'|trans }} : {{ other.model }}, {{ other_score ? other_score.rate|format_number({max_fraction_digit: 0}, 'percent') : '—' -}}
+                    {%- if score and other_score and not score.comparesWith(other_score) %} ({{ 'admin.evals.score_other_files'|trans }}){% endif -%}
+                </span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% set rows = this.rows %}
+    {% if rows is empty %}
+        <p class="text-body-secondary fst-italic">{{ 'admin.evals.no_results'|trans }}</p>
+    {% else %}
+        {% set verdicts = this.verdicts %}
+        {% set columns = other ? 9 : 7 %}
+        {# Compared, two more columns: the squares and the averages wait for a wider screen. #}
+        {% set squares_class = other ? 'd-none d-xl-table-cell' : 'd-none d-sm-table-cell' %}
+        {% set md_class = other ? 'd-none d-lg-table-cell' : 'd-none d-md-table-cell' %}
+        {% set lg_class = other ? 'd-none d-xl-table-cell' : 'd-none d-lg-table-cell' %}
+        <div class="table-responsive position-relative" data-loading="delay(200)|addClass(opacity-50)" role="region" tabindex="0" aria-labelledby="eval-results-caption">
+            <table class="table table-sm table-bordered table-striped align-middle small bg-body shadow-sm mb-2 table-figures">
+                <caption class="visually-hidden" id="eval-results-caption">{{ 'admin.evals.results'|trans }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.evals.scenario'|trans }}</th>
+                        <th scope="col" class="{{ squares_class }}">{{ 'admin.evals.trials_title'|trans }}</th>
+                        <th scope="col" class="text-end text-nowrap">{{ (other ? 'admin.evals.this_series' : 'admin.evals.ok')|trans }}</th>
+                        {% if other %}
+                            {# The other series is named in the band's footer (its label and model). #}
+                            <th scope="col" class="text-end text-nowrap">{{ 'admin.evals.compared'|trans }}</th>
+                            <th scope="col" class="text-nowrap">{{ 'admin.evals.difference'|trans }}</th>
+                        {% endif %}
+                        <th scope="col" class="text-end {{ md_class }}">{{ 'admin.evals.seconds'|trans }}</th>
+                        <th scope="col" class="text-end {{ lg_class }}">{{ 'admin.evals.tool_calls'|trans }}</th>
+                        <th scope="col" class="text-end {{ lg_class }}">{{ 'admin.evals.output_tokens'|trans }}</th>
+                        <th scope="col" class="text-end {{ md_class }}">{{ 'admin.evals.cost_per_trial'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        {% set mine = row.mine %}
+                        {% set opened = row.scenario == open %}
+                        {% set id = 'eval-scenario-' ~ loop.index %}
+                        <tr>
+                            <th scope="row" class="fw-normal eval-scenario">
+                                {% if mine %}
+                                    {# The scenario opens its trials in place (like a model's providers on the OpenRouter page). #}
+                                    <button type="button" class="btn btn-link btn-sm px-0 py-1 text-start text-reset text-decoration-none" id="{{ id }}" aria-expanded="{{ opened ? 'true' : 'false' }}" aria-controls="{{ id }}-trials" data-action="live#action" data-live-action-param="toggle" data-live-scenario-param="{{ row.scenario }}">
+                                        {%- if opened %}{{ ux_icon('bi:chevron-down', {class: 'bi me-1'}) }}{% else %}{{ ux_icon('bi:chevron-right', {class: 'bi me-1'}) }}{% endif %}{{ row.scenario -}}
+                                    </button>
+                                {% else %}
+                                    {{ row.scenario }}
+                                {% endif %}
+                            </th>
+                            <td class="{{ squares_class }}">
+                                {# The verdicts at a glance; the counts are said in the next cell. #}
+                                <span class="eval-trials" aria-hidden="true">
+                                    {%- for verdict in verdicts[row.scenario] ?? [] %}<span class="eval-trial eval-trial-{{ verdict }}"></span>{% endfor -%}
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">{{ _self.rate(mine) }}</td>
+                            {% if other %}
+                                <td class="text-end text-nowrap">{{ _self.rate(row.other) }}</td>
+                                <td class="text-nowrap">{{ row.different is null ? '—' : (row.different ? 'admin.evals.different' : 'admin.evals.overlap')|trans }}</td>
+                            {% endif %}
+                            <td class="text-end {{ md_class }}">{{ mine ? mine.seconds|format_number({max_fraction_digit: 1}) : '—' }}</td>
+                            <td class="text-end {{ lg_class }}">{{ mine ? mine.toolCalls|format_number({max_fraction_digit: 1}) : '—' }}</td>
+                            <td class="text-end {{ lg_class }}">{{ mine ? mine.completionTokens|round|format_number : '—' }}</td>
+                            <td class="text-end {{ md_class }}">{{ mine is null or mine.cost is null ? '—' : mine.cost|format_currency('USD', {max_fraction_digit: 4}) }}</td>
+                        </tr>
+                        {% if opened %}
+                            {% set shown = this.openTrials %}
+                            {% set passed = this.hiddenPassed %}
+                            <tr id="{{ id }}-trials">
+                                <td colspan="{{ columns }}" class="bg-body-tertiary">
+                                    {% if shown is empty %}
+                                        <p class="mb-1">{{ 'admin.evals.all_passed'|trans }}</p>
+                                    {% endif %}
+                                    {% for trial in shown %}
+                                        <div class="mb-2">
+                                            {# An "extra" trial passed: the OK badge, and its tag next to it. #}
+                                            <span class="badge text-bg-{{ trial.verdict == 'wrong' ? 'danger' : 'success' }}">{{ ('admin.evals.verdict.' ~ (trial.verdict == 'wrong' ? 'wrong' : 'ok'))|trans }}</span>
+                                            {% if trial.verdict == 'extra' %}<span class="badge text-bg-secondary">{{ 'admin.evals.verdict.extra'|trans }}</span>{% endif %}
+                                            {{ 'admin.evals.trial_number'|trans({number: trial.number}) }} ·
+                                            <a href="{{ path('admin_eval_transcript', {id: trial.id}) }}" target="_blank" rel="noopener">{{ 'admin.evals.transcript'|trans }}<span class="visually-hidden"> {{ 'link.new_tab'|trans }}</span></a>
+                                            {% for check in trial.checks %}
+                                                <div class="ms-3">{% include 'admin/_yes_no.html.twig' with {yes: check.verdict != 'wrong', labels: {yes: 'admin.evals.check_ok'|trans, no: 'admin.evals.check_failed'|trans}} %} {{ check.phrase }}{% if check.detail %} <span class="text-body-secondary">({{ check.detail }})</span>{% endif %}</div>
+                                            {% endfor %}
+                                            {% if trial.error %}<div class="ms-3 text-danger-emphasis">{{ trial.error }}</div>{% endif %}
+                                        </div>
+                                    {% endfor %}
+                                    {% if passed > 0 %}
+                                        {# Gone once pressed: the focus goes back to the scenario's button. #}
+                                        <button type="button" class="btn btn-sm btn-quiet" data-focus-after-render="{{ id }}" data-action="live#action" data-live-action-param="showAll">{{ 'admin.evals.show_passed'|trans({count: passed}) }}</button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-body-secondary">{{ 'admin.evals.score_help'|trans }}</p>
+    {% endif %}
+</div>

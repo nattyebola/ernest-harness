@@ -1,0 +1,87 @@
+# composer qa on every push and pull request, in the development Compose setup: the same images, services and limits as
+# on a developer's machine (docs/testing.md, "Continuous integration"). No secret of the repository is used: the
+# secret files are generated for the run (bin/secrets), no model is ever called (tests answer through MockOllama).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the run still going on the previous one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # gVisor, the runtime of the sandbox (compose.yaml, `runtime: runsc`): an exact release, checked against its SHA-512,
+  # never the moving "latest". Upgrade on purpose, together with the hosts (docs/installation.md).
+  GVISOR_RELEASE: "20261207.2"
+  GVISOR_SHA512: "367dd8f567b409d19e4ed84136d15fe4957fa6704661cf925bff4c722844c48e5c62b94f437c986d260136b6eedfeb3c9d75ca60212dc8b181a2960915fbf490"
+
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      # Actions pinned to a commit, not to a tag that can be moved.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install gVisor
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gvisor.tar.bz2" \
+            "https://storage.googleapis.com/gvisor/releases/release/${GVISOR_RELEASE}/x86_64/gvisor.tar.bz2"
+          echo "${GVISOR_SHA512}  $RUNNER_TEMP/gvisor.tar.bz2" | sha512sum --check --strict
+          # Same layout as gVisor's APT package: runsc, its shim and gvisor-bin/ in /usr/bin.
+          sudo tar -xjf "$RUNNER_TEMP/gvisor.tar.bz2" -C /usr/bin
+          sudo runsc install
+          sudo systemctl restart docker
+          docker run --rm --runtime=runsc alpine:3.23 dmesg | head -n 3
+
+      # var/ is not in git: created by Docker for the `./var:/app/var` mount, it would be root's and the containers'
+      # user could not write in it. sandbox-test never lets Docker create its directory (compose.override.yaml).
+      - name: Prepare the directories and secret files
+        run: |
+          mkdir -p var/test/sandbox-workspace
+          bin/secrets
+
+      # UID/GID: the images' user is the runner's, so the containers can write in the checked out var/ and vendor/.
+      # `env`, because bash keeps UID to itself and never exports it.
+      - name: Build the images
+        run: env UID="$(id -u)" GID="$(id -g)" docker compose build php sandbox
+
+      - name: Install the dependencies
+        run: docker compose run --rm --no-deps -T php composer install --no-interaction --no-progress
+
+      - name: Start the services
+        run: docker compose --profile sandbox-test up -d --wait php sandbox-test
+
+      # PHPStan and Rector read the compiled dev container (var/cache/dev/App_KernelDevDebugContainer.xml).
+      - name: Warm the dev cache
+        run: docker compose exec -T php bin/console cache:warmup --env=dev
+
+      - name: Lint
+        run: docker compose exec -T php composer lint
+
+      - name: Coding style
+        run: docker compose exec -T php composer cs
+
+      - name: PHPStan
+        run: docker compose exec -T php composer stan
+
+      - name: Rector
+        run: docker compose exec -T php composer rector
+
+      # test:ci = test, but a skipped test fails: an unreachable sandbox must not pass as green.
+      - name: Tests
+        run: docker compose exec -T php composer test:ci
+
+      - name: Logs of the services
+        if: failure()
+        run: docker compose --profile sandbox-test logs --no-color --tail=200

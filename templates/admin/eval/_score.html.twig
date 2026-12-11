@@ -1,0 +1,3 @@
+{# The global score of a finished series (App\Eval\SeriesScore): mean pass rate of its scenarios, and the cost of one
+   trial for a paid model. Variables: score. #}
+<span class="text-nowrap"><strong>{{ score.rate|format_number({max_fraction_digit: 0}, 'percent') }}</strong> {{ 'admin.evals.on_scenarios'|trans({count: score.scenarios}) }}{% if score.costPerTrial > 0 %} · {{ 'admin.evals.per_trial'|trans({cost: score.costPerTrial|format_currency('USD', {min_fraction_digit: 2, max_fraction_digit: 4})}) }}{% endif %}</span>

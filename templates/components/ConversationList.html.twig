@@ -1,0 +1,73 @@
+{# The conversations panel, framed like the composer: a quiet "New conversation", a search
+   pill, rounded rows (the open one on the theme's subtle primary), dates as one would say them (natural_date). #}
+<div{{ attributes.defaults({class: 'conversation-list'}) }}>
+    <a class="btn btn-quiet conversation-new w-100 mb-2" href="{{ path('app_home') }}">{{ ux_icon('bi:pencil-square', {class: 'bi'}) }}<span>{{ 'chat.new'|trans }}</span></a>
+    {# Full-text search: results while typing (Live, debounced), no form to submit, so Enter
+       does nothing and needs no IME care. Escape goes back to the list, never to the page's Escape → Stop shortcut
+       (":prevent", checked by stop_shortcut_controller.js). Listened to on <search>, not on the field: an action
+       triggered by an element with data-model makes Live skip that model's next renders until a "change" event, so
+       typing after Escape would show nothing. No text correction: a search is not
+       prose. #}
+    <search class="conversation-search d-block mb-2" data-action="keydown.esc->live#action:prevent" data-live-action-param="clear">
+        {# A pill with its magnifier: the label is read, not shown; the placeholder repeats it
+           shortly, the icon says what the field is for. #}
+        <label for="conversation-search" class="visually-hidden">{{ 'conversation.search.label'|trans }}</label>
+        {{ ux_icon('bi:search', {class: 'bi conversation-search-icon'}) }}
+        <input type="search" id="conversation-search" class="form-control form-control-sm rounded-pill" value="{{ query }}" placeholder="{{ 'conversation.search.placeholder'|trans }}"
+               data-model="debounce(300)|query" maxlength="200" autocomplete="off" autocorrect="off" autocapitalize="none"
+               spellcheck="false" enterkeyhint="search" aria-describedby="conversation-search-status">
+    </search>
+    {# Always in the page, empty outside a search: a status region added with its text would not be read. #}
+    <p id="conversation-search-status" class="small text-body-secondary{{ this.searching ? ' mb-2' : ' mb-0' }}" role="status">
+        {%- if this.searching %}{{ 'conversation.search.count'|trans({count: this.hits|length}) }}{% endif -%}
+    </p>
+    {% if this.searching %}
+        <nav class="list-group list-group-flush small" aria-label="{{ 'conversation.search.results'|trans }}">
+            {% for hit in this.hits %}
+                {% set current = hit.conversationId == currentId %}
+                {# The bubble where the words were found (its anchor in the thread), else the latest messages. #}
+                <a id="search-hit-{{ hit.conversationId }}" class="list-group-item list-group-item-action px-2 conversation-hit{{ current ? ' active' }}"
+                   href="{{ path('chat_show', {id: hit.conversationId, _fragment: hit.messageId ? 'message-' ~ hit.messageId : 'latest'}) }}"{% if current %} aria-current="page"{% endif %}>
+                    <span class="d-block fw-semibold">{{ hit.title }}</span>
+                    {% set parts = hit.excerptParts %}
+                    {% if parts is not empty %}
+                        {#- Escaped text, the words marked here: the excerpt is never HTML (ConversationSearch::MARK_START). -#}
+                        <span class="d-block conversation-hit-excerpt">{% for part in parts %}{% if part.marked %}<mark>{{ part.text }}</mark>{% else %}{{ part.text }}{% endif %}{% endfor %}</span>
+                    {% endif %}
+                    <span class="d-block text-body-secondary">{{ hit.updatedAt|natural_date(app.user.timezone) }}</span>
+                </a>
+            {% endfor %}
+        </nav>
+    {% else %}
+        {% set conversations = this.conversations %}
+        {% if conversations is empty %}
+            <p class="small text-body-secondary mb-0">{{ 'home.empty'|trans }}</p>
+        {% else %}
+            <nav class="list-group list-group-flush small" aria-label="{{ 'nav.conversations'|trans }}">
+                {% for conversation in conversations %}
+                    {% set current = conversation.id.toRfc4122 == currentId %}
+                    {# A stable id: when a turn re-sorts the list, Live's morphing keeps each row (and the keyboard focus on its
+                       delete button) with its own conversation instead of reusing rows by position. #}
+                    <div id="conversation-row-{{ conversation.id.toRfc4122 }}" class="list-group-item list-group-item-action d-flex align-items-start gap-2 px-2 position-relative{{ current ? ' active' }}">
+                        <div class="flex-grow-1 text-truncate">
+                            {# stretched-link: the whole row stays clickable, the delete button sits on top.
+                               #latest: Turbo scrolls to the anchor, so the conversation opens on its latest messages. #}
+                            <a class="text-reset text-decoration-none stretched-link{{ current ? ' fw-semibold' }}" href="{{ path('chat_show', {id: conversation.id, _fragment: 'latest'}) }}"{% if current %} aria-current="page"{% endif %} data-bs-toggle="tooltip" data-bs-title="{{ conversation.title }}">{{ conversation.title }}</a>
+                            {# Date as one would say it, in the user's language and time zone; stored in UTC. #}
+                            <div class="text-body-secondary">{{ conversation.updatedAt|natural_date(app.user.timezone) }}</div>
+                        </div>
+                        <div class="position-relative" style="z-index: 2">
+                            <twig:DeleteButton
+                                :action="path('chat_delete', {id: conversation.id})"
+                                tokenId="delete-conversation"
+                                :confirm="'conversation.delete_confirm'|trans({title: conversation.title})"
+                                :label="'conversation.delete_named'|trans({title: conversation.title})"
+                                compact
+                            />
+                        </div>
+                    </div>
+                {% endfor %}
+            </nav>
+        {% endif %}
+    {% endif %}
+</div>

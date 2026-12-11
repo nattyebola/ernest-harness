@@ -1,0 +1,63 @@
+<div{{ attributes }}>
+    {# Hand-written, with the admin forms' classes (form/admin_layout.html.twig): labels on the left from md, small fields. #}
+    <form data-action="live#action:prevent" data-live-action-param="launch" class="card shadow-sm admin-form" novalidate>
+        <div class="card-header">
+            {{ 'admin.evals.for'|trans({connector: connector, model: this.modelName}) }}
+            {% if provider %}<span class="badge text-bg-secondary">{{ provider }}</span>{% endif %}
+        </div>
+        <div class="card-body">
+            {# Always rendered: why the last launch was refused is announced when it appears. #}
+            <div id="eval-error" role="status">{% if error %}<div class="alert alert-danger py-2">{{ error|trans }}</div>{% endif %}</div>
+
+            <fieldset class="row mb-3">
+                <legend class="col-md-4 col-form-label col-form-label-sm pt-0">{{ 'admin.evals.files'|trans }}</legend>
+                <div class="col-md-8">
+                    {% for path, feature in this.evalFiles %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="eval-file-{{ loop.index }}" data-model="files[]" value="{{ path }}"{{ path in files ? ' checked' }}>
+                            <label class="form-check-label" for="eval-file-{{ loop.index }}">
+                                {{ feature.title }} <small class="text-body-secondary text-break">{{ path }} · {{ 'admin.evals.scenarios'|trans({count: feature.scenarios|length}) }}</small>
+                            </label>
+                        </div>
+                    {% else %}
+                        <p class="text-body-secondary fst-italic mb-0">{{ 'admin.evals.no_files'|trans }}</p>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <div class="row mb-3">
+                <label class="col-md-4 col-form-label col-form-label-sm" for="eval-runs">{{ 'admin.evals.runs'|trans }}</label>
+                <div class="col-md-8">
+                    <input class="form-control form-control-sm w-auto" type="number" id="eval-runs" min="1" max="50" data-model="runs" value="{{ runs }}">
+                </div>
+            </div>
+            {% if this.paid %}
+                <div class="row mb-3">
+                    <label class="col-md-4 col-form-label col-form-label-sm" for="eval-cap">{{ 'admin.evals.cap'|trans }}</label>
+                    <div class="col-md-8">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">$</span>
+                            {# The missing cap is this field's error. #}
+                            <input class="form-control{{ error == 'admin.evals.cap_required' ? ' is-invalid' }}" type="text" inputmode="decimal" id="eval-cap" data-model="debounce(500)|maxCost" value="{{ this.cap }}"
+                                {%- if error == 'admin.evals.cap_required' %} aria-invalid="true" aria-describedby="eval-error"{% endif %}>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="row">
+                <div class="col-md-8 offset-md-4 d-flex flex-wrap align-items-center gap-2">
+                    <button type="submit" class="btn btn-primary" data-loading="addAttribute(disabled)"{{ this.trials == 0 ? ' disabled' }}>{{ 'admin.evals.launch'|trans }}</button>
+                    <small class="text-body-secondary">
+                        {{ 'admin.evals.trials'|trans({count: this.trials}) }}
+                        {% if this.paid %}
+                            · {% if computed.estimate is not null %}{{ 'admin.evals.estimate'|trans({amount: computed.estimate|format_currency('USD', {max_fraction_digit: 4})}) }}{% else %}{{ 'admin.evals.estimate_unknown'|trans }}{% endif %}
+                        {% else %}
+                            · {{ 'admin.evals.local'|trans }}
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

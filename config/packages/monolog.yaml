@@ -1,0 +1,66 @@
+monolog:
+    channels: # To see all channels, run bin/console debug:autowiring logger
+        - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+        - agent # Trace of the agentic loop (tool calls), fed by App\EventListener\ToolCallTracer
+        - csp # Content-Security-Policy violations reported by browsers (CspReportController, nelmio_security.yaml)
+        - openrouter # OpenRouter answers that differ from what the harness reads (OpenRouterPayloads): its API may have changed
+
+when@dev:
+    monolog:
+        handlers:
+            # One file per day (var/log/dev-YYYY-MM-DD.log), the last 7 kept: a single dev.log had reached 223 MB.
+            main:
+                type: rotating_file
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                max_files: 7
+                level: debug
+                channels: ["!event"]
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine", "!console", "!agent"]
+            # "agent" channel visible without -v: we want to see every tool call live.
+            agent_console:
+                type: console
+                channels: ["agent"]
+                verbosity_levels:
+                    VERBOSITY_NORMAL: INFO
+
+when@test:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!event"]
+            nested:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+
+when@prod:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!deprecation"]
+                buffer_size: 50 # How many messages should be saved? Prevent memory leaks
+            nested:
+                type: stream
+                path: php://stderr
+                level: debug
+                formatter: monolog.formatter.json
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine"]
+            deprecation:
+                type: stream
+                channels: [deprecation]
+                path: php://stderr
+                formatter: monolog.formatter.json

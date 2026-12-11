@@ -1,0 +1,26 @@
+{#
+    A "$" whose tooltip (and accessible name) says what model calls cost, on three lines:
+    tokens, the energy as minutes of oven on (App\Chat\Energy, an estimate), the real price (fee and VAT
+    included). Only for calls that cost money (no "$" for a local model).
+    usage: App\Chat\Usage, null or without cost shows nothing; class: extra classes (on the <details>).
+    Used at the foot of a turn's bubble (that turn); the whole conversation's is in the composer's "Context"
+    (ContextButton).
+#}
+{% if usage and usage.hasCost %}
+    {% set tokens = usage.tokens %}
+    {% set oven = tokens is null ? null : tokens|oven_minutes %}
+    {# Below a cent: four decimals, and "< $0.0001" for the smallest amounts. #}
+    {% set money = {min_fraction_digit: 2, max_fraction_digit: 4} %}
+    {% set text = 'chat.usage'|trans({
+        has_tokens: tokens is null ? 'no' : 'yes',
+        tokens: tokens ?? 0,
+        oven: oven is null ? '' : (oven > 0 and oven < 0.01 ? '< ' ~ 0.01|format_number({fraction_digit: 2}) : oven|format_number({fraction_digit: 2})),
+        real: (usage.realCost > 0 and usage.realCost < 0.0001 ? '< ' ~ 0.0001|format_currency('USD', money) : usage.realCost|format_currency('USD', money)),
+    }) %}
+    {# A <details>: the tooltip shows on hover (on its three lines: .tooltip-lines), a tap (no hover on a phone) or a click shows the figures above the "$". #}
+    <details class="chat-usage-details{{ (class ?? null) ? ' ' ~ class }}">
+        {# The "$" is a decorative icon (aria-hidden): the summary's name is its aria-label, the three lines. #}
+        <summary class="chat-usage" data-bs-toggle="tooltip" data-bs-custom-class="tooltip-lines" data-bs-title="{{ text }}" aria-label="{{ text }}">{{ ux_icon('bi:currency-dollar') }}</summary>
+        <div class="chat-usage-figures" aria-hidden="true">{{ text }}</div>
+    </details>
+{%- endif -%}

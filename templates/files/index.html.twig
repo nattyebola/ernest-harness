@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'files.page_title'|trans }} · {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1 class="h3 mb-3">{{ 'files.page_title'|trans }}</h1>
+{# The whole card is the file manager's drop zone. #}
+<div class="card shadow-sm file-drop-target" data-controller="file-drop" data-action="dragenter->file-drop#enter dragover->file-drop#over dragleave->file-drop#leave drop->file-drop#drop"><div class="card-body">
+    <twig:FileManager id="file-manager" />
+</div></div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{# "Files" at the end of the conversation's floating header (FilesButton): opens the file manager
+   (FileManager, the page's modal #file-manager-modal, which Bootstrap's data API opens and gives the focus back from).
+   Its count is the conversation's files (scratch/), no badge without any. Its name starts with what it shows ("Files"),
+   the count after it; the word is written out from md, an icon alone below. #}
+{% set count = this.count %}
+<div{{ attributes.defaults({class: 'chat-files flex-shrink-0'}) }}>
+    <button type="button" class="btn btn-sm btn-quiet chat-files-button" data-bs-toggle="modal" data-bs-target="#file-manager-modal"
+            aria-label="{{ 'files.button_label'|trans({count: count}) }}">
+        {{- ux_icon('bi:folder2-open', {class: 'bi'}) -}}
+        <span class="d-none d-md-inline" aria-hidden="true">{{ 'files.title'|trans }}</span>
+        {%- if count > 0 %}<span class="badge rounded-pill text-bg-primary" aria-hidden="true">{{ count|format_number }}</span>{% endif -%}
+    </button>
+</div>

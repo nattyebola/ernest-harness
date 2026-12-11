@@ -1,0 +1,336 @@
+# Docker's own logs (docker compose logs), bounded: 3 files of 10 MB per container. The default keeps them all until
+# the container is recreated, and the worker writes every model command at -vv. Applied when a container is created.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# This file is the production base: the code in the image (Dockerfile, target "prod"), no published port. It is never
+# used alone (docs/installation.md, "Three ways to serve Ernest"):
+# - development: compose.yaml + compose.override.yaml, read by Compose without being named;
+# - Ernest on its own, HTTPS by FrankenPHP: docker compose -f compose.yaml -f compose.standalone.yaml …
+# - behind another HTTPS proxy: docker compose -f compose.yaml -f compose.proxy.yaml …
+services:
+  # Web server: FrankenPHP (Symfony worker) + built-in Mercure hub. How it is reached depends on SERVER_NAME
+  # (.env.local, see frankenphp/Caddyfile); http://php:8080 always answers on the Docker networks.
+  php:
+    logging: *logging
+    build:
+      context: .
+      target: prod
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: harness-php-prod
+    # Caddy's admin endpoint is disabled (Caddyfile): we test the application itself.
+    healthcheck:
+      # A light route (HealthController), not a page: it runs every 10 s.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      # First start: warming an empty cache can exceed the timeout; failures do not count during this period
+      # (the worker waits for php to be healthy, see depends_on).
+      start_period: 30s
+    # What the site needs and nothing else: the files of secrets/ (bin/secrets) at /run/secrets/<name>,
+    # read through the *_FILE variables of .env; .env.local keeps what is not a generated secret (OPENROUTER_API_KEY,
+    # SERVER_NAME, WIKIMEDIA_USER_AGENT…).
+    secrets: &app_secrets [app_secret, mercure_jwt_secret, harness_database_password, valkey_password, sandbox_token]
+    env_file:
+      - path: .env.local
+        required: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    networks: [default, sandbox]
+    # RAM caps: a runaway container gets killed alone instead of freezing the machine (or of making the host's OOM
+    # killer pick another process, a desktop session included).
+    # memswap_limit = mem_limit: no swap, which would slow the whole system down before reaching the same outcome.
+    # 2 GB: FrankenPHP, but also the QA run here (PHPStan and its parallel processes, PHPUnit).
+    mem_limit: ${PHP_MEM_LIMIT:-2g}
+    memswap_limit: ${PHP_MEM_LIMIT:-2g}
+    volumes:
+      # Sessions, synthesized speech, eval results: kept across images. The code and its compiled container are in
+      # the image (APP_BUILD_DIR), the running cache in the container (APP_CACHE_DIR), both outside var/.
+      - ./var:/app/var
+      - ./workspace:/app/workspace
+      # Caddy's certificates and ACME account (Ernest on its own): kept, or every restart asks Let's Encrypt again.
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+  # Messenger worker: this is where the agentic loop runs (long jobs, outside any HTTP request).
+  # It does not reload code by itself: `docker compose restart worker` after a change.
+  worker:
+    image: harness-php-prod
+    logging: *logging
+    # Several workers serve several conversations at once (debt W0): WORKER_REPLICAS from the shell, like the
+    # *_MEM_LIMIT overrides (each replica gets WORKER_MEM_LIMIT). 4 at most: the sandbox is sized for 4 jails at work at
+    # once (debt X4).
+    deploy:
+      replicas: ${WORKER_REPLICAS:-1}
+    # Memory, from the lowest to the highest limit (the image has no php.ini: PHP would stop at 128M otherwise):
+    # --memory-limit=768M  the worker stops cleanly between two messages (restart: unless-stopped brings it back);
+    # memory_limit=896M    headroom for the turn that crosses 768M, which finishes before the worker stops;
+    # mem_limit (1g)       the container, below: never reached by PHP, so no OOM kill in the middle of a turn.
+    # Raising WORKER_MEM_LIMIT? Raise these two as well, keeping the same order.
+    # "async" before "background": a chat turn always goes before the slow work that can wait (eval trials queued from
+    # the admin, photos looked up again at Wikimedia).
+    # --keepalive=30: a SIGALRM every 30 s, even in the middle of a turn. It touches the heartbeat read by the healthcheck
+    # below (WorkerHeartbeatListener), and Doctrine refreshes delivered_at of the message in progress (otherwise
+    # redelivered to another worker after redeliver_timeout, 1 h). The signal cuts sleeps short: UninterruptedClock.
+    command: ["php", "-d", "memory_limit=896M", "bin/console", "messenger:consume", "async", "background", "-vv", "--time-limit=3600", "--memory-limit=768M", "--keepalive=30"]
+    # Stopping waits for the turn in progress (pcntl in the image: SIGTERM ends the worker after its message) instead of
+    # Docker's 10 s then SIGKILL. 6 min: above a model call's max_duration (300 s, framework.yaml). A stuck turn delays
+    # the stop by that much at most; `docker compose stop -t 0 worker` still cuts at once.
+    stop_grace_period: 6m
+    # The same as php: one application, the same configuration (Mercure's key to publish, the sandbox's token…).
+    secrets: *app_secrets
+    env_file:
+      - path: .env.local
+        required: false
+    # Not the image's healthcheck (it tests Caddy, absent here): the worker's heartbeat (app.worker_heartbeat), touched
+    # at each loop and every 30 s during a message (--keepalive above). Older than 90 s (3 missed alarms): frozen.
+    # Docker does not restart an unhealthy container: this is for `docker compose ps` and monitoring.
+    # Native filemtime(): a one-liner run outside the application, like the sandbox's healthcheck.
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(time() - (int) @filemtime('/tmp/worker-heartbeat') < 90 ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 2
+      # Booting the kernel and the first search for orphan turns (OrphanTurnReaperListener) come before the first loop.
+      start_period: 60s
+    # Healthy, not just started: a turn taken before the sandbox answers would fail its first run_command.
+    depends_on:
+      php:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      sandbox:
+        condition: service_healthy
+    networks: [default, sandbox]
+    mem_limit: ${WORKER_MEM_LIMIT:-1g}
+    memswap_limit: ${WORKER_MEM_LIMIT:-1g}
+    # Hardening: this is where the agent loop runs asynchronously (models, then commands sent to the sandbox).
+    # Second barrier behind the Workspace service: even a buggy tool cannot modify the code.
+    read_only: true            # image filesystem is read-only (the code with it)
+    tmpfs:
+      - /tmp                   # in prod, the running cache too (APP_CACHE_DIR, Dockerfile)
+    cap_drop: [ALL]            # no kernel privilege (no chown, no low-port bind…)
+    security_opt:
+      - no-new-privileges:true # no escalation through a setuid binary
+    volumes:
+      - ./var:/app/var         # cache and logs in dev, voice files, eval results: write access required
+      - ./workspace:/app/workspace  # the only directory the agent is allowed to modify
+    restart: unless-stopped
+
+  # Runs the agent's commands (run_command tool): the only container where a model-chosen command runs.
+  # Defence in depth: a bubblewrap jail per command, kept as a bash session per conversation (App\Sandbox\Jail: the account read-only, scratch/ writable,
+  # no network, its own seccomp filter, rlimits, quota) inside gVisor, inside what follows.
+  sandbox:
+    logging: *logging
+    build:
+      context: ./sandbox
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: harness-sandbox
+    runtime: runsc             # gVisor: user-space kernel, system calls never reach the host
+    networks: [sandbox]        # internal network only: no Internet, no Ollama, no database
+    # On purpose: no env_file, no environment, no published port. Its one secret is the token it asks of its callers
+    # (sandbox/server.php), at /run/secrets/sandbox_token: no jail mounts /run (Jail::SYSTEM).
+    secrets: [sandbox_token]
+    read_only: true
+    tmpfs:
+      # The locks and the session FIFOs only: each jail mounts its own /tmp (64 MB, Jail).
+      - /tmp:size=256m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      # Docker's default profile (moby/profiles seccomp/v0.1.0, Docker 29.1.3) + clone, unshare, mount, umount2,
+      # pivot_root: what bubblewrap needs to build a jail without CAP_SYS_ADMIN. gVisor stays the barrier to the
+      # host kernel; each jailed command gets a stricter filter of its own (no symlink, no nested jail).
+      - seccomp=./sandbox/seccomp.json
+    # Reaps the processes each jail leaves behind: `php -S` (PID 1 otherwise) does not, and the zombies pile up
+    # until nothing can fork any more (after about 50 commands).
+    init: true
+    # Resource bounds: a runaway command cannot starve the machine (the tmpfs counts towards memory). Sized for 4 harness
+    # workers, so 4 jails at work at once (debt X4). Measured: ~60 MB at rest,
+    # ~4 MB per idle session (16 at most, Jail::MAX_SESSIONS), ~1.1 MB per jailed process, so 1.15 GB for the 1024
+    # processes the sandbox allows (16 × 58 sleeps); plus per working jail its /tmp (64 MB) and what its processes use.
+    mem_limit: 2560m
+    memswap_limit: 2560m
+    # Counts host processes: gVisor's systrap platform adds about 2 per jailed process (measured: 60 at
+    # rest, +10 per session, +121 for 58 processes in a jail), in a pool that never shrinks until the container restarts.
+    # Over the limit the whole sandbox dies silently and restarts (2048 was too few for 16 × 58 processes). The model's
+    # processes are bounded by Jail: 64 per jail (watched), 1024 for the whole sandbox (`prlimit --nproc`, one account
+    # for every jail), hence about 2 × 1024 + rest + margin (debt X3).
+    pids_limit: 3072
+    cpus: 2
+    volumes:
+      - ./workspace:/workspace   # read-write: each jail sees one account, and writes only to its scratch/
+      # The server and the harness classes it loads, read-only (not the rest of the code, nor .env.local).
+      # Directories, never single files: a file mounted alone keeps its original inode, and an editor
+      # (or sed -i) that replaces it silently leaves the sandbox on the old version.
+      - ./sandbox:/srv/sandbox:ro
+      - ./src/Workspace:/srv/app/Workspace:ro
+      - ./src/Sandbox:/srv/app/Sandbox:ro
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(false === @file_get_contents('http://127.0.0.1:8080/health') ? 1 : 0);"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  # The application's database: accounts, conversations and their history, Messenger's queue.
+  # php and worker reach it on the default network; never on the sandbox network.
+  postgres:
+    logging: *logging
+    # Exact version: a major upgrade needs a dump and a restore (pg_dump, then pg_restore into a new
+    # volume); a minor one is a new tag here, `docker compose pull postgres`, then `up -d` with no turn running.
+    image: postgres:19.0-alpine3.23
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      # The "app" superuser's password, for psql and pg_dump through the socket; read on a new volume only.
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    # Its two secrets only, no env_file: harness_database_password is the application's role, set by
+    # postgres/initdb/10-harness-role.sh (php and worker read it too, config/packages/doctrine.yaml).
+    secrets: [postgres_password, harness_database_password]
+    # No published port: psql through `docker compose exec postgres psql -U app app`.
+    networks: [default]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app", "-d", "app"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    # 512 MB: a small instance's data and a few test databases (caps from the shell, POSTGRES_MEM_LIMIT).
+    mem_limit: ${POSTGRES_MEM_LIMIT:-512m}
+    memswap_limit: ${POSTGRES_MEM_LIMIT:-512m}
+    # A clean shutdown checkpoints the data; Docker's 10 s may be too short under load.
+    stop_grace_period: 1m
+    volumes:
+      # Since the 18 image, the volume is the parent directory (data in /var/lib/postgresql/<major>/docker): a major
+      # upgrade with pg_upgrade --link can then see both versions.
+      - postgres_data:/var/lib/postgresql
+      # The application's role: run by the image on a new volume, by hand on an existing one.
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
+
+  # Cache pools shared by the site, the worker and the console, and the locks (config/packages/cache.yaml
+  # and lock.yaml). Nothing here must outlive a restart: no persistence, no volume.
+  valkey:
+    logging: *logging
+    # Exact version: a new tag here, `docker compose pull valkey`, then `up -d` with no turn running (a
+    # restart empties it: running turns lose their partial text, held locks are gone).
+    image: valkey/valkey:9.2.2-alpine3.25
+    # Its password only, no env_file: secrets/valkey_password, read by php and worker too
+    # (app.valkey_url; VALKEY_ADDRESS in .env). Valkey refuses to start without it.
+    secrets: [valkey_password]
+    # noeviction: the locks live here too, and any eviction policy may drop a lock while it is held (volatile-ttl first
+    # of all: their TTLs are the shortest). Full memory makes writes fail instead (a cache write is lost, logged; a lock
+    # is refused), hence a maxmemory far above the few MB in use. maps.cache, the only pool that grows with use, keeps
+    # its maps a day for that reason (Valkey deletes expired keys itself). 16 databases (the default): 0 for the application, 1 to 15 for the tests.
+    # $$: the shell runs cat, not Compose.
+    command:
+      - sh
+      - -c
+      - >-
+        test -s /run/secrets/valkey_password || { echo 'secrets/valkey_password is missing: run bin/secrets' >&2; exit 1; };
+        exec valkey-server
+        --requirepass "$$(cat /run/secrets/valkey_password)"
+        --maxmemory 192mb --maxmemory-policy noeviction
+        --save "" --appendonly no
+    # As the image's own user: its entrypoint then needs no capability (no chown, no setpriv).
+    user: valkey
+    # No published port: valkey-cli through `docker compose exec valkey valkey-cli` (REDISCLI_AUTH for the password).
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/valkey_password)\" valkey-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    # Above maxmemory: Valkey's own overhead (connections, buffers).
+    mem_limit: ${VALKEY_MEM_LIMIT:-256m}
+    memswap_limit: ${VALKEY_MEM_LIMIT:-256m}
+    read_only: true
+    tmpfs:
+      - /data
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # Local models on the AMD GPU (ROCm), served to the Ollama connectors (downloaded from the admin page "Models").
+  # Optional: started only with the "ollama" profile (COMPOSE_PROFILES=ollama exported in the shell, like the other
+  # overrides), since it needs /dev/kfd and /dev/dri and `up` fails on a machine without them. Without it, Ollama
+  # connectors are unavailable and cannot be added (ConnectorBackends); OpenRouter keeps working.
+  ollama:
+    profiles: [ollama]
+    logging: *logging
+    # Exact version: an Ollama upgrade changes how the model is served; do it on purpose
+    # (new tag here, `docker compose pull ollama`, then `up -d` with no turn running), and check for releases now and then.
+    image: ollama/ollama:0.40.18-rocm
+    # ROCm goes through these two devices (no toolkit as with NVIDIA).
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    # Numeric GIDs from the host: the image does not know the "render" group.
+    # Another machine: `getent group video render`, then override from the shell (VIDEO_GID=… RENDER_GID=… docker compose up -d).
+    # Not in .env.local: Compose reads it as an env_file for the containers, never to fill the ${…} of this file.
+    group_add:
+      - "${VIDEO_GID:-44}"
+      - "${RENDER_GID:-105}"
+    # qwen3:14b takes ~9.3 GB of RAM (memory-mapped weights) on top of VRAM. Beyond 12 GB, Ollama is the one
+    # that gets killed (the turn fails cleanly), not the session. A bigger model: OLLAMA_MEM_LIMIT from the shell (see above).
+    mem_limit: ${OLLAMA_MEM_LIMIT:-12g}
+    memswap_limit: ${OLLAMA_MEM_LIMIT:-12g}
+    environment:
+      # 4096 tokens by default: too few as soon as files are read. 16k fits in VRAM with a 14B model.
+      OLLAMA_CONTEXT_LENGTH: "16384"
+    # No published port: Ollama's API has no authentication, and any local program could
+    # pull or delete models behind the VRAM rule (OllamaFit). php and worker reach it on the default network. For a
+    # `curl` from the host: compose.override.yaml, commented example, or `docker compose exec ollama ollama list`.
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+
+networks:
+  # internal: no routing to the outside. Only php and worker are also attached to it.
+  sandbox:
+    internal: true
+
+# Generated by bin/secrets (never committed, never overwritten), one file per secret, each mounted only in the services
+# that use it. Compose refuses to start a service whose secret file is missing.
+secrets:
+  app_secret:
+    file: ./secrets/app_secret
+  mercure_jwt_secret:
+    file: ./secrets/mercure_jwt_secret
+  postgres_password:
+    file: ./secrets/postgres_password
+  harness_database_password:
+    file: ./secrets/harness_database_password
+  valkey_password:
+    file: ./secrets/valkey_password
+  sandbox_token:
+    file: ./secrets/sandbox_token
+
+volumes:
+  caddy_data:
+  caddy_config:
+  ollama_models:
+  postgres_data:
+

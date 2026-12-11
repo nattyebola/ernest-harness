@@ -1,0 +1,14 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'users' %}
+
+{% set title = user.id ? 'admin.user.edit'|trans({email: user.email}) : 'admin.user.new'|trans %}
+{% block title %}{{ title }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<h1 class="h3 mb-3 text-break">{{ title }}</h1>
+<twig:UserForm :initialFormData="user.id ? user : null" />
+{# A forgotten password: a reset link to hand over. Not for an account being created. #}
+{% if user.id %}
+    <twig:PasswordResetLink :user="user" />
+{% endif %}
+{% endblock %}

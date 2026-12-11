@@ -1,0 +1,18 @@
+parameters:
+    # Max level: strictness from the start costs little.
+    level: max
+    paths:
+        - src
+        - tests
+        - sandbox
+        - evals
+        - migrations
+    symfony:
+        # Lets PHPStan know the container's services (get() types, parameters…).
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    # The php container is capped at 2 GB and composer stan gives each process 512 MB: without a cap,
+    # PHPStan starts one worker per CPU and gets killed when its result cache is cold.
+    parallel:
+        maximumNumberOfProcesses: 2
+    # Result cache in var/ (mounted from the host), not the container's /tmp: it survives a recreated container.
+    tmpDir: var/cache/phpstan

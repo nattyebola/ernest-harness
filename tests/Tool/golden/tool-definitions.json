@@ -1,0 +1,82 @@
+{
+    "en": {
+        "ollama": [
+            {
+                "name": "run_command",
+                "description": "Runs a bash command in an isolated Linux, without network, and returns its output. The simplest way: type the command in a ```shell block at the end of your message, as in a terminal (a ```bash block is only shown); it goes through THIS tool, run_command. You may also call it directly: the whole command line goes in \"command\", never as a tool name. Example: run_command with {\"command\": \"bsdtar -xf scratch/archive.zip -C scratch && ls -R scratch | head -50\"}.\nAt first, the current directory is the user's workspace, read-only; the shell keeps its current directory and its variables from one command to the next. scratch/ is your working directory for this conversation and the only place to write (created files, extracted archives, results): always write the path scratch/… in full.\nFull shell: pipes, redirections, loops, variables, quotes. Tools: coreutils, grep, sed, gawk, find, sort, uniq, diff, file, jq, sqlite3, python3, php; bsdtar (zip, tar, 7z, rar: bsdtar -xf ARCHIVE -C DIRECTORY), zip, 7z; pdftotext -layout FILE.pdf - (the text of a PDF; a for loop for a whole directory); date (the user's time, in their time zone).\nAny calculation on figures read from files is done with awk or python3, never in your head. Amounts with a thousands separator (\"3,237.00\", or \"3 237,00\" in French): the separator splits the number into two awk fields or reads as a decimal point; remove the separators and use a point for decimals before computing.\nLimits: 30 s per command, 100 KB of output, a space quota in scratch/.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "Bash command line, for example \"grep -rni 'total' scratch/ | head -20\""
+                        }
+                    },
+                    "required": [
+                        "command"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        ],
+        "open_router": [
+            {
+                "name": "run_command",
+                "description": "Runs a bash command in an isolated Linux, without network, and returns its output. The simplest way: type the command in a ```shell block at the end of your message, as in a terminal (a ```bash block is only shown); it goes through THIS tool, run_command. You may also call it directly: the whole command line goes in \"command\", never as a tool name. Example: run_command with {\"command\": \"bsdtar -xf scratch/archive.zip -C scratch && ls -R scratch | head -50\"}.\nAt first, the current directory is the user's workspace, read-only; the shell keeps its current directory and its variables from one command to the next. scratch/ is your working directory for this conversation and the only place to write (created files, extracted archives, results): always write the path scratch/… in full.\nFull shell: pipes, redirections, loops, variables, quotes. Tools: coreutils, grep, sed, gawk, find, sort, uniq, diff, file, jq, sqlite3, python3, php; bsdtar (zip, tar, 7z, rar: bsdtar -xf ARCHIVE -C DIRECTORY), zip, 7z; pdftotext -layout FILE.pdf - (the text of a PDF; a for loop for a whole directory); date (the user's time, in their time zone).\nAny calculation on figures read from files is done with awk or python3, never in your head. Amounts with a thousands separator (\"3,237.00\", or \"3 237,00\" in French): the separator splits the number into two awk fields or reads as a decimal point; remove the separators and use a point for decimals before computing.\nLimits: 30 s per command, 100 KB of output, a space quota in scratch/.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "Bash command line, for example \"grep -rni 'total' scratch/ | head -20\""
+                        }
+                    },
+                    "required": [
+                        "command"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        ]
+    },
+    "fr": {
+        "ollama": [
+            {
+                "name": "run_command",
+                "description": "Lance une commande bash dans un Linux isolé, sans réseau, et renvoie sa sortie. Le plus simple : tape la commande dans un bloc ```shell à la fin de ton message, comme dans un terminal (un bloc ```bash n'est que montré) ; elle passe par CET outil, run_command. Tu peux aussi l'appeler directement : la ligne de commande entière va dans \"command\", jamais comme nom d'outil. Exemple : run_command avec {\"command\": \"bsdtar -xf scratch/archive.zip -C scratch && ls -R scratch | head -50\"}.\nAu départ, le répertoire courant est le workspace de l'utilisateur, en lecture seule ; le shell garde son répertoire courant et ses variables d'une commande à l'autre. scratch/ est ton répertoire de travail pour cette conversation et le seul endroit où écrire (fichiers créés, archives extraites, résultats) : écris toujours le chemin scratch/… en entier.\nShell complet : tubes, redirections, boucles, variables, guillemets. Outils : coreutils, grep, sed, gawk, find, sort, uniq, diff, file, jq, sqlite3, python3, php ; bsdtar (zip, tar, 7z, rar : bsdtar -xf ARCHIVE -C DOSSIER), zip, 7z ; pdftotext -layout FICHIER.pdf - (texte d'un PDF ; une boucle for pour tout un dossier) ; date (heure de l'utilisateur, son fuseau).\nTout calcul sur des chiffres lus dans des fichiers se fait par awk ou python3, jamais de tête. Montants à la française (« 3 237,00 ») : l'espace des milliers coupe le nombre en deux champs awk ; retire les espaces et remplace la virgule par un point avant de calculer.\nLimites : 30 s par commande, 100 Ko de sortie, quota de place dans scratch/.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "Ligne de commande bash, par exemple \"grep -rni 'total' scratch/ | head -20\""
+                        }
+                    },
+                    "required": [
+                        "command"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        ],
+        "open_router": [
+            {
+                "name": "run_command",
+                "description": "Lance une commande bash dans un Linux isolé, sans réseau, et renvoie sa sortie. Le plus simple : tape la commande dans un bloc ```shell à la fin de ton message, comme dans un terminal (un bloc ```bash n'est que montré) ; elle passe par CET outil, run_command. Tu peux aussi l'appeler directement : la ligne de commande entière va dans \"command\", jamais comme nom d'outil. Exemple : run_command avec {\"command\": \"bsdtar -xf scratch/archive.zip -C scratch && ls -R scratch | head -50\"}.\nAu départ, le répertoire courant est le workspace de l'utilisateur, en lecture seule ; le shell garde son répertoire courant et ses variables d'une commande à l'autre. scratch/ est ton répertoire de travail pour cette conversation et le seul endroit où écrire (fichiers créés, archives extraites, résultats) : écris toujours le chemin scratch/… en entier.\nShell complet : tubes, redirections, boucles, variables, guillemets. Outils : coreutils, grep, sed, gawk, find, sort, uniq, diff, file, jq, sqlite3, python3, php ; bsdtar (zip, tar, 7z, rar : bsdtar -xf ARCHIVE -C DOSSIER), zip, 7z ; pdftotext -layout FICHIER.pdf - (texte d'un PDF ; une boucle for pour tout un dossier) ; date (heure de l'utilisateur, son fuseau).\nTout calcul sur des chiffres lus dans des fichiers se fait par awk ou python3, jamais de tête. Montants à la française (« 3 237,00 ») : l'espace des milliers coupe le nombre en deux champs awk ; retire les espaces et remplace la virgule par un point avant de calculer.\nLimites : 30 s par commande, 100 Ko de sortie, quota de place dans scratch/.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "Ligne de commande bash, par exemple \"grep -rni 'total' scratch/ | head -20\""
+                        }
+                    },
+                    "required": [
+                        "command"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        ]
+    }
+}

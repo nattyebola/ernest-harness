@@ -1,0 +1,131 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+# See also https://symfony.com/doc/current/service_container/import.html
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    # Valkey (service "valkey"): the shared cache pools (cache.yaml) and the locks (lock.yaml). Built here rather than as
+    # one URL in .env: the password is a file, secrets/valkey_password, hexadecimal (no escaping in a
+    # URL); VALKEY_ADDRESS (host:port/database) in .env. default:: the prod image is built without secrets and its cache
+    # warmer reads this URL: a missing file only means an empty password (no connection), like Doctrine's.
+    app.valkey_url: 'valkey://%env(default::trim:file:VALKEY_PASSWORD_FILE)%@%env(VALKEY_ADDRESS)%'
+
+    # The "i" button of each stored bubble and tool call: the id of its stored message (tooltip, copied on click), to
+    # find it in the message store while debugging. Off by default; Twig global
+    # `message_ids` (config/packages/twig.yaml).
+    app.message_ids: false
+
+    # Context window (in tokens) per model, for compaction. A missing model takes the "default" value.
+    app.context_windows:
+        default: 16384
+        # Ollama models: OLLAMA_CONTEXT_LENGTH in compose.yaml, the same for every model (the default above).
+        # OpenRouter models: the window OpenRouter gives for the connector's providers (App\OpenRouter\OpenRouterModelList);
+        # a line here caps it (e.g. to bound a turn's cost).
+    # The GPU's VRAM, read in the amdgpu driver's sysfs (App\Model\GpuMemory; AMD only).
+    app.gpu_sysfs: '/sys/class/drm/card[0-9]*/device'
+    # VRAM an Ollama model is estimated to need before its download (App\Model\OllamaFit): its files' size
+    # × ratio + overhead (context at OLLAMA_CONTEXT_LENGTH, compute buffers). qwen3:14b: 9.3 GB → about 13.3 GB;
+    # qwen3:0.6b: 0.5 GB → 2.8 GB, for 2.4 GB measured by Ollama (/api/ps).
+    app.ollama_vram:
+        ratio: 1.2
+        overhead_mib: 2048
+    # Share of the window beyond which old turns are summarised.
+    app.compaction_threshold: 0.7
+    # Transcripts of the eval trials (bin/console eval:run), one directory per series.
+    app.evals_dir: '%kernel.project_dir%/var/evals'
+    # The worker's heartbeat (App\EventListener\WorkerHeartbeatListener), on its tmpfs: one per container, so one per
+    # replica. Its healthcheck in compose.yaml reads the same path.
+    app.worker_heartbeat: '/tmp/worker-heartbeat'
+    # Real cost of OpenRouter credits (App\OpenRouter\OpenRouterBilling), shown next to list prices in the admin:
+    # fee on each top-up (rate, with a minimum in dollars), VAT on credits + fee, usual top-up in dollars.
+    # With these values, 10 $ of credits = 12.96 $ paid. OpenRouter's fees: https://openrouter.ai/pricing
+    app.openrouter.billing:
+        fee_rate: 0.055
+        fee_minimum: 0.80
+        vat_rate: 0.20
+        top_up: 10.0
+    # The typical turn of the admin page "OpenRouter" (App\OpenRouter\TurnProfiles), until turn_metrics holds enough
+    # answered turns of OpenRouter models over the last 30 days: an average of real turns (input tokens, share of them
+    # read from the cache, output tokens, model calls).
+    app.turn_profile:
+        input_tokens: 6280
+        cached_share: 0.16
+        output_tokens: 636
+        model_calls: 2.26
+    # Providers a turn is averaged over on that page (App\OpenRouter\ProviderFilter), the defaults of its filters
+    # (0 turns a limit off). Most providers of models with tools run at 8 bits or more, or do not say (closed models:
+    # kept); 25 s keeps a provider for nearly every model.
+    app.provider_filter:
+        minimum_bits: 8
+        minimum_uptime: 99.0
+        maximum_seconds: 25.0
+        premium_tiers: false
+    # Default limits on paid models (App\Sharing\Sharing), until an admin sets them in the admin section "Token quotas".
+    # monthly_tokens: the envelope the accounts share each calendar month (UTC), split by their shares;
+    # turn_tokens: one turn's maximum; monthly_dollars: the whole harness's monthly spend, real price (safety net).
+    # Tokens = sent + received, cached included. Order of magnitude (Qwen4 Max at Alibaba): ~0.6 $ list price per
+    # million tokens, ~7,000 tokens per model call.
+    app.sharing:
+        monthly_tokens: 10000000
+        turn_tokens: 1000000
+        monthly_dollars: 10.0
+    # Energy of model calls (App\Chat\Energy), shown as "minutes of oven on" under each "$": an estimate, one rate for
+    # every token. 0.3 Wh per 1,000 tokens: order of magnitude of Epoch AI's estimate
+    # (~0.3 Wh for a short GPT-4o query, https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use) and of
+    # Microsoft Research's (median 0.31 Wh per query at frontier scale, https://arxiv.org/abs/2509.20241).
+    # Oven: 1,200 W, what OpenAI's own comparison implies (0.34 Wh ≈ a little over one second of oven).
+    app.energy:
+        wh_per_thousand_tokens: 0.3
+        oven_watts: 1200.0
+    # Voice connectors (App\Model\VoiceConnectors), created with these models the first time, then changed in the admin
+    # section "Voice". Chosen after a blind test of French voices: Voxtral TTS, voice Marie (neutral), ~0.013 $ per
+    # minute read, first sound after ~0.7 s; transcription by Voxtral too, ~0.0035 $ per minute. Mistral's EU endpoint
+    # for both (OpenRouter provider slugs).
+    # Voice samples heard in the admin section "Voice" (App\Voice\VoiceSamples), one MP3 per model, provider, voice and text.
+    app.voice_samples_dir: '%kernel.project_dir%/var/voice/samples'
+    # Answers read aloud (App\Voice\TurnSpeech): one MP3 per chunk, under <account id>/<conversation id>/, deleted
+    # with the conversation or the account.
+    app.speech_dir: '%kernel.project_dir%/var/voice/speech'
+    # Sent to Wikimedia with each request (its User-Agent policy asks for a contact: WIKIMEDIA_USER_AGENT in .env.local).
+    # The default of .env is generic on purpose: nothing about who runs the instance.
+    app.wikimedia.user_agent: '%env(WIKIMEDIA_USER_AGENT)%'
+    app.voice:
+        speech:
+            model: 'mistralai/voxtral-mini-tts-3-0'
+            provider: 'mistral/eu'
+            voice: 'fr_marie_neutral'
+        transcription:
+            model: 'mistralai/voxtral-mini-transcribe-3-0'
+            provider: 'mistral/eu'
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones
+
+when@test:
+    parameters:
+        # On in tests, so that the page tests cover the button (ConversationControllerTest renders it off too).
+        app.message_ids: true
+        # TEST_FILES_DIR: a directory in RAM per test, set by App\Tests\Isolation\TestFiles (like
+        # WORKSPACE_DIR), so that tests run in parallel without sharing files.
+        app.evals_dir: '%env(resolve:TEST_FILES_DIR)%/evals'
+        app.worker_heartbeat: '%env(resolve:TEST_FILES_DIR)%/worker-heartbeat'
+        app.voice_samples_dir: '%env(resolve:TEST_FILES_DIR)%/voice/samples'
+        app.speech_dir: '%env(resolve:TEST_FILES_DIR)%/voice/speech'
+        # A fake GPU of 16 GB, 3 GB taken by other programs: 13 GB for Ollama, whatever the machine.
+        app.gpu_sysfs: '%kernel.project_dir%/tests/fixtures/gpu/card*/device'
+    services:
+        App\Tests\MockOllama: ~

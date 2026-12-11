@@ -1,0 +1,57 @@
+# Development: read by every `docker compose` command along with compose.yaml, without being named. Ernest on its own or
+# behind a proxy name their files instead (-f compose.yaml -f compose.standalone.yaml…), and this one is left out.
+services:
+  php:
+    build:
+      target: dev
+    image: harness-php
+    ports:
+      # Only from this machine: in development the application runs with APP_ENV=dev (error pages show the code).
+      - "127.0.0.1:8080:8080"
+    environment:
+      # Restarts the FrankenPHP workers when the code changes (frankenphp/Caddyfile, worker block).
+      # The translator keeps its catalogues, and a compiled Twig template stays loaded as a class, for the worker's
+      # lifetime: translations and templates are watched too.
+      FRANKENPHP_WORKER_CONFIG: |
+        watch /app/src/**/*.php
+        watch /app/config/**/*.{yaml,php}
+        watch /app/translations/*.xlf
+        watch /app/templates/**/*.twig
+    volumes:
+      # The code, from the host (the prod image carries its own).
+      - .:/app
+      # The Caddyfile, mounted: a change only needs `docker compose restart php`, not a rebuild.
+      - ./frankenphp/Caddyfile:/etc/frankenphp/Caddyfile:ro
+
+  worker:
+    image: harness-php
+    volumes:
+      # The code, read-only: the worker does not reload it (`docker compose restart worker` after a change).
+      - .:/app:ro
+
+  # The sandbox the integration tests talk to (tests/Sandbox/Server/, .env.test's SANDBOX_URL): the
+  # same image, jail, limits and token as `sandbox`, but its /workspace is var/test/sandbox-workspace, so a test never
+  # writes next to real accounts, and a test fork bomb never takes the real conversations' process budget (debt X3).
+  # Started on demand only: without it they are skipped.
+  #   mkdir -p var/test/sandbox-workspace && docker compose --profile sandbox-test up -d sandbox-test
+  sandbox-test:
+    extends:
+      file: compose.yaml
+      service: sandbox
+    profiles: [sandbox-test]
+    restart: "no"
+    volumes:
+      # Replaces the /workspace of `sandbox`. Never created by Docker: it would be root's, and the tests (UID 1000 in
+      # php) could not write their fake accounts into it.
+      - type: bind
+        source: ./var/test/sandbox-workspace
+        target: /workspace
+        bind:
+          create_host_path: false
+
+# Ollama's API from the host (curl), for a debugging session only: it has no authentication, so any local program
+# could pull or delete models behind the VRAM rule. Uncomment, `docker compose up -d --no-deps ollama` (no turn nor
+# download running), comment it back afterwards.
+#  ollama:
+#    ports:
+#      - "127.0.0.1:11434:11434"

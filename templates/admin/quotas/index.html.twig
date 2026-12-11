@@ -1,0 +1,10 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'quotas' %}
+
+{% block title %}{{ 'nav.admin_quotas'|trans }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<h1 class="h3 mb-2">{{ 'nav.admin_quotas'|trans }}</h1>
+<p class="text-body-secondary">{{ 'admin.sharing.help'|trans }}</p>
+<twig:SharingForm />
+{% endblock %}

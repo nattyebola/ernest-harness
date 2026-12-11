@@ -1,0 +1,35 @@
+{# data-focus-invalid: a refused title takes the focus back to the field; data-focus-after-render: once the field
+   closes (Save, Cancel), the pencil gets it (assets/live/focus.js). The field takes it itself (autofocus). #}
+<div{{ attributes.defaults({class: 'conversation-title flex-grow-1', 'data-focus-invalid': ''}) }}>
+    {% if editing %}
+        {# The heading stays for screen readers while the field replaces it. #}
+        <h1 class="visually-hidden">{{ this.conversation.title }}</h1>
+        {# The field is the title itself, edited in place: same size, no box, underlined (CSS .conversation-title-input). #}
+        {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'rename', 'data-focus-after-render': 'conversation-rename', class: 'd-flex align-items-center gap-2'}}) }}
+            <div class="flex-grow-1 h4 mb-0">{{ form_row(form.title, {row_attr: {class: 'mb-0'}}) }}</div>
+            <button class="btn btn-primary btn-sm" data-loading="addAttribute(disabled)">{{ 'action.save'|trans }}</button>
+            <button type="button" class="btn btn-sm btn-link text-decoration-none btn-rename" data-action="live#action" data-live-action-param="cancel">{{ 'action.cancel'|trans }}</button>
+        {{ form_end(form) }}
+    {% else %}
+        {# Centered, not on the baseline: the bin's form has no text baseline, it sat lower than the pencil. No gap: the
+           pencil and the bin belong to the title, their own padding spaces them (app.css). #}
+        <div class="d-flex align-items-center conversation-title-row">
+            {# One line in the floating header (chat/_model.html.twig), cut with "…": the tab and the list show it whole. #}
+            <h1 class="h4 mb-0 text-truncate">{{ this.conversation.title }}</h1>
+            {# Quiet like the list's cross (btn-link, secondary color); a pencil in the text's color (currentColor), whatever the theme. #}
+            <button type="button" id="conversation-rename" class="btn btn-sm btn-link p-0 px-1 btn-rename" data-bs-toggle="tooltip" data-bs-title="{{ 'conversation.rename'|trans }}" aria-label="{{ 'conversation.rename'|trans }}"
+                    data-action="live#action" data-live-action-param="edit">
+                {{ ux_icon('bi:pencil', {width: '.875rem', height: '.875rem'}) }}
+            </button>
+            {# Delete, right after the pencil: an icon alone, quiet like it (app.css), named by
+               its tooltip and aria-label; gone while the title is edited, its confirmation names the current title. #}
+            <twig:DeleteButton
+                compact
+                icon="bi:trash"
+                :action="path('chat_delete', {id: this.conversation.id})"
+                tokenId="delete-conversation"
+                :confirm="'conversation.delete_confirm'|trans({title: this.conversation.title})"
+            />
+        </div>
+    {% endif %}
+</div>

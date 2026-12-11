@@ -1,0 +1,19 @@
+{% extends 'layout/sections.html.twig' %}
+
+{#
+    The administration: its sections' menu on the left (layout/sections.html.twig). A page
+    says which section it belongs to with `section` (a key of `sections` below), set outside its blocks, and writes
+    its content in `section_body`.
+#}
+{% set sections = {
+    users: ['admin_user_index', 'nav.admin_users', 'bi:people'],
+    connectors: ['admin_connector_index', 'nav.admin_connectors', 'bi:cpu'],
+    voice: ['admin_voice', 'nav.admin_voice', 'bi:mic-fill'],
+    openrouter: ['admin_openrouter', 'nav.admin_openrouter', 'bi:cloud'],
+    quotas: ['admin_quotas', 'nav.admin_quotas', 'bi:pie-chart'],
+    system_prompt: ['admin_system_prompt', 'nav.admin_system_prompt', 'bi:chat-left-text'],
+    evals: ['admin_eval_index', 'nav.admin_evals', 'bi:clipboard-check'],
+    failures: ['admin_failures', 'nav.admin_failures', 'bi:exclamation-triangle', {count: failed_message_count(), label: 'admin.failure.badge'}],
+} %}
+{% set sections_id = 'admin-nav' %}
+{% set sections_title = 'nav.admin' %}

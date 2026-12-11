@@ -1,0 +1,78 @@
+{#
+    One part of a turn's bubble (TranscriptEntry::AGENT_KINDS, or COMMANDS), the same in the thread and in a running
+    Turn: every text of the agent looks the same, whatever the model; tool calls are grouped into a folded row.
+    openCommands: a running turn shows its command rows unfolded (the user follows the work).
+    running: the part belongs to a turn still running (Turn): every block is a skeleton until the turn is over.
+#}
+{% if entry.kind == 'assistant' %}
+    {# Blocks drawn by the browser (App\Markdown\Block\BrowserBlock: formulas, diagrams) are drawn once the turn is over:
+       until then, and until drawn, they are a skeleton (an unclosed block cannot be drawn).
+       A final text holding some gets their controllers, in a wrapper that keeps Live from morphing what they drew:
+       data-skip-morph (a re-render replaces the content whole and the controllers run again: KaTeX), or, when one
+       draws slowly (Mermaid; the thread re-renders at the end of every turn), data-live-ignore, matched by the
+       message's id: Live never touches it again. Any other text is morphed like the rest of the page. #}
+    {% set final = not (running ?? false) %}
+    {# message-<id>: where a search result opens the conversation (ConversationList); a stored text only. #}
+    <div class="chat-text"{% if final and entry.messageId %} id="message-{{ entry.messageId }}"{% endif %}>{% include 'chat/_message_id.html.twig' with {id: entry.messageId} %}
+        {#- Choices: the text is a form of its own component, which keeps what the user ticks
+            and sends the answers; open only for the questions still waiting for them (ConversationView::getOpenChoices()). -#}
+        {%- if final and entry.messageId and has_choices(entry.text) -%}
+            {{ component('ChoicesForm', {
+                id: 'choices-' ~ entry.messageId,
+                conversationId: this.conversationId,
+                messageId: entry.messageId,
+                text: entry.text,
+                open: (openChoices ?? null) == entry.messageId,
+            }) }}
+        {%- elseif final -%}
+            {% set drawn = drawn_in_browser(entry.text) %}
+            {% set prefix = entry.messageId ?? loop.index ?? 0 %}
+            {%- if drawn is empty -%}
+                <div class="markdown" data-turbo-prefetch="false">{% include 'chat/_segments.html.twig' with {text: entry.text, prefix: prefix, conversationId: this.conversationId ?? null} %}</div>
+            {%- else -%}
+                {% set kept = entry.messageId and drawn|filter(block => block.slow) is not empty %}
+                <div {% if kept %}id="drawn-{{ entry.messageId }}" data-live-ignore{% else %}data-skip-morph{% endif %}>
+                    {# The controllers' templates first: the text's last element keeps `.markdown > :last-child` (app.css). #}
+                    <div class="markdown" data-turbo-prefetch="false" {{ drawing_attributes(drawn) }}>
+                        {%- for block in drawn|filter(block => block.template) -%}{% include block.template %}{%- endfor -%}
+                        {%- include 'chat/_segments.html.twig' with {text: entry.text, prefix: prefix, conversationId: this.conversationId ?? null} -%}
+                    </div>
+                </div>
+            {%- endif -%}
+        {%- else -%}
+            {# Running: every block a skeleton (chat/_pending_block.html.twig), ids by the part's place in the bubble. #}
+            <div class="markdown" data-turbo-prefetch="false">{% include 'chat/_segments.html.twig' with {text: entry.text, writing: true, prefix: 'writing-' ~ (loop.index0 ?? 0)} %}</div>
+        {%- endif -%}
+    </div>
+{% elseif entry.kind == 'commands' %}
+    {# The id keeps a row the user opened open across Live re-renders (an external change, matched by id). #}
+    <details class="chat-commands" id="commands-{{ entry.messageId ?? (loop.index ?? 0) }}"{{ (openCommands ?? false) ? ' open' }}>
+        <summary class="small text-body-secondary">{{ 'chat.commands'|trans({count: entry.parts|length}) }}</summary>
+        <div class="d-flex flex-column gap-1 mt-1">
+            {% for call in entry.parts %}
+                {% include 'chat/_tool.html.twig' with {toolCall: call.toolCall, messageId: call.messageId} %}
+            {% endfor %}
+        </div>
+    </details>
+{% elseif entry.kind == 'empty_answer' %}
+    <div class="chat-note small text-body-secondary fst-italic">{{ 'chat.empty_answer'|trans }}</div>
+{% elseif entry.kind == 'guard' and entry.parts is not empty %}
+    {# The answer the guard refused (TranscriptBuilder::parts()): one closed line like a
+       command row, its note as the summary; the rewritten answer follows. <details> keeps it reachable by "Find in
+       page" and a #message-<id> link; the id keeps it open across Live re-renders, like a command row. #}
+    <details class="chat-refused" id="refused-{{ entry.messageId ?? (loop.index ~ '-' ~ entry.text) }}">
+        <summary class="small text-body-secondary">{{ ('chat.guard.' ~ entry.text)|trans }}</summary>
+        <div class="mt-1 ps-3 border-start">
+            {% for refused in entry.parts %}{% include 'chat/_part.html.twig' with {entry: refused} %}{% endfor %}
+        </div>
+    </details>
+{% elseif entry.kind == 'guard' %}
+    <div class="chat-note small text-body-secondary fst-italic">{{ ('chat.guard.' ~ entry.text)|trans }}</div>
+{% elseif entry.kind == 'failure' and entry.text == 'stopped' %}
+    {# Stopped by the user: asked for, not a failure. #}
+    <div class="chat-note small text-body-secondary fst-italic">{% include 'chat/_message_id.html.twig' with {id: entry.messageId} %}{{ 'chat.stopped'|trans }}</div>
+{% elseif entry.kind == 'failure' %}
+    <div class="chat-text {{ entry.text == 'failed' ? 'text-danger-emphasis' : 'text-warning-emphasis' }}">{% include 'chat/_message_id.html.twig' with {id: entry.messageId} %}{{ ('chat.' ~ entry.text)|trans }}</div>
+{% elseif entry.kind == 'tool' %}
+    {% include 'chat/_tool.html.twig' with {toolCall: entry.toolCall, messageId: entry.messageId} %}
+{% endif %}

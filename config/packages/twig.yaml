@@ -1,0 +1,11 @@
+twig:
+    file_name_pattern: '*.twig'
+    # Symfony forms are rendered directly with Bootstrap 5 classes.
+    form_themes: ['bootstrap_5_layout.html.twig']
+    globals:
+        # Shows the "i" (stored message id) of each bubble: chat/_message_id.html.twig, parameter app.message_ids.
+        message_ids: '%app.message_ids%'
+
+when@test:
+    twig:
+        strict_variables: true

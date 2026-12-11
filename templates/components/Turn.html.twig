@@ -1,0 +1,42 @@
+<div{{ attributes.defaults({class: 'd-flex flex-column gap-2'}) }}>
+    {# Tells the speech controller this turn ran on this page: its bubble may then be read without a click
+       (speech_controller.js, the account's setting), never one found already over when the page loads.
+       data-turbo-temporary: left out of Turbo's cached copy of the page, whose preview (or Back) would otherwise say
+       "running" for a turn long over, and read its bubble. #}
+    <span hidden data-controller="speech" data-speech-turn-value="{{ turnId }}" data-speech-running-value="true" data-turbo-temporary></span>
+    {% set state = this.state %}
+    {% if state %}
+        {% set entries = this.entries %}
+        {# Until the worker stores it, the question comes from the turn's progress. #}
+        {% set questions = entries|filter(entry => entry.kind == 'user') %}
+        {% if questions is empty %}
+            <div class="chat-msg chat-user">{% include 'chat/_speaker.html.twig' with {speaker: 'user'} %}{% include 'chat/_question.html.twig' with {text: state.question} %}</div>
+        {% endif %}
+        {% for entry in questions %}
+            {% include 'chat/_entry.html.twig' %}
+        {% endfor %}
+        {# The same bubble as in the thread once the turn is over (TranscriptBuilder::fold()), plus what is not stored
+           yet: the calls of the current round, the text being written. #}
+        {% set parts = this.parts %}
+        {% set queued = this.queued %}
+        {% if parts is not empty or state.tools is not empty or state.text is not empty or queued is not null %}
+            <div class="chat-msg chat-assistant chat-bubble">
+                {% include 'chat/_speaker.html.twig' with {speaker: 'agent'} %}
+                {% for entry in parts %}
+                    {% include 'chat/_part.html.twig' with {openCommands: true, running: true} %}
+                {% endfor %}
+                {% for tool in state.tools %}
+                    {% include 'chat/_tool.html.twig' with {toolCall: tool.call, elementId: tool.id} %}
+                {% endfor %}
+                {% include 'chat/_answer.html.twig' %}
+                {# What the turn cost so far, floating at the bubble's bottom right (CSS), as once it is over. #}
+                {% set cost = entries|filter(entry => entry.kind == 'cost')|last %}
+                {% if cost and cost.usage.hasCost %}<div class="chat-turn-usage">{% include 'chat/_usage.html.twig' with {usage: cost.usage} %}</div>{% endif %}
+            </div>
+        {% endif %}
+        {# A compaction made during the turn sits between bubbles, as in the thread. #}
+        {% for entry in entries|filter(entry => entry.kind == 'compaction') %}
+            {% include 'chat/_entry.html.twig' %}
+        {% endfor %}
+    {% endif %}
+</div>

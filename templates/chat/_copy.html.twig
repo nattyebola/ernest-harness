@@ -1,0 +1,21 @@
+{#
+    Copies a bubble's Markdown to the clipboard (TranscriptEntry::markdown(): the question, or the agent's texts
+    without the commands), through the clipboard controller. Three decorative icons, one shown by CSS from the
+    controller's state class (app.css): two squares, a check mark once copied ("copied"), a cross when copying failed
+    ("copy-failed"); never the color alone. Placed at the bubble's bottom right, left of the turn's "$". Only on stored bubbles: a running turn's text is not
+    final. Hidden where the browser cannot copy (no secure context: html[data-clipboard="none"], clipboard_controller.js).
+    text: the Markdown; empty shows nothing.
+#}
+{% if text is not empty %}
+    <button type="button" class="chat-copy" data-bs-toggle="tooltip" data-bs-title="{{ 'chat.copy'|trans }}" aria-label="{{ 'chat.copy'|trans }}"
+            data-controller="clipboard" data-action="clipboard#copy"
+            data-clipboard-text-value="{{ text }}" data-clipboard-done-value="{{ 'chat.copied'|trans }}"
+            data-clipboard-failed-value="{{ 'chat.copy_failed'|trans }}">
+        {{- ux_icon('bi:copy', {class: 'bi chat-copy-idle'}) -}}
+        {{- ux_icon('bi:check2', {class: 'bi chat-copy-done'}) -}}
+        {{- ux_icon('bi:x-lg', {class: 'bi chat-copy-fail'}) -}}
+    </button>
+    {#- Always rendered, empty at rest: says "Copied" / "Copy failed" (a live region announces changes only); outside
+        the button, whose children are not announced. -#}
+    <span class="chat-copy-status visually-hidden" role="status"></span>
+{%- endif -%}

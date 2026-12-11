@@ -1,0 +1,25 @@
+{#
+    A ```svg block of a final answer (App\Markdown\Block\FigureBlock): an image, never inline
+    SVG (no script, nothing loaded from outside), on white like a sheet of paper (a drawing made for a light page stays
+    readable on a dark theme), as wide as the bubble up to 30rem; the image is itself the button that shows it full
+    screen (#enlarge-modal, assets/bootstrap/enlarge.js; no separate "Enlarge" under it), named
+    "Enlarge:" and its alt text; its code under "Show the code".
+    segment: its TextSegment (block: a Figure); id: unique on the page (the collapse's).
+    Not drawable (not XML, too big): a note, then the code.
+#}
+{%- set figure = segment.block -%}
+<figure class="markdown-figure">
+    {%- if figure.drawable -%}
+        <button type="button" class="markdown-enlarge" data-bs-toggle="modal" data-bs-target="#enlarge-modal" data-enlarge="copy" data-enlarge-title="{{ figure.title ?? 'chat.figure.title'|trans }}">
+            <span class="visually-hidden">{{ 'chat.enlarge_picture'|trans }} </span>
+            <img class="markdown-figure-image bg-white border rounded" src="{{ figure.src }}" alt="{{ figure.title ?? 'chat.figure.label'|trans }}" data-enlarge-part>
+        </button>
+        <div class="markdown-figure-actions">
+            <button type="button" class="btn btn-sm btn-quiet" data-bs-toggle="collapse" data-bs-target="#{{ id }}" aria-controls="{{ id }}" aria-expanded="false">{{ ux_icon('bi:code-slash', {class: 'bi me-1'}) }}{{ 'chat.diagram.code'|trans }}</button>
+        </div>
+        <div class="collapse" id="{{ id }}">{{ segment.text|fenced_code('svg')|markdown_to_html }}</div>
+    {%- else -%}
+        <p class="small text-body-secondary fst-italic mb-1">{{ 'chat.figure.failed'|trans }}</p>
+        {{ segment.text|fenced_code('svg')|markdown_to_html }}
+    {%- endif -%}
+</figure>

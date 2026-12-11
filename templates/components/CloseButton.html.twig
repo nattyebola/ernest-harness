@@ -1,0 +1,8 @@
+{# The close cross of a modal, a drawer or an alert: Bootstrap's .btn-close for its place and
+   behaviour, but drawn as an icon in the text color (.btn-close-text, app.css) instead of the theme's picture, which
+   dark Bootswatch themes ship white and Bootstrap's dark mode then inverts to black (Darkly: a black cross on #303030).
+   Props: dismiss (modal, offcanvas, alert), target (the drawer's selector, when the cross is not inside it). #}
+{% props dismiss, target = null %}
+<button type="button"{{ attributes.defaults({class: 'btn-close btn-close-text', 'data-bs-dismiss': dismiss, 'data-bs-target': target, 'aria-label': 'action.close'|trans}) }}>
+    {{- ux_icon('bi:x-lg', {class: 'bi'}) -}}
+</button>

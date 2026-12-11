@@ -1,0 +1,14 @@
+# Stateless CSRF: checked through the Origin header and a cookie + header double submit, without a session.
+# Any hidden field written by hand for one of these tokens MUST carry data-controller="csrf-protection"
+# (the script that adds the double submit): otherwise, once one submission has used it, the following ones fail.
+framework:
+    form:
+        csrf_protection:
+            token_id: submit
+
+    csrf_protection:
+        stateless_token_ids:
+            - submit
+            - authenticate
+            - logout
+            - switch-locale

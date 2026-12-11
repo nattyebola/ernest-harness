@@ -1,0 +1,11 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'evals' %}
+
+{% block title %}{{ 'nav.admin_evals'|trans }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<h1 class="h3 mb-2">{{ 'admin.evals.title'|trans }}</h1>
+<p class="text-body-secondary">{{ 'admin.evals.help'|trans }}</p>
+<twig:EvalSeriesList />
+<p class="small text-body-secondary">{{ 'admin.evals.score_help'|trans }}</p>
+{% endblock %}

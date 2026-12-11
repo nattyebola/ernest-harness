@@ -1,0 +1,2523 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" target-language="en" datatype="plaintext" original="file.ext">
+    <body>
+      <trans-unit id="app.name" resname="app.name">
+        <source>app.name</source>
+        <target>Ernest</target>
+      </trans-unit>
+      <trans-unit id="user.theme" resname="user.theme">
+        <source>user.theme</source>
+        <target>Theme</target>
+      </trans-unit>
+      <trans-unit id="theme.default_help" resname="theme.default_help">
+        <source>theme.default_help</source>
+        <target>Flatly when the system is in light mode, Darkly in dark mode</target>
+      </trans-unit>
+      <trans-unit id="theme.default" resname="theme.default">
+        <source>theme.default</source>
+        <target>Default</target>
+      </trans-unit>
+      <trans-unit id="nav.toggle" resname="nav.toggle">
+        <source>nav.toggle</source>
+        <target>Toggle navigation</target>
+      </trans-unit>
+      <trans-unit id="nav.conversations" resname="nav.conversations">
+        <source>nav.conversations</source>
+        <target>Conversations</target>
+      </trans-unit>
+      <trans-unit id="nav.admin_users" resname="nav.admin_users">
+        <source>nav.admin_users</source>
+        <target>Users</target>
+      </trans-unit>
+      <trans-unit id="nav.logout" resname="nav.logout">
+        <source>nav.logout</source>
+        <target>Log out</target>
+      </trans-unit>
+      <trans-unit id="action.close" resname="action.close">
+        <source>action.close</source>
+        <target>Close</target>
+      </trans-unit>
+      <trans-unit id="action.save" resname="action.save">
+        <source>action.save</source>
+        <target>Save</target>
+      </trans-unit>
+      <trans-unit id="action.edit" resname="action.edit">
+        <source>action.edit</source>
+        <target>Edit</target>
+      </trans-unit>
+      <trans-unit id="action.cancel" resname="action.cancel">
+        <source>action.cancel</source>
+        <target>Cancel</target>
+      </trans-unit>
+      <trans-unit id="link.new_tab" resname="link.new_tab">
+        <source>link.new_tab</source>
+        <target>(opens in a new tab)</target>
+      </trans-unit>
+      <trans-unit id="action.confirm" resname="action.confirm">
+        <source>action.confirm</source>
+        <target>Confirm</target>
+      </trans-unit>
+      <trans-unit id="login.title" resname="login.title">
+        <source>login.title</source>
+        <target>Sign in</target>
+      </trans-unit>
+      <trans-unit id="login.password" resname="login.password">
+        <source>login.password</source>
+        <target>Password</target>
+      </trans-unit>
+      <trans-unit id="login.submit" resname="login.submit">
+        <source>login.submit</source>
+        <target>Sign in</target>
+      </trans-unit>
+      <trans-unit id="home.empty" resname="home.empty">
+        <source>home.empty</source>
+        <target>No conversation yet.</target>
+      </trans-unit>
+      <trans-unit id="chat.new" resname="chat.new">
+        <source>chat.new</source>
+        <target>New conversation</target>
+      </trans-unit>
+      <trans-unit id="chat.send" resname="chat.send">
+        <source>chat.send</source>
+        <target>Send</target>
+      </trans-unit>
+      <trans-unit id="chat.placeholder" resname="chat.placeholder">
+        <source>chat.placeholder</source>
+        <target>Ask Ernest anything…</target>
+      </trans-unit>
+      <trans-unit id="chat.agent" resname="chat.agent">
+        <source>chat.agent</source>
+        <target>Model</target>
+      </trans-unit>
+      <trans-unit id="chat.agent_current" resname="chat.agent_current">
+        <source>chat.agent_current</source>
+        <target>Model: {model}</target>
+      </trans-unit>
+      <trans-unit id="chat.thinking" resname="chat.thinking">
+        <source>chat.thinking</source>
+        <target>Ernest is thinking…</target>
+      </trans-unit>
+      <trans-unit id="chat.stop" resname="chat.stop">
+        <source>chat.stop</source>
+        <target>Stop</target>
+      </trans-unit>
+      <trans-unit id="chat.stop_shortcut" resname="chat.stop_shortcut">
+        <source>chat.stop_shortcut</source>
+        <target>Stop (Esc)</target>
+      </trans-unit>
+      <trans-unit id="chat.stopping" resname="chat.stopping">
+        <source>chat.stopping</source>
+        <target>Stopping…</target>
+      </trans-unit>
+      <trans-unit id="chat.stopped" resname="chat.stopped">
+        <source>chat.stopped</source>
+        <target>Answer stopped.</target>
+      </trans-unit>
+      <trans-unit id="chat.model_off" resname="chat.model_off">
+        <source>chat.model_off</source>
+        <target>The model was turned off by an administrator during this answer.</target>
+      </trans-unit>
+      <trans-unit id="chat.failed" resname="chat.failed">
+        <source>chat.failed</source>
+        <target>This turn failed. Try again in a moment.</target>
+      </trans-unit>
+      <trans-unit id="chat.queued" resname="chat.queued">
+        <source>chat.queued</source>
+        <target>{own, plural, =0 {{ahead, plural, =0 {Queued: your request is next} one {Queued: # request ahead of yours} other {Queued: # requests ahead of yours}}} one {{others, plural, =0 {Waiting for your previous question to finish} one {Waiting for your previous question and one other request to finish} other {Waiting for your previous question and # other requests to finish}}} other {{others, plural, =0 {Waiting for your {own, number} previous questions to finish} one {Waiting for your {own, number} previous questions and one other request to finish} other {Waiting for your {own, number} previous questions and # other requests to finish}}}}</target>
+      </trans-unit>
+      <trans-unit id="chat.panel.conversations" resname="chat.panel.conversations">
+        <source>chat.panel.conversations</source>
+        <target>Show or hide the conversations</target>
+      </trans-unit>
+      <trans-unit id="chat.context" resname="chat.context">
+        <source>chat.context</source>
+        <target>Context</target>
+      </trans-unit>
+      <trans-unit id="chat.context.summary" resname="chat.context.summary">
+        <source>chat.context.summary</source>
+        <target>{total, plural, one {# message} other {# messages}}, {covered, plural, =0 {none summarized} one {# summarized} other {# summarized}}</target>
+      </trans-unit>
+      <trans-unit id="chat.context.button" resname="chat.context.button">
+        <source>chat.context.button</source>
+        <target>Context: {ratio, number, percent} used</target>
+      </trans-unit>
+      <trans-unit id="chat.context.cost" resname="chat.context.cost">
+        <source>chat.context.cost</source>
+        <target>This conversation</target>
+      </trans-unit>
+      <trans-unit id="chat.context.tokens" resname="chat.context.tokens">
+        <source>chat.context.tokens</source>
+        <target>Tokens</target>
+      </trans-unit>
+      <trans-unit id="chat.context.oven" resname="chat.context.oven">
+        <source>chat.context.oven</source>
+        <target>Oven on</target>
+      </trans-unit>
+      <trans-unit id="chat.context.minutes" resname="chat.context.minutes">
+        <source>chat.context.minutes</source>
+        <target>{minutes} min</target>
+      </trans-unit>
+      <trans-unit id="chat.context.price" resname="chat.context.price">
+        <source>chat.context.price</source>
+        <target>Real price</target>
+      </trans-unit>
+      <trans-unit id="date.today_at" resname="date.today_at">
+        <source>date.today_at</source>
+        <target>today at {time}</target>
+      </trans-unit>
+      <trans-unit id="date.yesterday_at" resname="date.yesterday_at">
+        <source>date.yesterday_at</source>
+        <target>yesterday at {time}</target>
+      </trans-unit>
+      <trans-unit id="files.button_label" resname="files.button_label">
+        <source>files.button_label</source>
+        <target>{count, plural, =0 {Files, none in this conversation} one {Files, # in this conversation} other {Files, # in this conversation}}</target>
+      </trans-unit>
+      <trans-unit id="chat.compaction.title" resname="chat.compaction.title">
+        <source>chat.compaction.title</source>
+        <target>Context summarized: {count, plural, one {# message replaced} other {# messages replaced}} — see what Ernest kept</target>
+      </trans-unit>
+      <trans-unit id="chat.compaction.summary" resname="chat.compaction.summary">
+        <source>chat.compaction.summary</source>
+        <target>Summary sent to Ernest</target>
+      </trans-unit>
+      <trans-unit id="chat.compaction.last_answer" resname="chat.compaction.last_answer">
+        <source>chat.compaction.last_answer</source>
+        <target>Last answer, copied as is</target>
+      </trans-unit>
+      <trans-unit id="chat.empty_answer" resname="chat.empty_answer">
+        <source>chat.empty_answer</source>
+        <target>The model gave no answer (it thought, then stopped without acting).</target>
+      </trans-unit>
+      <trans-unit id="chat.guard.ungrounded_amounts" resname="chat.guard.ungrounded_amounts">
+        <source>chat.guard.ungrounded_amounts</source>
+        <target>Answer redone: amounts worked out by hand</target>
+      </trans-unit>
+      <trans-unit id="chat.guard.undrawable_maps" resname="chat.guard.undrawable_maps">
+        <source>chat.guard.undrawable_maps</source>
+        <target>Answer redone: map could not be drawn</target>
+      </trans-unit>
+      <trans-unit id="chat.guard.undrawable_scenes" resname="chat.guard.undrawable_scenes">
+        <source>chat.guard.undrawable_scenes</source>
+        <target>Answer redone: 3D scene could not be drawn</target>
+      </trans-unit>
+      <trans-unit id="chat.guard.empty_answer" resname="chat.guard.empty_answer">
+        <source>chat.guard.empty_answer</source>
+        <target>↻ Turn retried automatically.</target>
+      </trans-unit>
+      <trans-unit id="chat.empty_answer.final" resname="chat.empty_answer.final">
+        <source>chat.empty_answer.final</source>
+        <target>The model gave no answer, even after a retry. Send your question again or rephrase it.</target>
+      </trans-unit>
+      <trans-unit id="chat.context_full" resname="chat.context_full">
+        <source>chat.context_full</source>
+        <target>The model's context is full: it could not read the whole conversation. Ask in a new conversation, or ask for a narrower result.</target>
+      </trans-unit>
+      <trans-unit id="profile.title" resname="profile.title">
+        <source>profile.title</source>
+        <target>My preferences</target>
+      </trans-unit>
+      <trans-unit id="profile.preferences" resname="profile.preferences">
+        <source>profile.preferences</source>
+        <target>General</target>
+      </trans-unit>
+      <trans-unit id="profile.saved" resname="profile.saved">
+        <source>profile.saved</source>
+        <target>Preferences saved.</target>
+      </trans-unit>
+      <trans-unit id="password.title" resname="password.title">
+        <source>password.title</source>
+        <target>Password</target>
+      </trans-unit>
+      <trans-unit id="password.current" resname="password.current">
+        <source>password.current</source>
+        <target>Current password</target>
+      </trans-unit>
+      <trans-unit id="password.new" resname="password.new">
+        <source>password.new</source>
+        <target>New password</target>
+      </trans-unit>
+      <trans-unit id="password.new_optional" resname="password.new_optional">
+        <source>password.new_optional</source>
+        <target>New password (leave blank to keep the current one)</target>
+      </trans-unit>
+      <trans-unit id="password.repeat" resname="password.repeat">
+        <source>password.repeat</source>
+        <target>Repeat the new password</target>
+      </trans-unit>
+      <trans-unit id="password.change" resname="password.change">
+        <source>password.change</source>
+        <target>Change password</target>
+      </trans-unit>
+      <trans-unit id="password.changed" resname="password.changed">
+        <source>password.changed</source>
+        <target>Password changed.</target>
+      </trans-unit>
+      <trans-unit id="password.new_account_optional" resname="password.new_account_optional">
+        <source>password.new_account_optional</source>
+        <target>Password (leave blank: the user will choose their own with a reset link)</target>
+      </trans-unit>
+      <trans-unit id="password_reset.title" resname="password_reset.title">
+        <source>password_reset.title</source>
+        <target>New password</target>
+      </trans-unit>
+      <trans-unit id="password_reset.intro" resname="password_reset.intro">
+        <source>password_reset.intro</source>
+        <target>This link lets you choose a new password. It works only once.</target>
+      </trans-unit>
+      <trans-unit id="password_reset.submit" resname="password_reset.submit">
+        <source>password_reset.submit</source>
+        <target>Choose a new password</target>
+      </trans-unit>
+      <trans-unit id="password_reset.choose" resname="password_reset.choose">
+        <source>password_reset.choose</source>
+        <target>Choose your new password: the former one is not asked.</target>
+      </trans-unit>
+      <trans-unit id="admin.user.reset.title" resname="admin.user.reset.title">
+        <source>admin.user.reset.title</source>
+        <target>Reset link</target>
+      </trans-unit>
+      <trans-unit id="admin.user.reset.help" resname="admin.user.reset.help">
+        <source>admin.user.reset.help</source>
+        <target>A link to give {email}: it lets them choose a new password without the former one, once, for 5 hours. The current password stays valid until then.</target>
+      </trans-unit>
+      <trans-unit id="admin.user.reset.link" resname="admin.user.reset.link">
+        <source>admin.user.reset.link</source>
+        <target>Link to hand over</target>
+      </trans-unit>
+      <trans-unit id="admin.user.reset.expires" resname="admin.user.reset.expires">
+        <source>admin.user.reset.expires</source>
+        <target>Valid until {date}, once. Creating another link cancels this one.</target>
+      </trans-unit>
+      <trans-unit id="admin.user.reset.copy" resname="admin.user.reset.copy">
+        <source>admin.user.reset.copy</source>
+        <target>Copy the link</target>
+      </trans-unit>
+      <trans-unit id="admin.user.reset.create" resname="admin.user.reset.create">
+        <source>admin.user.reset.create</source>
+        <target>Create a reset link</target>
+      </trans-unit>
+      <trans-unit id="admin.user.reset.again" resname="admin.user.reset.again">
+        <source>admin.user.reset.again</source>
+        <target>Create another link</target>
+      </trans-unit>
+      <trans-unit id="user.email" resname="user.email">
+        <source>user.email</source>
+        <target>Email</target>
+      </trans-unit>
+      <trans-unit id="user.locale" resname="user.locale">
+        <source>user.locale</source>
+        <target>Language</target>
+      </trans-unit>
+      <trans-unit id="user.timezone" resname="user.timezone">
+        <source>user.timezone</source>
+        <target>Time zone</target>
+      </trans-unit>
+      <trans-unit id="user.admin" resname="user.admin">
+        <source>user.admin</source>
+        <target>Administrator</target>
+      </trans-unit>
+      <trans-unit id="user.role" resname="user.role">
+        <source>user.role</source>
+        <target>Role</target>
+      </trans-unit>
+      <trans-unit id="user.role.admin" resname="user.role.admin">
+        <source>user.role.admin</source>
+        <target>Administrator</target>
+      </trans-unit>
+      <trans-unit id="user.role.user" resname="user.role.user">
+        <source>user.role.user</source>
+        <target>User</target>
+      </trans-unit>
+      <trans-unit id="admin.user.new" resname="admin.user.new">
+        <source>admin.user.new</source>
+        <target>New user</target>
+      </trans-unit>
+      <trans-unit id="admin.user.edit" resname="admin.user.edit">
+        <source>admin.user.edit</source>
+        <target>Edit {email}</target>
+      </trans-unit>
+      <trans-unit id="admin.user.saved" resname="admin.user.saved">
+        <source>admin.user.saved</source>
+        <target>User saved.</target>
+      </trans-unit>
+      <trans-unit id="model.enabled" resname="model.enabled">
+        <source>model.enabled</source>
+        <target>Enabled</target>
+      </trans-unit>
+      <trans-unit id="model.disabled" resname="model.disabled">
+        <source>model.disabled</source>
+        <target>Disabled</target>
+      </trans-unit>
+      <trans-unit id="model.gpu_loaded" resname="model.gpu_loaded">
+        <source>model.gpu_loaded</source>
+        <target>Loaded in VRAM</target>
+      </trans-unit>
+      <trans-unit id="model.gpu_free" resname="model.gpu_free">
+        <source>model.gpu_free</source>
+        <target>Not in VRAM</target>
+      </trans-unit>
+      <trans-unit id="model.gpu_unknown" resname="model.gpu_unknown">
+        <source>model.gpu_unknown</source>
+        <target>Ollama unreachable</target>
+      </trans-unit>
+      <trans-unit id="model.enable" resname="model.enable">
+        <source>model.enable</source>
+        <target>Enable</target>
+      </trans-unit>
+      <trans-unit id="model.disable" resname="model.disable">
+        <source>model.disable</source>
+        <target>Disable</target>
+      </trans-unit>
+      <trans-unit id="model.none_available" resname="model.none_available">
+        <source>model.none_available</source>
+        <target>No model is available for your account. Ask an administrator.</target>
+      </trans-unit>
+      <trans-unit id="model.unavailable_warning" resname="model.unavailable_warning">
+        <source>model.unavailable_warning</source>
+        <target>The model “{model}” of this conversation is no longer available. Pick another one to continue: it will take over the history, but its cost, context window and way of answering may differ.</target>
+      </trans-unit>
+      <trans-unit id="user.models" resname="user.models">
+        <source>user.models</source>
+        <target>Allowed models</target>
+      </trans-unit>
+      <trans-unit id="user.models.help" resname="user.models.help">
+        <source>user.models.help</source>
+        <target>By default, local models are allowed and online (paid) models are denied.</target>
+      </trans-unit>
+      <trans-unit id="admin.models.help" resname="admin.models.help">
+        <source>admin.models.help</source>
+        <target>Each connector offers one model to the accounts: OpenRouter (online, paid) or Ollama (on this machine's GPU, free). A connector turned off is offered to nobody; turning a local model off also frees the GPU.</target>
+      </trans-unit>
+      <trans-unit id="action.delete" resname="action.delete">
+        <source>action.delete</source>
+        <target>Delete</target>
+      </trans-unit>
+      <trans-unit id="conversation.deleted" resname="conversation.deleted">
+        <source>conversation.deleted</source>
+        <target>Conversation deleted.</target>
+      </trans-unit>
+      <trans-unit id="chat.rate_limited" resname="chat.rate_limited">
+        <source>chat.rate_limited</source>
+        <target>Too many messages in a row: wait a minute before sending again.</target>
+      </trans-unit>
+      <trans-unit id="conversation.busy" resname="conversation.busy">
+        <source>conversation.busy</source>
+        <target>An answer is still being written: try again once it is finished.</target>
+      </trans-unit>
+      <trans-unit id="conversation.delete_confirm" resname="conversation.delete_confirm">
+        <source>conversation.delete_confirm</source>
+        <target>Permanently delete the conversation “{title}” and its whole history?</target>
+      </trans-unit>
+      <trans-unit id="admin.user.deleted" resname="admin.user.deleted">
+        <source>admin.user.deleted</source>
+        <target>Account deleted, along with its conversations.</target>
+      </trans-unit>
+      <trans-unit id="admin.user.delete_confirm" resname="admin.user.delete_confirm">
+        <source>admin.user.delete_confirm</source>
+        <target>Permanently delete the account {email}, its conversations and its rights?</target>
+      </trans-unit>
+      <trans-unit id="admin.user.delete_self" resname="admin.user.delete_self">
+        <source>admin.user.delete_self</source>
+        <target>You cannot delete your own account.</target>
+      </trans-unit>
+      <trans-unit id="admin.user.delete_last_admin" resname="admin.user.delete_last_admin">
+        <source>admin.user.delete_last_admin</source>
+        <target>The last administrator cannot be deleted.</target>
+      </trans-unit>
+      <trans-unit id="admin.user.conversations" resname="admin.user.conversations">
+        <source>admin.user.conversations</source>
+        <target>Conversations of {email}</target>
+      </trans-unit>
+      <trans-unit id="admin.user.no_conversations" resname="admin.user.no_conversations">
+        <source>admin.user.no_conversations</source>
+        <target>No conversations.</target>
+      </trans-unit>
+      <trans-unit id="files.title" resname="files.title">
+        <source>files.title</source>
+        <target>Files</target>
+      </trans-unit>
+      <trans-unit id="files.scratch.help" resname="files.scratch.help">
+        <source>files.scratch.help</source>
+        <target>This conversation’s files: sent here or made by Ernest. Deleted with the conversation.</target>
+      </trans-unit>
+      <trans-unit id="files.account.help" resname="files.account.help">
+        <source>files.account.help</source>
+        <target>Visible from all your conversations.</target>
+      </trans-unit>
+      <trans-unit id="files.more" resname="files.more">
+        <source>files.more</source>
+        <target>{count, plural, one {# more file not shown} other {# more files not shown}}</target>
+      </trans-unit>
+      <trans-unit id="files.size_kb" resname="files.size_kb">
+        <source>files.size_kb</source>
+        <target>{size, number, integer} KB</target>
+      </trans-unit>
+      <trans-unit id="files.size_mb" resname="files.size_mb">
+        <source>files.size_mb</source>
+        <target>{size, number} MB</target>
+      </trans-unit>
+      <trans-unit id="files.preview" resname="files.preview">
+        <source>files.preview</source>
+        <target>Preview</target>
+      </trans-unit>
+      <trans-unit id="files.preview_open" resname="files.preview_open">
+        <source>files.preview_open</source>
+        <target>Open the full-size image in a new tab</target>
+      </trans-unit>
+      <trans-unit id="files.stored" resname="files.stored">
+        <source>files.stored</source>
+        <target>Sent: {path}</target>
+      </trans-unit>
+      <trans-unit id="files.too_large" resname="files.too_large">
+        <source>files.too_large</source>
+        <target>{name}: too large (maximum {max}).</target>
+      </trans-unit>
+      <trans-unit id="files.photo_not_reduced" resname="files.photo_not_reduced">
+        <source>files.photo_not_reduced</source>
+        <target>{name}: photo unreadable, or too large to be reduced.</target>
+      </trans-unit>
+      <trans-unit id="files.upload_failed" resname="files.upload_failed">
+        <source>files.upload_failed</source>
+        <target>{name}: the upload failed.</target>
+      </trans-unit>
+      <trans-unit id="files.turn_running" resname="files.turn_running">
+        <source>files.turn_running</source>
+        <target>Ernest is working: creating, renaming, moving and deleting wait for the end of its turn.</target>
+      </trans-unit>
+      <trans-unit id="files.rename" resname="files.rename">
+        <source>files.rename</source>
+        <target>Rename</target>
+      </trans-unit>
+      <trans-unit id="files.new_name" resname="files.new_name">
+        <source>files.new_name</source>
+        <target>New name of {name}</target>
+      </trans-unit>
+      <trans-unit id="files.name_help" resname="files.name_help">
+        <source>files.name_help</source>
+        <target>Letters without accents, digits and dashes: spaces and accents are replaced.</target>
+      </trans-unit>
+      <trans-unit id="files.rename_save" resname="files.rename_save">
+        <source>files.rename_save</source>
+        <target>Rename</target>
+      </trans-unit>
+      <trans-unit id="files.renamed" resname="files.renamed">
+        <source>files.renamed</source>
+        <target>Renamed: {path}</target>
+      </trans-unit>
+      <trans-unit id="files.name_invalid" resname="files.name_invalid">
+        <source>files.name_invalid</source>
+        <target>Type a name with at least one letter or digit.</target>
+      </trans-unit>
+      <trans-unit id="files.name_taken" resname="files.name_taken">
+        <source>files.name_taken</source>
+        <target>{name} already exists here: choose another name.</target>
+      </trans-unit>
+      <trans-unit id="files.keep_file" resname="files.keep_file">
+        <source>files.keep_file</source>
+        <target>Keep in my files</target>
+      </trans-unit>
+      <trans-unit id="files.kept" resname="files.kept">
+        <source>files.kept</source>
+        <target>Kept in my files: {path}</target>
+      </trans-unit>
+      <trans-unit id="files.already_kept" resname="files.already_kept">
+        <source>files.already_kept</source>
+        <target>{name} is already in my files.</target>
+      </trans-unit>
+      <trans-unit id="files.delete_confirm" resname="files.delete_confirm">
+        <source>files.delete_confirm</source>
+        <target>Delete {name} for good? It cannot be undone.</target>
+      </trans-unit>
+      <trans-unit id="files.not_found" resname="files.not_found">
+        <source>files.not_found</source>
+        <target>{name}: this file no longer exists.</target>
+      </trans-unit>
+      <trans-unit id="files.action_failed" resname="files.action_failed">
+        <source>files.action_failed</source>
+        <target>{name}: the action failed.</target>
+      </trans-unit>
+      <trans-unit id="chat.send_shortcut" resname="chat.send_shortcut">
+        <source>chat.send_shortcut</source>
+        <target>Send (Ctrl+Enter)</target>
+      </trans-unit>
+      <trans-unit id="chat.attached_files" resname="chat.attached_files">
+        <source>chat.attached_files</source>
+        <target>Attached files</target>
+      </trans-unit>
+      <trans-unit id="chat.attachment_seen_image" resname="chat.attachment_seen_image">
+        <source>chat.attachment_seen_image</source>
+        <target>The model will see this photo.</target>
+      </trans-unit>
+      <trans-unit id="chat.attachment_seen_pdf" resname="chat.attachment_seen_pdf">
+        <source>chat.attachment_seen_pdf</source>
+        <target>The model will read this PDF ({max} pages at most).</target>
+      </trans-unit>
+      <trans-unit id="chat.attach" resname="chat.attach">
+        <source>chat.attach</source>
+        <target>Attach files to the message</target>
+      </trans-unit>
+      <trans-unit id="chat.attachment" resname="chat.attachment">
+        <source>chat.attachment</source>
+        <target>Attached file: {path}</target>
+      </trans-unit>
+      <trans-unit id="nav.admin_openrouter" resname="nav.admin_openrouter">
+        <source>nav.admin_openrouter</source>
+        <target>OpenRouter</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.title" resname="admin.openrouter.title">
+        <source>admin.openrouter.title</source>
+        <target>OpenRouter models</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.help" resname="admin.openrouter.help">
+        <source>admin.openrouter.help</source>
+        <target>Every OpenRouter model the terminal can use (it must accept tools), compared on one turn of Ernest. A model's name opens its providers, to compare them and choose one.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.billing" resname="admin.openrouter.billing">
+        <source>admin.openrouter.billing</source>
+        <target>Real price = list price × {multiplier}: OpenRouter fee of {fee} on a {top_up} top-up, then VAT of {vat}.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.search" resname="admin.openrouter.search">
+        <source>admin.openrouter.search</source>
+        <target>Search a model</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.sort.intelligence" resname="admin.openrouter.sort.intelligence">
+        <source>admin.openrouter.sort.intelligence</source>
+        <target>Intelligence</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.sort.context" resname="admin.openrouter.sort.context">
+        <source>admin.openrouter.sort.context</source>
+        <target>Context</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.sort.name" resname="admin.openrouter.sort.name">
+        <source>admin.openrouter.sort.name</source>
+        <target>Name</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.sort.duration" resname="admin.openrouter.sort.duration">
+        <source>admin.openrouter.sort.duration</source>
+        <target>Turn duration</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.sort.throughput" resname="admin.openrouter.sort.throughput">
+        <source>admin.openrouter.sort.throughput</source>
+        <target>Throughput</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.sort.latency" resname="admin.openrouter.sort.latency">
+        <source>admin.openrouter.sort.latency</source>
+        <target>Latency</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.count" resname="admin.openrouter.count">
+        <source>admin.openrouter.count</source>
+        <target>{count, plural, one {# model} other {# models}}</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.fetched_at" resname="admin.openrouter.fetched_at">
+        <source>admin.openrouter.fetched_at</source>
+        <target>list of {date}</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.refresh" resname="admin.openrouter.refresh">
+        <source>admin.openrouter.refresh</source>
+        <target>Refresh</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.refresh_failed" resname="admin.openrouter.refresh_failed">
+        <source>admin.openrouter.refresh_failed</source>
+        <target>OpenRouter did not answer: the list shown is the previous one.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.unavailable" resname="admin.openrouter.unavailable">
+        <source>admin.openrouter.unavailable</source>
+        <target>OpenRouter's model list is unavailable (OpenRouter did not answer). Try Refresh later.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.none" resname="admin.openrouter.none">
+        <source>admin.openrouter.none</source>
+        <target>No model matches.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.model" resname="admin.openrouter.model">
+        <source>admin.openrouter.model</source>
+        <target>Model</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.context" resname="admin.openrouter.context">
+        <source>admin.openrouter.context</source>
+        <target>Context</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.input" resname="admin.openrouter.input">
+        <source>admin.openrouter.input</source>
+        <target>Input</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.output" resname="admin.openrouter.output">
+        <source>admin.openrouter.output</source>
+        <target>Output</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.cache" resname="admin.openrouter.cache">
+        <source>admin.openrouter.cache</source>
+        <target>Cache read</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.real" resname="admin.openrouter.real">
+        <source>admin.openrouter.real</source>
+        <target>real {price}</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.variable" resname="admin.openrouter.variable">
+        <source>admin.openrouter.variable</source>
+        <target>Variable price</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.providers_unavailable" resname="admin.openrouter.providers_unavailable">
+        <source>admin.openrouter.providers_unavailable</source>
+        <target>OpenRouter did not answer: providers unavailable for now.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.no_providers" resname="admin.openrouter.no_providers">
+        <source>admin.openrouter.no_providers</source>
+        <target>No provider serves this model right now.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.provider" resname="admin.openrouter.provider">
+        <source>admin.openrouter.provider</source>
+        <target>Provider</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.quantization" resname="admin.openrouter.quantization">
+        <source>admin.openrouter.quantization</source>
+        <target>Quantization</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.uptime" resname="admin.openrouter.uptime">
+        <source>admin.openrouter.uptime</source>
+        <target>Uptime (24 h)</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.latency" resname="admin.openrouter.latency">
+        <source>admin.openrouter.latency</source>
+        <target>Latency</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.throughput" resname="admin.openrouter.throughput">
+        <source>admin.openrouter.throughput</source>
+        <target>Throughput</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.tools" resname="admin.openrouter.tools">
+        <source>admin.openrouter.tools</source>
+        <target>Tools</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.ms" resname="admin.openrouter.ms">
+        <source>admin.openrouter.ms</source>
+        <target>{value, number, integer} ms</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.tps" resname="admin.openrouter.tps">
+        <source>admin.openrouter.tps</source>
+        <target>{value, number, integer} tok/s</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.attribution" resname="admin.openrouter.attribution">
+        <source>admin.openrouter.attribution</source>
+        <target>Latency (time to first token) and throughput: medians over the last 30 minutes, according to OpenRouter. Intelligence: Artificial Analysis Intelligence Index, relayed by OpenRouter:</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.sort.value" resname="admin.openrouter.sort.value">
+        <source>admin.openrouter.sort.value</source>
+        <target>Intelligence per cent</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.sort.cost" resname="admin.openrouter.sort.cost">
+        <source>admin.openrouter.sort.cost</source>
+        <target>Cost of a turn</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.estimates" resname="admin.openrouter.estimates">
+        <source>admin.openrouter.estimates</source>
+        <target>One turn: {source, select, measured {the average turn of OpenRouter models over the last {days} days} other {a typical turn}}, {input, number} input tokens of which {cached} read from the cache, {output, number} output tokens, {calls} model calls; a model with at least 20 turns keeps its own cached share. Cost: the average list price of the providers the filters keep (real: fee and VAT included; —: no provider kept; ?: providers unavailable). Intel. / ¢: intelligence points per cent of a turn; ● best at its price: no cheaper model has a better intelligence. Duration: our own turns' when the model made at least 20, else ≈ the average of the kept providers with statistics (latency × calls + output ÷ throughput), as are their throughput and latency.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.intelligence_short" resname="admin.openrouter.intelligence_short">
+        <source>admin.openrouter.intelligence_short</source>
+        <target>Intel.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.turn_cost" resname="admin.openrouter.turn_cost">
+        <source>admin.openrouter.turn_cost</source>
+        <target>One turn</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.turn_real" resname="admin.openrouter.turn_real">
+        <source>admin.openrouter.turn_real</source>
+        <target>Real</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.value" resname="admin.openrouter.value">
+        <source>admin.openrouter.value</source>
+        <target>Intel. / ¢</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.duration" resname="admin.openrouter.duration">
+        <source>admin.openrouter.duration</source>
+        <target>Duration</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.throughput_short" resname="admin.openrouter.throughput_short">
+        <source>admin.openrouter.throughput_short</source>
+        <target>Tok/s</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.best" resname="admin.openrouter.best">
+        <source>admin.openrouter.best</source>
+        <target>best at its price</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.free" resname="admin.openrouter.free">
+        <source>admin.openrouter.free</source>
+        <target>free</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.seconds" resname="admin.openrouter.seconds">
+        <source>admin.openrouter.seconds</source>
+        <target>{value} s</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.about_seconds" resname="admin.openrouter.about_seconds">
+        <source>admin.openrouter.about_seconds</source>
+        <target>≈ {value} s</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.prices" resname="admin.openrouter.prices">
+        <source>admin.openrouter.prices</source>
+        <target>Prices in US dollars per million tokens, the real price below.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.filters.legend" resname="admin.openrouter.filters.legend">
+        <source>admin.openrouter.filters.legend</source>
+        <target>Providers a turn is averaged over</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.filters.bits" resname="admin.openrouter.filters.bits">
+        <source>admin.openrouter.filters.bits</source>
+        <target>Lowest precision</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.filters.bits_value" resname="admin.openrouter.filters.bits_value">
+        <source>admin.openrouter.filters.bits_value</source>
+        <target>{bits, select, 0 {any} other {{bits} bits}}</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.filters.uptime" resname="admin.openrouter.filters.uptime">
+        <source>admin.openrouter.filters.uptime</source>
+        <target>Lowest uptime (%)</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.filters.seconds" resname="admin.openrouter.filters.seconds">
+        <source>admin.openrouter.filters.seconds</source>
+        <target>Longest turn (s)</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.filters.premium" resname="admin.openrouter.filters.premium">
+        <source>admin.openrouter.filters.premium</source>
+        <target>Count the fast and priority tiers</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.filters.reset" resname="admin.openrouter.filters.reset">
+        <source>admin.openrouter.filters.reset</source>
+        <target>Default values</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.filters.help" resname="admin.openrouter.filters.help">
+        <source>admin.openrouter.filters.help</source>
+        <target>A turn's cost and duration are the average over the providers kept. Providers without tools are always set aside; a precision the provider does not give is accepted; 0 turns a limit off; a turn's duration at a provider is estimated from its medians over the last 30 minutes.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.none_kept" resname="admin.openrouter.none_kept">
+        <source>admin.openrouter.none_kept</source>
+        <target>no provider meets the filters</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.kept" resname="admin.openrouter.kept">
+        <source>admin.openrouter.kept</source>
+        <target>{kept} of {offered} providers with tools meet the filters: a turn is their average.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.refusal" resname="admin.openrouter.refusal">
+        <source>admin.openrouter.refusal</source>
+        <target>{reason, select, tools {Set aside: no tools} quantization {Set aside: under {bits} bits} tier {Set aside: fast or priority tier} uptime {Set aside: up less than {uptime, number} %} statistics {Set aside: no statistics} duration {Set aside: a turn ≈ {estimate, number, integer} s, over {seconds, number} s} other {Set aside}}</target>
+      </trans-unit>
+      <trans-unit id="table.range" resname="table.range">
+        <source>table.range</source>
+        <target>{from, number}–{to, number} of {count, number}</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.pages" resname="admin.openrouter.pages">
+        <source>admin.openrouter.pages</source>
+        <target>Model pages</target>
+      </trans-unit>
+      <trans-unit id="table.previous" resname="table.previous">
+        <source>table.previous</source>
+        <target>Previous</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.kilo_tokens" resname="admin.openrouter.kilo_tokens">
+        <source>admin.openrouter.kilo_tokens</source>
+        <target>{value, number, integer} k</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.mega_tokens" resname="admin.openrouter.mega_tokens">
+        <source>admin.openrouter.mega_tokens</source>
+        <target>{value, number} M</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.caption" resname="admin.openrouter.caption">
+        <source>admin.openrouter.caption</source>
+        <target>OpenRouter models sorted by {sort} ({direction}), page {page, number} of {pages, number}</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.shown" resname="admin.openrouter.shown">
+        <source>admin.openrouter.shown</source>
+        <target>{count, plural, =0 {No model} one {# model} other {# models}}, sorted by {sort} ({direction}), page {page, number} of {pages, number}.</target>
+      </trans-unit>
+      <trans-unit id="table.direction.asc" resname="table.direction.asc">
+        <source>table.direction.asc</source>
+        <target>ascending</target>
+      </trans-unit>
+      <trans-unit id="table.direction.desc" resname="table.direction.desc">
+        <source>table.direction.desc</source>
+        <target>descending</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.providers_of" resname="admin.openrouter.providers_of">
+        <source>admin.openrouter.providers_of</source>
+        <target>Providers of {model}</target>
+      </trans-unit>
+      <trans-unit id="table.next" resname="table.next">
+        <source>table.next</source>
+        <target>Next</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.current" resname="admin.openrouter.current">
+        <source>admin.openrouter.current</source>
+        <target>model {model}, provider: {providers}.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.any_provider" resname="admin.openrouter.any_provider">
+        <source>admin.openrouter.any_provider</source>
+        <target>chosen by OpenRouter</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.chosen_by" resname="admin.openrouter.chosen_by">
+        <source>admin.openrouter.chosen_by</source>
+        <target>Chosen by {by} on {date}.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.in_use" resname="admin.openrouter.in_use">
+        <source>admin.openrouter.in_use</source>
+        <target>in use</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.choose" resname="admin.openrouter.choose">
+        <source>admin.openrouter.choose</source>
+        <target>Choose</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.choice.chosen" resname="admin.openrouter.choice.chosen">
+        <source>admin.openrouter.choice.chosen</source>
+        <target>Done: this connector's conversations use this model and provider from their next model call.</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.choice.refused" resname="admin.openrouter.choice.refused">
+        <source>admin.openrouter.choice.refused</source>
+        <target>Not changed: this provider does not serve this model with tools, or OpenRouter did not answer.</target>
+      </trans-unit>
+      <trans-unit id="chat.commands" resname="chat.commands">
+        <source>chat.commands</source>
+        <target>{count, plural, one {# command} other {# commands}}</target>
+      </trans-unit>
+      <trans-unit id="chat.usage" resname="chat.usage">
+        <source>chat.usage</source>
+        <target>{has_tokens, select, yes {Tokens: {tokens, number}&#10;{oven} min of oven on} other {Tokens not reported}}&#10;{real}</target>
+      </trans-unit>
+      <trans-unit id="chat.message_id.copy" resname="chat.message_id.copy">
+        <source>chat.message_id.copy</source>
+        <target>Technical id {id}: click to copy it</target>
+      </trans-unit>
+      <trans-unit id="chat.message_id.copied" resname="chat.message_id.copied">
+        <source>chat.message_id.copied</source>
+        <target>Copied</target>
+      </trans-unit>
+      <trans-unit id="conversation.title" resname="conversation.title">
+        <source>conversation.title</source>
+        <target>Conversation title</target>
+      </trans-unit>
+      <trans-unit id="conversation.rename" resname="conversation.rename">
+        <source>conversation.rename</source>
+        <target>Rename</target>
+      </trans-unit>
+      <trans-unit id="chat.diagram.enlarge_label" resname="chat.diagram.enlarge_label">
+        <source>chat.diagram.enlarge_label</source>
+        <target>Enlarge the diagram</target>
+      </trans-unit>
+      <trans-unit id="chat.enlarge_picture" resname="chat.enlarge_picture">
+        <source>chat.enlarge_picture</source>
+        <target>Enlarge:</target>
+      </trans-unit>
+      <trans-unit id="chat.pending.diagram" resname="chat.pending.diagram">
+        <source>chat.pending.diagram</source>
+        <target>Diagram being prepared</target>
+      </trans-unit>
+      <trans-unit id="chat.pending.formula" resname="chat.pending.formula">
+        <source>chat.pending.formula</source>
+        <target>Formula being prepared</target>
+      </trans-unit>
+      <trans-unit id="chat.pending.figure" resname="chat.pending.figure">
+        <source>chat.pending.figure</source>
+        <target>Figure being prepared</target>
+      </trans-unit>
+      <trans-unit id="chat.pending.map" resname="chat.pending.map">
+        <source>chat.pending.map</source>
+        <target>Map being prepared</target>
+      </trans-unit>
+      <trans-unit id="chat.pending.image" resname="chat.pending.image">
+        <source>chat.pending.image</source>
+        <target>Pictures being prepared</target>
+      </trans-unit>
+      <trans-unit id="chat.pending.choices" resname="chat.pending.choices">
+        <source>chat.pending.choices</source>
+        <target>Questions being prepared</target>
+      </trans-unit>
+      <trans-unit id="chat.pending.failed" resname="chat.pending.failed">
+        <source>chat.pending.failed</source>
+        <target>Could not draw it: see the code.</target>
+      </trans-unit>
+      <trans-unit id="chat.diagram.code" resname="chat.diagram.code">
+        <source>chat.diagram.code</source>
+        <target>Show the code</target>
+      </trans-unit>
+      <trans-unit id="chat.diagram.label" resname="chat.diagram.label">
+        <source>chat.diagram.label</source>
+        <target>Diagram (its code is under “Show the code”)</target>
+      </trans-unit>
+      <trans-unit id="chat.diagram.title" resname="chat.diagram.title">
+        <source>chat.diagram.title</source>
+        <target>Diagram</target>
+      </trans-unit>
+      <trans-unit id="chat.diagram.failed" resname="chat.diagram.failed">
+        <source>chat.diagram.failed</source>
+        <target>This diagram could not be drawn; here is its code.</target>
+      </trans-unit>
+      <trans-unit id="chat.diagram.loading" resname="chat.diagram.loading">
+        <source>chat.diagram.loading</source>
+        <target>Drawing the diagram…</target>
+      </trans-unit>
+      <trans-unit id="chat.figure.title" resname="chat.figure.title">
+        <source>chat.figure.title</source>
+        <target>Figure</target>
+      </trans-unit>
+      <trans-unit id="chat.figure.label" resname="chat.figure.label">
+        <source>chat.figure.label</source>
+        <target>Figure (its code is under “Show the code”)</target>
+      </trans-unit>
+      <trans-unit id="chat.figure.failed" resname="chat.figure.failed">
+        <source>chat.figure.failed</source>
+        <target>This figure could not be drawn; here is its code.</target>
+      </trans-unit>
+      <trans-unit id="chat.map.title" resname="chat.map.title">
+        <source>chat.map.title</source>
+        <target>Map</target>
+      </trans-unit>
+      <trans-unit id="chat.map.label" resname="chat.map.label">
+        <source>chat.map.label</source>
+        <target>Map (its places are listed under it)</target>
+      </trans-unit>
+      <trans-unit id="chat.map.label_titled" resname="chat.map.label_titled">
+        <source>chat.map.label_titled</source>
+        <target>Map: {title} (its places are listed under it)</target>
+      </trans-unit>
+      <trans-unit id="chat.map.failed" resname="chat.map.failed">
+        <source>chat.map.failed</source>
+        <target>This map could not be read; here is its code.</target>
+      </trans-unit>
+      <trans-unit id="chat.map.missing" resname="chat.map.missing">
+        <source>chat.map.missing</source>
+        <target>{count, plural, one {Place not found, not on the map: {places}.} other {Places not found, not on the map: {places}.}}</target>
+      </trans-unit>
+      <trans-unit id="chat.map.credit" resname="chat.map.credit">
+        <source>chat.map.credit</source>
+        <target>Background: Natural Earth</target>
+      </trans-unit>
+      <trans-unit id="chat.pending.scene" resname="chat.pending.scene">
+        <source>chat.pending.scene</source>
+        <target>Scene being prepared</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.title" resname="chat.scene.title">
+        <source>chat.scene.title</source>
+        <target>3D scene</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.label" resname="chat.scene.label">
+        <source>chat.scene.label</source>
+        <target>3D scene: {title}</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.failed" resname="chat.scene.failed">
+        <source>chat.scene.failed</source>
+        <target>This scene could not be read; here is its code.</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.no_webgl" resname="chat.scene.no_webgl">
+        <source>chat.scene.no_webgl</source>
+        <target>This browser cannot draw 3D scenes; its code is under “Show the code”.</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.legend" resname="chat.scene.legend">
+        <source>chat.scene.legend</source>
+        <target>In the scene</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.controls" resname="chat.scene.controls">
+        <source>chat.scene.controls</source>
+        <target>Turn and zoom the scene</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.play" resname="chat.scene.play">
+        <source>chat.scene.play</source>
+        <target>Play</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.pause" resname="chat.scene.pause">
+        <source>chat.scene.pause</source>
+        <target>Pause</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.move.left" resname="chat.scene.move.left">
+        <source>chat.scene.move.left</source>
+        <target>Turn left</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.move.right" resname="chat.scene.move.right">
+        <source>chat.scene.move.right</source>
+        <target>Turn right</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.move.up" resname="chat.scene.move.up">
+        <source>chat.scene.move.up</source>
+        <target>Look from above</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.move.down" resname="chat.scene.move.down">
+        <source>chat.scene.move.down</source>
+        <target>Look from below</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.move.in" resname="chat.scene.move.in">
+        <source>chat.scene.move.in</source>
+        <target>Zoom in</target>
+      </trans-unit>
+      <trans-unit id="chat.scene.move.out" resname="chat.scene.move.out">
+        <source>chat.scene.move.out</source>
+        <target>Zoom out</target>
+      </trans-unit>
+      <trans-unit id="chat.image.title" resname="chat.image.title">
+        <source>chat.image.title</source>
+        <target>Image</target>
+      </trans-unit>
+      <trans-unit id="chat.image.label_file" resname="chat.image.label_file">
+        <source>chat.image.label_file</source>
+        <target>Image {file}</target>
+      </trans-unit>
+      <trans-unit id="chat.image.failed" resname="chat.image.failed">
+        <source>chat.image.failed</source>
+        <target>This image could not be read; here is its code.</target>
+      </trans-unit>
+      <trans-unit id="chat.image.no_file" resname="chat.image.no_file">
+        <source>chat.image.no_file</source>
+        <target>The file {file} is no longer there, or is not an image that can be shown.</target>
+      </trans-unit>
+      <trans-unit id="chat.image.no_photo" resname="chat.image.no_photo">
+        <source>chat.image.no_photo</source>
+        <target>No photo found for “{subject}”.</target>
+      </trans-unit>
+      <trans-unit id="chat.image.pending" resname="chat.image.pending">
+        <source>chat.image.pending</source>
+        <target>The photo of “{subject}” is not available for now.</target>
+      </trans-unit>
+      <trans-unit id="chat.image.credit" resname="chat.image.credit">
+        <source>chat.image.credit</source>
+        <target>Photo: {known, select, yes {{artist}, } other {}}{licence} —</target>
+      </trans-unit>
+      <trans-unit id="chat.image.source" resname="chat.image.source">
+        <source>chat.image.source</source>
+        <target>source</target>
+      </trans-unit>
+      <trans-unit id="chat.image.carousel" resname="chat.image.carousel">
+        <source>chat.image.carousel</source>
+        <target>carousel</target>
+      </trans-unit>
+      <trans-unit id="chat.image.slide" resname="chat.image.slide">
+        <source>chat.image.slide</source>
+        <target>photo</target>
+      </trans-unit>
+      <trans-unit id="chat.image.position" resname="chat.image.position">
+        <source>chat.image.position</source>
+        <target>{number} of {count}</target>
+      </trans-unit>
+      <trans-unit id="chat.image.previous" resname="chat.image.previous">
+        <source>chat.image.previous</source>
+        <target>Previous photo</target>
+      </trans-unit>
+      <trans-unit id="chat.image.next" resname="chat.image.next">
+        <source>chat.image.next</source>
+        <target>Next photo</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.answer" resname="chat.choices.answer">
+        <source>chat.choices.answer</source>
+        <target>Your answer</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.question" resname="chat.choices.question">
+        <source>chat.choices.question</source>
+        <target>Question {number} of {count}</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.several" resname="chat.choices.several">
+        <source>chat.choices.several</source>
+        <target>(several answers possible)</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.other" resname="chat.choices.other">
+        <source>chat.choices.other</source>
+        <target>Another answer (optional)</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.your_answer" resname="chat.choices.your_answer">
+        <source>chat.choices.your_answer</source>
+        <target>Your answer</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.send" resname="chat.choices.send">
+        <source>chat.choices.send</source>
+        <target>Send my answer</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.send_all" resname="chat.choices.send_all">
+        <source>chat.choices.send_all</source>
+        <target>Send my answers</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.sent" resname="chat.choices.sent">
+        <source>chat.choices.sent</source>
+        <target>Answer sent.</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.chosen" resname="chat.choices.chosen">
+        <source>chat.choices.chosen</source>
+        <target>Chosen:</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.no_answer" resname="chat.choices.no_answer">
+        <source>chat.choices.no_answer</source>
+        <target>(no answer)</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.empty" resname="chat.choices.empty">
+        <source>chat.choices.empty</source>
+        <target>Choose or type an answer first.</target>
+      </trans-unit>
+      <trans-unit id="chat.choices.closed" resname="chat.choices.closed">
+        <source>chat.choices.closed</source>
+        <target>These questions no longer wait for an answer: write in the message box below.</target>
+      </trans-unit>
+      <trans-unit id="chat.copy" resname="chat.copy">
+        <source>chat.copy</source>
+        <target>Copy as Markdown</target>
+      </trans-unit>
+      <trans-unit id="chat.copied" resname="chat.copied">
+        <source>chat.copied</source>
+        <target>Copied</target>
+      </trans-unit>
+      <trans-unit id="chat.copy_failed" resname="chat.copy_failed">
+        <source>chat.copy_failed</source>
+        <target>Copy failed</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.balance.remaining" resname="admin.openrouter.balance.remaining">
+        <source>admin.openrouter.balance.remaining</source>
+        <target>{amount} of credits left</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.balance.detail" resname="admin.openrouter.balance.detail">
+        <source>admin.openrouter.balance.detail</source>
+        <target>({bought} bought, {used} used)</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.balance.key_month" resname="admin.openrouter.balance.key_month">
+        <source>admin.openrouter.balance.key_month</source>
+        <target>Key: {amount} this month</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.balance.key_limit" resname="admin.openrouter.balance.key_limit">
+        <source>admin.openrouter.balance.key_limit</source>
+        <target>Key limit: {limit} ({left} left)</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.balance.unavailable" resname="admin.openrouter.balance.unavailable">
+        <source>admin.openrouter.balance.unavailable</source>
+        <target>Balance unavailable (no API key, or OpenRouter did not answer).</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.balance.harness_month" resname="admin.openrouter.balance.harness_month">
+        <source>admin.openrouter.balance.harness_month</source>
+        <target>Recorded by Ernest this month: {amount} (real {real}), {calls, plural, one {# call} other {# calls}}</target>
+      </trans-unit>
+      <trans-unit id="chat.share" resname="chat.share">
+        <source>chat.share</source>
+        <target>Your share this month (tokens)</target>
+      </trans-unit>
+      <trans-unit id="chat.share.help" resname="chat.share.help">
+        <source>chat.share.help</source>
+        <target>The accounts share an envelope of tokens each month: everyone has a share, which comes back on the 1st of the month. A token is a piece of a word the model reads or writes, and each call reads the whole conversation again.</target>
+      </trans-unit>
+      <trans-unit id="chat.share.envelope" resname="chat.share.envelope">
+        <source>chat.share.envelope</source>
+        <target>All accounts: {used, number} / {envelope, number} tokens this month</target>
+      </trans-unit>
+      <trans-unit id="chat.share_spent" resname="chat.share_spent">
+        <source>chat.share_spent</source>
+        <target>Your share of this month's tokens is used up: the accounts share an envelope, and yours comes back on the 1st of next month. If you need more, ask the person who runs Ernest.</target>
+      </trans-unit>
+      <trans-unit id="chat.turn_budget" resname="chat.turn_budget">
+        <source>chat.turn_budget</source>
+        <target>This turn used the most tokens one request may use: it stopped before finishing. Split your request into smaller steps.</target>
+      </trans-unit>
+      <trans-unit id="chat.harness_budget" resname="chat.harness_budget">
+        <source>chat.harness_budget</source>
+        <target>The month's budget is reached: no paid model until next month. Tell the person who runs Ernest.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.help" resname="admin.sharing.help">
+        <source>admin.sharing.help</source>
+        <target>The accounts allowed a paid model share an envelope of tokens per calendar month (UTC), according to their shares (account form). Before each model call, Ernest checks the month's spend in dollars, the account's share and the turn's budget; beyond them, the turn stops with a note. Only calls billed by OpenRouter are counted.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.monthly_tokens" resname="admin.sharing.monthly_tokens">
+        <source>admin.sharing.monthly_tokens</source>
+        <target>Common envelope (tokens per month)</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.monthly_tokens.help" resname="admin.sharing.monthly_tokens.help">
+        <source>admin.sharing.monthly_tokens.help</source>
+        <target>Shared between the accounts according to their shares. Tokens sent and received, cache included.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.turn_tokens" resname="admin.sharing.turn_tokens">
+        <source>admin.sharing.turn_tokens</source>
+        <target>Budget of one turn (tokens)</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.turn_tokens.help" resname="admin.sharing.turn_tokens.help">
+        <source>admin.sharing.turn_tokens.help</source>
+        <target>A turn that reaches it stops: a model that loops does not empty an account's share.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.monthly_dollars" resname="admin.sharing.monthly_dollars">
+        <source>admin.sharing.monthly_dollars</source>
+        <target>Safety net: the month's spend (real price)</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.monthly_dollars.help" resname="admin.sharing.monthly_dollars.help">
+        <source>admin.sharing.monthly_dollars.help</source>
+        <target>Beyond it, no paid call at all this month, console included. Protects against a dearer model (tokens do not bound dollars). Shown to admins only.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.saved" resname="admin.sharing.saved">
+        <source>admin.sharing.saved</source>
+        <target>Limits saved.</target>
+      </trans-unit>
+      <trans-unit id="nav.admin_system_prompt" resname="nav.admin_system_prompt">
+        <source>nav.admin_system_prompt</source>
+        <target>System prompt</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.title" resname="admin.system_prompt.title">
+        <source>admin.system_prompt.title</source>
+        <target>System prompt</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.help" resname="admin.system_prompt.help">
+        <source>admin.system_prompt.help</source>
+        <target>The instructions the model gets before every conversation, in the account's language. Override them here for every connector, or for one connector below (that one wins). Turns and eval series remember which prompt they used.</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.connector_help" resname="admin.system_prompt.connector_help">
+        <source>admin.system_prompt.connector_help</source>
+        <target>This connector's own system prompt, above the one for every connector. An eval series keeps the prompt it was started with.</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.default" resname="admin.system_prompt.default">
+        <source>admin.system_prompt.default</source>
+        <target>Default prompt</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.default_help" resname="admin.system_prompt.default_help">
+        <source>admin.system_prompt.default_help</source>
+        <target>What the model gets without an override. It comes with Ernest and changes only with its code.</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.override" resname="admin.system_prompt.override">
+        <source>admin.system_prompt.override</source>
+        <target>Override</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.text_help" resname="admin.system_prompt.text_help">
+        <source>admin.system_prompt.text_help</source>
+        <target>One text per language. A language left blank keeps the prompt above it.</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.inherits.default" resname="admin.system_prompt.inherits.default">
+        <source>admin.system_prompt.inherits.default</source>
+        <target>{language}: the default prompt.</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.inherits.global" resname="admin.system_prompt.inherits.global">
+        <source>admin.system_prompt.inherits.global</source>
+        <target>{language}: the prompt of the page "System prompt".</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.empty" resname="admin.system_prompt.empty">
+        <source>admin.system_prompt.empty</source>
+        <target>Write a text in one language at least, or untick "Override".</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.saved" resname="admin.system_prompt.saved">
+        <source>admin.system_prompt.saved</source>
+        <target>System prompt saved.</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.changed_by" resname="admin.system_prompt.changed_by">
+        <source>admin.system_prompt.changed_by</source>
+        <target>Changed by {by} on {date}.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.chosen_by" resname="admin.sharing.chosen_by">
+        <source>admin.sharing.chosen_by</source>
+        <target>Set by {by} on {date}.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.defaults" resname="admin.sharing.defaults">
+        <source>admin.sharing.defaults</source>
+        <target>Configuration defaults (app.sharing).</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.harness_month" resname="admin.sharing.harness_month">
+        <source>admin.sharing.harness_month</source>
+        <target>Ernest's spend this month: {spent} of {limit} (real price).</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.accounts" resname="admin.sharing.accounts">
+        <source>admin.sharing.accounts</source>
+        <target>Accounts' shares this month</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.no_account" resname="admin.sharing.no_account">
+        <source>admin.sharing.no_account</source>
+        <target>No account is allowed a paid model.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.shares" resname="admin.sharing.shares">
+        <source>admin.sharing.shares</source>
+        <target>Shares</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.share" resname="admin.sharing.share">
+        <source>admin.sharing.share</source>
+        <target>Share (tokens)</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.used" resname="admin.sharing.used">
+        <source>admin.sharing.used</source>
+        <target>Used</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.cost" resname="admin.sharing.cost">
+        <source>admin.sharing.cost</source>
+        <target>Real cost</target>
+      </trans-unit>
+      <trans-unit id="user.token_shares" resname="user.token_shares">
+        <source>user.token_shares</source>
+        <target>Shares of the token envelope</target>
+      </trans-unit>
+      <trans-unit id="user.token_shares.help" resname="user.token_shares.help">
+        <source>user.token_shares.help</source>
+        <target>1 by default: equal parts. 2 = twice as much as an account with 1; 0 = no paid call. Only counts with a paid model allowed.</target>
+      </trans-unit>
+      <trans-unit id="chat.share.equivalent" resname="chat.share.equivalent">
+        <source>chat.share.equivalent</source>
+        <target>{has_dollars, select, yes {≈ {used} of {share} · } other {}}{oven_used} of {oven_share} min of oven</target>
+      </trans-unit>
+      <trans-unit id="chat.share.left" resname="chat.share.left">
+        <source>chat.share.left</source>
+        <target>Left to share: {tokens, number} tokens ({has_dollars, select, yes {≈ {dollars}, } other {}}{oven} min of oven)</target>
+      </trans-unit>
+      <trans-unit id="chat.share.projection.left" resname="chat.share.projection.left">
+        <source>chat.share.projection.left</source>
+        <target>At this month's pace, about {tokens, number} tokens{has_dollars, select, yes { (≈ {dollars})} other {}} will be left on the last day.</target>
+      </trans-unit>
+      <trans-unit id="chat.share.projection.empty" resname="chat.share.projection.empty">
+        <source>chat.share.projection.empty</source>
+        <target>At this month's pace, the envelope will be empty around {date}.</target>
+      </trans-unit>
+      <trans-unit id="chat.share.projection.spent" resname="chat.share.projection.spent">
+        <source>chat.share.projection.spent</source>
+        <target>The common envelope is empty for this month.</target>
+      </trans-unit>
+      <trans-unit id="chat.share.projection.too_early" resname="chat.share.projection.too_early">
+        <source>chat.share.projection.too_early</source>
+        <target>Too early to estimate the end of the month.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.forecast" resname="admin.sharing.forecast">
+        <source>admin.sharing.forecast</source>
+        <target>Left to share this month</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.price.average" resname="admin.sharing.price.average">
+        <source>admin.sharing.price.average</source>
+        <target>Dollar equivalent estimated at {price} per million tokens (real average of the last 30 days): the envelope is worth about {envelope}.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.price.model" resname="admin.sharing.price.model">
+        <source>admin.sharing.price.model</source>
+        <target>Dollar equivalent estimated at {price} per million tokens (input price of the selected model, no recent call): the envelope is worth about {envelope}.</target>
+      </trans-unit>
+      <trans-unit id="admin.sharing.price.unknown" resname="admin.sharing.price.unknown">
+        <source>admin.sharing.price.unknown</source>
+        <target>Dollar equivalent unknown: no recent call and the model's price is unavailable.</target>
+      </trans-unit>
+      <trans-unit id="nav.admin_evals" resname="nav.admin_evals">
+        <source>nav.admin_evals</source>
+        <target>Evals</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.evaluated_short" resname="admin.openrouter.evaluated_short">
+        <source>admin.openrouter.evaluated_short</source>
+        <target>eval {score}</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.evaluated" resname="admin.openrouter.evaluated">
+        <source>admin.openrouter.evaluated</source>
+        <target>scored {score} {scenarios, plural, one {on # scenario} other {on # scenarios}} · {cost}/trial ({date})</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.title" resname="admin.evals.title">
+        <source>admin.evals.title</source>
+        <target>Eval series</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.help" resname="admin.evals.help">
+        <source>admin.evals.help</source>
+        <target>Queue a series with the “Evaluate” button of the section Connectors (a connector) or of the section OpenRouter (a model and its provider). Trials run in the worker after the chat's turns.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.new" resname="admin.evals.new">
+        <source>admin.evals.new</source>
+        <target>New eval series</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.new_help" resname="admin.evals.new_help">
+        <source>admin.evals.new_help</source>
+        <target>Each scenario runs N times, each time in a new conversation, through the same turn as the chat. A paid model costs money: the series stops at its cap.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.for" resname="admin.evals.for">
+        <source>admin.evals.for</source>
+        <target>Connector #{connector}, model {model}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.files" resname="admin.evals.files">
+        <source>admin.evals.files</source>
+        <target>Eval files</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.scenarios" resname="admin.evals.scenarios">
+        <source>admin.evals.scenarios</source>
+        <target>{count, plural, one {# scenario} other {# scenarios}}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.no_files" resname="admin.evals.no_files">
+        <source>admin.evals.no_files</source>
+        <target>No eval file in evals/.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.runs" resname="admin.evals.runs">
+        <source>admin.evals.runs</source>
+        <target>Runs per scenario</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.cap" resname="admin.evals.cap">
+        <source>admin.evals.cap</source>
+        <target>Cost cap</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.trials" resname="admin.evals.trials">
+        <source>admin.evals.trials</source>
+        <target>{count, plural, one {# trial} other {# trials}}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.estimate" resname="admin.evals.estimate">
+        <source>admin.evals.estimate</source>
+        <target>about {amount}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.estimate_unknown" resname="admin.evals.estimate_unknown">
+        <source>admin.evals.estimate_unknown</source>
+        <target>cost unknown (never run on this model, no price): enter a cap</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.local" resname="admin.evals.local">
+        <source>admin.evals.local</source>
+        <target>local model: free, keeps the GPU busy</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.launch" resname="admin.evals.launch">
+        <source>admin.evals.launch</source>
+        <target>Queue the series</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.cap_required" resname="admin.evals.cap_required">
+        <source>admin.evals.cap_required</source>
+        <target>A paid model needs a cost cap, in dollars.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.invalid" resname="admin.evals.invalid">
+        <source>admin.evals.invalid</source>
+        <target>This series cannot be queued: check the files, the runs (1 to 50) and the model.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.queued" resname="admin.evals.queued">
+        <source>admin.evals.queued</source>
+        <target>Series queued: the worker runs it after the chat's turns.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.none" resname="admin.evals.none">
+        <source>admin.evals.none</source>
+        <target>No series yet.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.console" resname="admin.evals.console">
+        <source>admin.evals.console</source>
+        <target>console</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.series" resname="admin.evals.series">
+        <source>admin.evals.series</source>
+        <target>Series</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.model" resname="admin.evals.model">
+        <source>admin.evals.model</source>
+        <target>Model</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.progress" resname="admin.evals.progress">
+        <source>admin.evals.progress</source>
+        <target>Trials</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.ok" resname="admin.evals.ok">
+        <source>admin.evals.ok</source>
+        <target>OK</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.cost" resname="admin.evals.cost">
+        <source>admin.evals.cost</source>
+        <target>Cost</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.status.queued" resname="admin.evals.status.queued">
+        <source>admin.evals.status.queued</source>
+        <target>queued</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.status.running" resname="admin.evals.status.running">
+        <source>admin.evals.status.running</source>
+        <target>running</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.status.done" resname="admin.evals.status.done">
+        <source>admin.evals.status.done</source>
+        <target>done</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.status.cancelled" resname="admin.evals.status.cancelled">
+        <source>admin.evals.status.cancelled</source>
+        <target>cancelled</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.status.cost_cap" resname="admin.evals.status.cost_cap">
+        <source>admin.evals.status.cost_cap</source>
+        <target>stopped at its cap</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.status.rate_limited" resname="admin.evals.status.rate_limited">
+        <source>admin.evals.status.rate_limited</source>
+        <target>stopped by the rate limit</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.cap_of" resname="admin.evals.cap_of">
+        <source>admin.evals.cap_of</source>
+        <target>cap {amount}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.cancel" resname="admin.evals.cancel">
+        <source>admin.evals.cancel</source>
+        <target>Cancel</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.evaluate" resname="admin.evals.evaluate">
+        <source>admin.evals.evaluate</source>
+        <target>Evaluate</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.free" resname="admin.evals.free">
+        <source>admin.evals.free</source>
+        <target>free</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.results" resname="admin.evals.results">
+        <source>admin.evals.results</source>
+        <target>Results by scenario</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.no_results" resname="admin.evals.no_results">
+        <source>admin.evals.no_results</source>
+        <target>No trial finished yet.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.scenario" resname="admin.evals.scenario">
+        <source>admin.evals.scenario</source>
+        <target>Scenario</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.seconds" resname="admin.evals.seconds">
+        <source>admin.evals.seconds</source>
+        <target>s / trial</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.tool_calls" resname="admin.evals.tool_calls">
+        <source>admin.evals.tool_calls</source>
+        <target>Tool calls</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.output_tokens" resname="admin.evals.output_tokens">
+        <source>admin.evals.output_tokens</source>
+        <target>Output tokens</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.cost_per_trial" resname="admin.evals.cost_per_trial">
+        <source>admin.evals.cost_per_trial</source>
+        <target>$ / trial</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.extra_count" resname="admin.evals.extra_count">
+        <source>admin.evals.extra_count</source>
+        <target>{count} extra</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.compare_with" resname="admin.evals.compare_with">
+        <source>admin.evals.compare_with</source>
+        <target>Compare with</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.difference" resname="admin.evals.difference">
+        <source>admin.evals.difference</source>
+        <target>Gap (95%)</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.different" resname="admin.evals.different">
+        <source>admin.evals.different</source>
+        <target>real</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.overlap" resname="admin.evals.overlap">
+        <source>admin.evals.overlap</source>
+        <target>not measured</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.trials_title" resname="admin.evals.trials_title">
+        <source>admin.evals.trials_title</source>
+        <target>Trials</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.transcript" resname="admin.evals.transcript">
+        <source>admin.evals.transcript</source>
+        <target>Transcript</target>
+      </trans-unit>
+      <trans-unit id="nav.preferences" resname="nav.preferences">
+        <source>nav.preferences</source>
+        <target>My preferences</target>
+      </trans-unit>
+      <trans-unit id="nav.admin" resname="nav.admin">
+        <source>nav.admin</source>
+        <target>Administration</target>
+      </trans-unit>
+      <trans-unit id="model.removed" resname="model.removed">
+        <source>model.removed</source>
+        <target>removed model</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.add_openrouter" resname="admin.connectors.add_openrouter">
+        <source>admin.connectors.add_openrouter</source>
+        <target>OpenRouter (online, paid)</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.none" resname="admin.connectors.none">
+        <source>admin.connectors.none</source>
+        <target>No connector: add one to offer a model.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.type.openrouter" resname="admin.connectors.type.openrouter">
+        <source>admin.connectors.type.openrouter</source>
+        <target>OpenRouter</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.type.ollama" resname="admin.connectors.type.ollama">
+        <source>admin.connectors.type.ollama</source>
+        <target>Ollama (local GPU)</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.no_model" resname="admin.connectors.no_model">
+        <source>admin.connectors.no_model</source>
+        <target>no model yet</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.conversations" resname="admin.connectors.conversations">
+        <source>admin.connectors.conversations</source>
+        <target>{count, plural, =0 {no conversation} one {# conversation} other {# conversations}}</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.choose_model" resname="admin.connectors.choose_model">
+        <source>admin.connectors.choose_model</source>
+        <target>Choose the model</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.delete_confirm" resname="admin.connectors.delete_confirm">
+        <source>admin.connectors.delete_confirm</source>
+        <target>Delete connector #{connector}? {count, plural, =0 {No conversation uses it.} one {# conversation uses it: its owner will pick another model at their next message.} other {# conversations use it: their owners will pick another model at their next message.}}</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.deleted" resname="admin.connectors.deleted">
+        <source>admin.connectors.deleted</source>
+        <target>Connector deleted.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.busy" resname="admin.connectors.busy">
+        <source>admin.connectors.busy</source>
+        <target>This connector is used by a running conversation or an unfinished eval series: try again once the turn is over, or after cancelling the series (page Evals).</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.for_connector" resname="admin.openrouter.for_connector">
+        <source>admin.openrouter.for_connector</source>
+        <target>Connector #{connector}:</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.no_model" resname="admin.openrouter.no_model">
+        <source>admin.openrouter.no_model</source>
+        <target>no model yet: choose a provider below (open a model).</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.back_to_models" resname="admin.openrouter.back_to_models">
+        <source>admin.openrouter.back_to_models</source>
+        <target>Back to the connectors</target>
+      </trans-unit>
+      <trans-unit id="admin.openrouter.browsing" resname="admin.openrouter.browsing">
+        <source>admin.openrouter.browsing</source>
+        <target>To choose a connector's model, go through the section Connectors.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.add_ollama" resname="admin.connectors.add_ollama">
+        <source>admin.connectors.add_ollama</source>
+        <target>Ollama (this machine's GPU, free)</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.unavailable" resname="admin.connectors.unavailable">
+        <source>admin.connectors.unavailable</source>
+        <target>Unavailable</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.backend_down.openrouter" resname="admin.connectors.backend_down.openrouter">
+        <source>admin.connectors.backend_down.openrouter</source>
+        <target>No OpenRouter key: OpenRouter connectors are offered to nobody and none can be added. Set OPENROUTER_API_KEY in .env.local, then recreate the containers.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.backend_down.ollama" resname="admin.connectors.backend_down.ollama">
+        <source>admin.connectors.backend_down.ollama</source>
+        <target>Ollama does not answer: local connectors are offered to nobody and none can be added. Start the ollama container; the page sees it within 30 seconds.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.choose" resname="admin.connectors.choose">
+        <source>admin.connectors.choose</source>
+        <target>Choose a connector in the list to see its details.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.gb" resname="admin.connectors.gb">
+        <source>admin.connectors.gb</source>
+        <target>GB</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.downloading" resname="admin.connectors.downloading">
+        <source>admin.connectors.downloading</source>
+        <target>Downloading {model}</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.download_failed" resname="admin.connectors.download_failed">
+        <source>admin.connectors.download_failed</source>
+        <target>The download failed: {reason}</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.no_tools" resname="admin.connectors.no_tools">
+        <source>admin.connectors.no_tools</source>
+        <target>this model cannot use tools (the terminal needs them); it was deleted.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.ollama_model" resname="admin.connectors.ollama_model">
+        <source>admin.connectors.ollama_model</source>
+        <target>Ollama model to download</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.ollama_model_help" resname="admin.connectors.ollama_model_help">
+        <source>admin.connectors.ollama_model_help</source>
+        <target>Its name in Ollama's library (ollama.com/library), with its size: qwen3:14b, gemma4:12b… The connector keeps its current model until the download ends, then the former one is deleted if nothing uses it. A turn waits for a download to end.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.pseudonym" resname="admin.connectors.pseudonym">
+        <source>admin.connectors.pseudonym</source>
+        <target>Pseudonym</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.pseudonym_field" resname="admin.connectors.pseudonym_field">
+        <source>admin.connectors.pseudonym_field</source>
+        <target>Pseudonym shown to users</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.pseudonym_help" resname="admin.connectors.pseudonym_help">
+        <source>admin.connectors.pseudonym_help</source>
+        <target>Replaces the model name everywhere but in the administration (at most {max} characters). Left blank: the model name.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.pseudonym_refused.too_long" resname="admin.connectors.pseudonym_refused.too_long">
+        <source>admin.connectors.pseudonym_refused.too_long</source>
+        <target>Too long: at most {max} characters.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.pseudonym_refused.taken" resname="admin.connectors.pseudonym_refused.taken">
+        <source>admin.connectors.pseudonym_refused.taken</source>
+        <target>Another connector already has this pseudonym.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.download" resname="admin.connectors.download">
+        <source>admin.connectors.download</source>
+        <target>Download</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.refused.invalid_name" resname="admin.connectors.refused.invalid_name">
+        <source>admin.connectors.refused.invalid_name</source>
+        <target>Invalid name: a model of Ollama's library, lowercase (qwen3:14b), or of Hugging Face (hf.co/account/repo:Q4_K_M).</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.delete_confirm_ollama" resname="admin.connectors.delete_confirm_ollama">
+        <source>admin.connectors.delete_confirm_ollama</source>
+        <target>Delete connector #{connector}? Its model {model} is also erased from the disk if no other connector uses it. {count, plural, =0 {No conversation uses it.} one {# conversation uses it: its owner will pick another model at their next message.} other {# conversations use it: their owners will pick another model at their next message.}}</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.unused" resname="admin.connectors.unused">
+        <source>admin.connectors.unused</source>
+        <target>Ollama models without a connector</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.unused_help" resname="admin.connectors.unused_help">
+        <source>admin.connectors.unused_help</source>
+        <target>On Ollama's disk, but no connector uses them: deleting them frees the space.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.delete_model_confirm" resname="admin.connectors.delete_model_confirm">
+        <source>admin.connectors.delete_model_confirm</source>
+        <target>Yes, erase it from the disk</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.vram" resname="admin.connectors.vram">
+        <source>admin.connectors.vram</source>
+        <target>VRAM Ollama may use: {available, number} GB. A model must fit in it alone.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.vram_unknown" resname="admin.connectors.vram_unknown">
+        <source>admin.connectors.vram_unknown</source>
+        <target>VRAM unknown (no readable AMD GPU): the size of Ollama models is not checked.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.refused.unknown_model" resname="admin.connectors.refused.unknown_model">
+        <source>admin.connectors.refused.unknown_model</source>
+        <target>This model does not exist in Ollama's library.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.refused.registry_unreachable" resname="admin.connectors.refused.registry_unreachable">
+        <source>admin.connectors.refused.registry_unreachable</source>
+        <target>Ollama's library does not answer: its size is unknown, try again later.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.refused.too_big" resname="admin.connectors.refused.too_big">
+        <source>admin.connectors.refused.too_big</source>
+        <target>Too big for the GPU: it needs about {need, number} GB of VRAM, Ollama may use {available, number} GB.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.ollama_library" resname="admin.connectors.ollama_library">
+        <source>admin.connectors.ollama_library</source>
+        <target>Browse the compatible Ollama models (tools, downloadable, sized for the GPU)</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.score" resname="admin.evals.score">
+        <source>admin.evals.score</source>
+        <target>Score</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.per_trial" resname="admin.evals.per_trial">
+        <source>admin.evals.per_trial</source>
+        <target>{cost}/trial</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.score_help" resname="admin.evals.score_help">
+        <source>admin.evals.score_help</source>
+        <target>Score: mean pass rate of the scenarios. Two scores only compare on the same files.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.score_other_files" resname="admin.evals.score_other_files">
+        <source>admin.evals.score_other_files</source>
+        <target>other files: not comparable</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.default" resname="admin.connectors.default">
+        <source>admin.connectors.default</source>
+        <target>default</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.make_default" resname="admin.connectors.make_default">
+        <source>admin.connectors.make_default</source>
+        <target>Make default</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.scored" resname="admin.connectors.scored">
+        <source>admin.connectors.scored</source>
+        <target>scored</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.add" resname="admin.connectors.add">
+        <source>admin.connectors.add</source>
+        <target>Add a connector</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.new" resname="admin.connectors.new">
+        <source>admin.connectors.new</source>
+        <target>New connector</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.downloading_short" resname="admin.connectors.downloading_short">
+        <source>admin.connectors.downloading_short</source>
+        <target>downloading</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.row.model" resname="admin.connectors.row.model">
+        <source>admin.connectors.row.model</source>
+        <target>Model</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.row.default" resname="admin.connectors.row.default">
+        <source>admin.connectors.row.default</source>
+        <target>Default</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.row.system_prompt" resname="admin.connectors.row.system_prompt">
+        <source>admin.connectors.row.system_prompt</source>
+        <target>System prompt</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.row.usage" resname="admin.connectors.row.usage">
+        <source>admin.connectors.row.usage</source>
+        <target>Usage</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.no_pseudonym" resname="admin.connectors.no_pseudonym">
+        <source>admin.connectors.no_pseudonym</source>
+        <target>None: users see the technical name</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.change" resname="admin.connectors.change">
+        <source>admin.connectors.change</source>
+        <target>Change</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.is_default" resname="admin.connectors.is_default">
+        <source>admin.connectors.is_default</source>
+        <target>Yes: the console's model and a new conversation's first choice</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.not_default" resname="admin.connectors.not_default">
+        <source>admin.connectors.not_default</source>
+        <target>No</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.on_scenarios" resname="admin.evals.on_scenarios">
+        <source>admin.evals.on_scenarios</source>
+        <target>{count, plural, one {on # scenario} other {on # scenarios}}</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.type.speech" resname="admin.connectors.type.speech">
+        <source>admin.connectors.type.speech</source>
+        <target>Speech</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.type.transcription" resname="admin.connectors.type.transcription">
+        <source>admin.connectors.type.transcription</source>
+        <target>Transcription</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.help" resname="admin.voice.help">
+        <source>admin.voice.help</source>
+        <target>Speech reads the answers aloud, transcription writes down what is said into the microphone. Both are always here: turn them off instead of deleting them.</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.voice" resname="admin.voice.voice">
+        <source>admin.voice.voice</source>
+        <target>voice: {voice}</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.model" resname="admin.voice.model">
+        <source>admin.voice.model</source>
+        <target>Model</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.provider" resname="admin.voice.provider">
+        <source>admin.voice.provider</source>
+        <target>Provider</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.default_voice" resname="admin.voice.default_voice">
+        <source>admin.voice.default_voice</source>
+        <target>Default voice</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.default_voice_help" resname="admin.voice.default_voice_help">
+        <source>admin.voice.default_voice_help</source>
+        <target>The voice of the accounts that have not chosen another one.</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.unreachable" resname="admin.voice.unreachable">
+        <source>admin.voice.unreachable</source>
+        <target>OpenRouter does not answer: its models cannot be listed for now.</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.refused" resname="admin.voice.refused">
+        <source>admin.voice.refused</source>
+        <target>This choice is not in OpenRouter's catalogue.</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.price.minute" resname="admin.voice.price.minute">
+        <source>admin.voice.price.minute</source>
+        <target>≈ {price} $/min</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.price.tokens" resname="admin.voice.price.tokens">
+        <source>admin.voice.price.tokens</source>
+        <target>{input} $/M tokens in, {output} $/M out</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.price_help" resname="admin.voice.price_help">
+        <source>admin.voice.price_help</source>
+        <target>Prices at OpenRouter, estimated per minute ({characters} characters read per minute); what OpenRouter bills prevails. Each provider has its own price.</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.price.model" resname="admin.voice.price.model">
+        <source>admin.voice.price.model</source>
+        <target>{price} (the model's price: none published for this provider)</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.sample" resname="admin.voice.sample">
+        <source>admin.voice.sample</source>
+        <target>Listen</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.sample_help" resname="admin.voice.sample_help">
+        <source>admin.voice.sample_help</source>
+        <target>A short sentence read with this choice, before saving it. A fraction of a cent the first time, then kept.</target>
+      </trans-unit>
+      <trans-unit id="admin.voice.sample_text" resname="admin.voice.sample_text">
+        <source>admin.voice.sample_text</source>
+        <target>Hello! I am the voice that will read the answers aloud. Do you want to know why the sky is blue?</target>
+      </trans-unit>
+      <trans-unit id="speech.code" resname="speech.code">
+        <source>speech.code</source>
+        <target>The code is on the screen.</target>
+      </trans-unit>
+      <trans-unit id="speech.diagram" resname="speech.diagram">
+        <source>speech.diagram</source>
+        <target>The diagram is on the screen.</target>
+      </trans-unit>
+      <trans-unit id="speech.figure" resname="speech.figure">
+        <source>speech.figure</source>
+        <target>I am showing you a figure on the screen.</target>
+      </trans-unit>
+      <trans-unit id="speech.map" resname="speech.map">
+        <source>speech.map</source>
+        <target>I am showing you a map on the screen{titled, select, yes {: {title}} other {}}.</target>
+      </trans-unit>
+      <trans-unit id="speech.scene" resname="speech.scene">
+        <source>speech.scene</source>
+        <target>I'm showing you a 3D scene on the screen{titled, select, yes {: {title}} other {}}.</target>
+      </trans-unit>
+      <trans-unit id="speech.image" resname="speech.image">
+        <source>speech.image</source>
+        <target>I am showing you an image on the screen{described, select, yes {: {about}} other {}}.</target>
+      </trans-unit>
+      <trans-unit id="speech.choices" resname="speech.choices">
+        <source>speech.choices</source>
+        <target>Possible answers: {options}.</target>
+      </trans-unit>
+      <trans-unit id="speech.table" resname="speech.table">
+        <source>speech.table</source>
+        <target>The table is on the screen.</target>
+      </trans-unit>
+      <trans-unit id="speech.formula" resname="speech.formula">
+        <source>speech.formula</source>
+        <target>The formula is on the screen.</target>
+      </trans-unit>
+      <trans-unit id="speech.link" resname="speech.link">
+        <source>speech.link</source>
+        <target>a link, on the screen,</target>
+      </trans-unit>
+      <trans-unit id="chat.listen" resname="chat.listen">
+        <source>chat.listen</source>
+        <target>Listen to the answer</target>
+      </trans-unit>
+      <trans-unit id="chat.listen_stop" resname="chat.listen_stop">
+        <source>chat.listen_stop</source>
+        <target>Stop reading</target>
+      </trans-unit>
+      <trans-unit id="chat.listen_failed" resname="chat.listen_failed">
+        <source>chat.listen_failed</source>
+        <target>Could not read it aloud</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone" resname="chat.microphone">
+        <source>chat.microphone</source>
+        <target>Ask a question out loud</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_stop" resname="chat.microphone_stop">
+        <source>chat.microphone_stop</source>
+        <target>Stop and write the question</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_recording" resname="chat.microphone_recording">
+        <source>chat.microphone_recording</source>
+        <target>Listening…</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_transcribing" resname="chat.microphone_transcribing">
+        <source>chat.microphone_transcribing</source>
+        <target>Writing down your question…</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_empty" resname="chat.microphone_empty">
+        <source>chat.microphone_empty</source>
+        <target>I didn't hear anything: try again, closer to the microphone.</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_denied" resname="chat.microphone_denied">
+        <source>chat.microphone_denied</source>
+        <target>The browser did not give access to the microphone: allow it in its settings.</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_failed" resname="chat.microphone_failed">
+        <source>chat.microphone_failed</source>
+        <target>Your question could not be written down: try again, or type it.</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_wake_hint" resname="chat.microphone_wake_hint">
+        <source>chat.microphone_wake_hint</source>
+        <target>Long press: listen for “Okay Nabu”</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_wake_hint_off" resname="chat.microphone_wake_hint_off">
+        <source>chat.microphone_wake_hint_off</source>
+        <target>Long press: stop listening for “Okay Nabu”</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_wake_listening" resname="chat.microphone_wake_listening">
+        <source>chat.microphone_wake_listening</source>
+        <target>Say “Okay Nabu”</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_wake_off" resname="chat.microphone_wake_off">
+        <source>chat.microphone_wake_off</source>
+        <target>No longer listening for “Okay Nabu”.</target>
+      </trans-unit>
+      <trans-unit id="chat.microphone_wake_unsupported" resname="chat.microphone_wake_unsupported">
+        <source>chat.microphone_wake_unsupported</source>
+        <target>This browser cannot listen for “Okay Nabu”: it is too old.</target>
+      </trans-unit>
+      <trans-unit id="user.voice" resname="user.voice">
+        <source>user.voice</source>
+        <target>Voice</target>
+      </trans-unit>
+      <trans-unit id="user.voice.default" resname="user.voice.default">
+        <source>user.voice.default</source>
+        <target>Default voice ({voice})</target>
+      </trans-unit>
+      <trans-unit id="user.voice_help" resname="user.voice_help">
+        <source>user.voice_help</source>
+        <target>The voice that reads the answers aloud.</target>
+      </trans-unit>
+      <trans-unit id="user.speech_autoplay" resname="user.speech_autoplay">
+        <source>user.speech_autoplay</source>
+        <target>Read the answers without a click</target>
+      </trans-unit>
+      <trans-unit id="user.speech_autoplay_help" resname="user.speech_autoplay_help">
+        <source>user.speech_autoplay_help</source>
+        <target>On each answer, the {icon} “Listen to the answer” button reads it at any time.</target>
+      </trans-unit>
+      <trans-unit id="speech.autoplay.never" resname="speech.autoplay.never">
+        <source>speech.autoplay.never</source>
+        <target>Never</target>
+      </trans-unit>
+      <trans-unit id="speech.autoplay.microphone" resname="speech.autoplay.microphone">
+        <source>speech.autoplay.microphone</source>
+        <target>After a question asked into the microphone</target>
+      </trans-unit>
+      <trans-unit id="speech.autoplay.always" resname="speech.autoplay.always">
+        <source>speech.autoplay.always</source>
+        <target>Always</target>
+      </trans-unit>
+      <trans-unit id="user.transcription_action" resname="user.transcription_action">
+        <source>user.transcription_action</source>
+        <target>After a question asked out loud</target>
+      </trans-unit>
+      <trans-unit id="user.transcription_action_help" resname="user.transcription_action_help">
+        <source>user.transcription_action_help</source>
+        <target>Sent right away, or written in the text area so that you can read it again before sending it.</target>
+      </trans-unit>
+      <trans-unit id="transcription.action.send" resname="transcription.action.send">
+        <source>transcription.action.send</source>
+        <target>Send it right away</target>
+      </trans-unit>
+      <trans-unit id="transcription.action.edit" resname="transcription.action.edit">
+        <source>transcription.action.edit</source>
+        <target>Write it in the text area</target>
+      </trans-unit>
+      <trans-unit id="chat.message" resname="chat.message">
+        <source>chat.message</source>
+        <target>Message</target>
+      </trans-unit>
+      <trans-unit id="chat.answered" resname="chat.answered">
+        <source>chat.answered</source>
+        <target>Ernest answered.</target>
+      </trans-unit>
+      <trans-unit id="chat.speaker.user" resname="chat.speaker.user">
+        <source>chat.speaker.user</source>
+        <target>You</target>
+      </trans-unit>
+      <trans-unit id="chat.speaker.agent" resname="chat.speaker.agent">
+        <source>chat.speaker.agent</source>
+        <target>Ernest</target>
+      </trans-unit>
+      <trans-unit id="chat.context.valuetext" resname="chat.context.valuetext">
+        <source>chat.context.valuetext</source>
+        <target>About {used, number} of {window, number} tokens ({percent}%)</target>
+      </trans-unit>
+      <trans-unit id="chat.share.valuetext" resname="chat.share.valuetext">
+        <source>chat.share.valuetext</source>
+        <target>{used, number} of {share, number} tokens ({percent}%)</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.progress" resname="admin.connectors.progress">
+        <source>admin.connectors.progress</source>
+        <target>{completed, number} of {total, number} GB</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.download_failed_short" resname="admin.connectors.download_failed_short">
+        <source>admin.connectors.download_failed_short</source>
+        <target>Download failed.</target>
+      </trans-unit>
+      <trans-unit id="admin.connectors.model_ready" resname="admin.connectors.model_ready">
+        <source>admin.connectors.model_ready</source>
+        <target>Model {model} is ready.</target>
+      </trans-unit>
+      <trans-unit id="conversation.delete_named" resname="conversation.delete_named">
+        <source>conversation.delete_named</source>
+        <target>Delete “{title}”</target>
+      </trans-unit>
+      <trans-unit id="conversation.search.label" resname="conversation.search.label">
+        <source>conversation.search.label</source>
+        <target>Search my conversations</target>
+      </trans-unit>
+      <trans-unit id="conversation.search.placeholder" resname="conversation.search.placeholder">
+        <source>conversation.search.placeholder</source>
+        <target>Search</target>
+      </trans-unit>
+      <trans-unit id="conversation.search.results" resname="conversation.search.results">
+        <source>conversation.search.results</source>
+        <target>Conversations found</target>
+      </trans-unit>
+      <trans-unit id="conversation.search.count" resname="conversation.search.count">
+        <source>conversation.search.count</source>
+        <target>{count, plural, =0 {No conversation found.} one {# conversation found.} other {# conversations found.}}</target>
+      </trans-unit>
+      <trans-unit id="nav.main" resname="nav.main">
+        <source>nav.main</source>
+        <target>Main menu</target>
+      </trans-unit>
+      <trans-unit id="nav.skip" resname="nav.skip">
+        <source>nav.skip</source>
+        <target>Skip to content</target>
+      </trans-unit>
+      <trans-unit id="admin.actions" resname="admin.actions">
+        <source>admin.actions</source>
+        <target>Actions</target>
+      </trans-unit>
+      <trans-unit id="admin.user.conversation.title" resname="admin.user.conversation.title">
+        <source>admin.user.conversation.title</source>
+        <target>Title</target>
+      </trans-unit>
+      <trans-unit id="admin.user.conversation.updated" resname="admin.user.conversation.updated">
+        <source>admin.user.conversation.updated</source>
+        <target>Last activity</target>
+      </trans-unit>
+      <trans-unit id="common.yes" resname="common.yes">
+        <source>common.yes</source>
+        <target>Yes</target>
+      </trans-unit>
+      <trans-unit id="common.no" resname="common.no">
+        <source>common.no</source>
+        <target>No</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.check_ok" resname="admin.evals.check_ok">
+        <source>admin.evals.check_ok</source>
+        <target>passed</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.check_failed" resname="admin.evals.check_failed">
+        <source>admin.evals.check_failed</source>
+        <target>failed</target>
+      </trans-unit>
+      <trans-unit id="markdown.table" resname="markdown.table">
+        <source>markdown.table</source>
+        <target>Table</target>
+      </trans-unit>
+      <trans-unit id="nav.files" resname="nav.files">
+        <source>nav.files</source>
+        <target>My files</target>
+      </trans-unit>
+      <trans-unit id="files.page_title" resname="files.page_title">
+        <source>files.page_title</source>
+        <target>My files</target>
+      </trans-unit>
+      <trans-unit id="files.manager" resname="files.manager">
+        <source>files.manager</source>
+        <target>File manager</target>
+      </trans-unit>
+      <trans-unit id="files.place.scratch" resname="files.place.scratch">
+        <source>files.place.scratch</source>
+        <target>This conversation</target>
+      </trans-unit>
+      <trans-unit id="files.place.account" resname="files.place.account">
+        <source>files.place.account</source>
+        <target>My files</target>
+      </trans-unit>
+      <trans-unit id="files.breadcrumb" resname="files.breadcrumb">
+        <source>files.breadcrumb</source>
+        <target>Location</target>
+      </trans-unit>
+      <trans-unit id="files.new_folder" resname="files.new_folder">
+        <source>files.new_folder</source>
+        <target>New folder</target>
+      </trans-unit>
+      <trans-unit id="files.folder_name" resname="files.folder_name">
+        <source>files.folder_name</source>
+        <target>Folder name</target>
+      </trans-unit>
+      <trans-unit id="files.create" resname="files.create">
+        <source>files.create</source>
+        <target>Create</target>
+      </trans-unit>
+      <trans-unit id="files.folder_created" resname="files.folder_created">
+        <source>files.folder_created</source>
+        <target>Folder created: {path}</target>
+      </trans-unit>
+      <trans-unit id="files.zip_all" resname="files.zip_all">
+        <source>files.zip_all</source>
+        <target>Download all (zip)</target>
+      </trans-unit>
+      <trans-unit id="files.zip_folder" resname="files.zip_folder">
+        <source>files.zip_folder</source>
+        <target>Download as zip</target>
+      </trans-unit>
+      <trans-unit id="files.download_action" resname="files.download_action">
+        <source>files.download_action</source>
+        <target>Download</target>
+      </trans-unit>
+      <trans-unit id="files.zip_too_large" resname="files.zip_too_large">
+        <source>files.zip_too_large</source>
+        <target>More than {max} MB: too large for a zip. Download a subfolder instead.</target>
+      </trans-unit>
+      <trans-unit id="files.zip_empty" resname="files.zip_empty">
+        <source>files.zip_empty</source>
+        <target>Nothing to zip: this folder is empty.</target>
+      </trans-unit>
+      <trans-unit id="files.zip.account" resname="files.zip.account">
+        <source>files.zip.account</source>
+        <target>my-files</target>
+      </trans-unit>
+      <trans-unit id="files.zip.scratch" resname="files.zip.scratch">
+        <source>files.zip.scratch</source>
+        <target>this-conversation</target>
+      </trans-unit>
+      <trans-unit id="files.turn_running_account" resname="files.turn_running_account">
+        <source>files.turn_running_account</source>
+        <target>Ernest is working in one of your conversations: creating, renaming, moving and deleting in “My files” wait for the end of its turn.</target>
+      </trans-unit>
+      <trans-unit id="files.drop_help" resname="files.drop_help">
+        <source>files.drop_help</source>
+        <target>Or drop them anywhere here: they go to the folder shown, {max} at most per file.</target>
+      </trans-unit>
+      <trans-unit id="files.sending" resname="files.sending">
+        <source>files.sending</source>
+        <target>Sending…</target>
+      </trans-unit>
+      <trans-unit id="files.empty_folder" resname="files.empty_folder">
+        <source>files.empty_folder</source>
+        <target>This folder is empty.</target>
+      </trans-unit>
+      <trans-unit id="files.actions_for" resname="files.actions_for">
+        <source>files.actions_for</source>
+        <target>Actions for {name}</target>
+      </trans-unit>
+      <trans-unit id="files.move_action" resname="files.move_action">
+        <source>files.move_action</source>
+        <target>Move…</target>
+      </trans-unit>
+      <trans-unit id="files.move_to" resname="files.move_to">
+        <source>files.move_to</source>
+        <target>Move {name} to</target>
+      </trans-unit>
+      <trans-unit id="files.move" resname="files.move">
+        <source>files.move</source>
+        <target>Move</target>
+      </trans-unit>
+      <trans-unit id="files.moved" resname="files.moved">
+        <source>files.moved</source>
+        <target>Moved: {path}</target>
+      </trans-unit>
+      <trans-unit id="files.move_other_place" resname="files.move_other_place">
+        <source>files.move_other_place</source>
+        <target>{name}: moves stay within the same place.</target>
+      </trans-unit>
+      <trans-unit id="files.move_into_itself" resname="files.move_into_itself">
+        <source>files.move_into_itself</source>
+        <target>{name}: a folder cannot go inside itself.</target>
+      </trans-unit>
+      <trans-unit id="files.folder_not_found" resname="files.folder_not_found">
+        <source>files.folder_not_found</source>
+        <target>{name}: this folder no longer exists.</target>
+      </trans-unit>
+      <trans-unit id="files.name_reserved" resname="files.name_reserved">
+        <source>files.name_reserved</source>
+        <target>{name} is reserved here: choose another name.</target>
+      </trans-unit>
+      <trans-unit id="files.delete" resname="files.delete">
+        <source>files.delete</source>
+        <target>Delete</target>
+      </trans-unit>
+      <trans-unit id="files.deleted" resname="files.deleted">
+        <source>files.deleted</source>
+        <target>Deleted: {path}</target>
+      </trans-unit>
+      <trans-unit id="files.delete_folder_confirm" resname="files.delete_folder_confirm">
+        <source>files.delete_folder_confirm</source>
+        <target>{more, select, 1 {Delete the folder {name} and the more than {max} files in it for good? It cannot be undone.} other {{count, plural, =0 {Delete the empty folder {name}?} one {Delete the folder {name} and the file in it for good? It cannot be undone.} other {Delete the folder {name} and the # files in it for good? It cannot be undone.}}}}</target>
+      </trans-unit>
+      <trans-unit id="files.upload_action" resname="files.upload_action">
+        <source>files.upload_action</source>
+        <target>Send files</target>
+      </trans-unit>
+      <trans-unit id="chat.model_named" resname="chat.model_named">
+        <source>chat.model_named</source>
+        <target>Model: {model}</target>
+      </trans-unit>
+      <trans-unit id="nav.admin_connectors" resname="nav.admin_connectors">
+        <source>nav.admin_connectors</source>
+        <target>Connectors</target>
+      </trans-unit>
+      <trans-unit id="nav.admin_quotas" resname="nav.admin_quotas">
+        <source>nav.admin_quotas</source>
+        <target>Token quotas</target>
+      </trans-unit>
+      <trans-unit id="nav.admin_voice" resname="nav.admin_voice">
+        <source>nav.admin_voice</source>
+        <target>Voice</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.connectors" resname="admin.system_prompt.connectors">
+        <source>admin.system_prompt.connectors</source>
+        <target>Connectors</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.connectors_help" resname="admin.system_prompt.connectors_help">
+        <source>admin.system_prompt.connectors_help</source>
+        <target>A connector's own prompt wins over the one above. Pick a connector to see or change its own.</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.own" resname="admin.system_prompt.own">
+        <source>admin.system_prompt.own</source>
+        <target>Own prompt</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.languages" resname="admin.system_prompt.languages">
+        <source>admin.system_prompt.languages</source>
+        <target>Languages</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.inherited" resname="admin.system_prompt.inherited">
+        <source>admin.system_prompt.inherited</source>
+        <target>Prompt above</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.search" resname="admin.evals.search">
+        <source>admin.evals.search</source>
+        <target>Search a series</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.every_model" resname="admin.evals.every_model">
+        <source>admin.evals.every_model</source>
+        <target>All</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.count" resname="admin.evals.count">
+        <source>admin.evals.count</source>
+        <target>{count, plural, =0 {No series} one {# series} other {# series}}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.no_match" resname="admin.evals.no_match">
+        <source>admin.evals.no_match</source>
+        <target>No series matches.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.date" resname="admin.evals.date">
+        <source>admin.evals.date</source>
+        <target>Date</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.pages" resname="admin.evals.pages">
+        <source>admin.evals.pages</source>
+        <target>Series pages</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.sort.date" resname="admin.evals.sort.date">
+        <source>admin.evals.sort.date</source>
+        <target>Date</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.sort.label" resname="admin.evals.sort.label">
+        <source>admin.evals.sort.label</source>
+        <target>Series</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.sort.model" resname="admin.evals.sort.model">
+        <source>admin.evals.sort.model</source>
+        <target>Model</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.sort.score" resname="admin.evals.sort.score">
+        <source>admin.evals.sort.score</source>
+        <target>Score</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.sort.cost" resname="admin.evals.sort.cost">
+        <source>admin.evals.sort.cost</source>
+        <target>Cost</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.shown" resname="admin.evals.shown">
+        <source>admin.evals.shown</source>
+        <target>{count, plural, =0 {No series} one {# series} other {# series}}, sorted by {sort} ({direction}), page {page, number} of {pages, number}.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.caption" resname="admin.evals.caption">
+        <source>admin.evals.caption</source>
+        <target>Eval series, sorted by {sort} ({direction}), page {page, number} of {pages, number}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.trials_done" resname="admin.evals.trials_done">
+        <source>admin.evals.trials_done</source>
+        <target>{done, number}/{total, number} trials</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.compare_none" resname="admin.evals.compare_none">
+        <source>admin.evals.compare_none</source>
+        <target>none</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.verdict.ok" resname="admin.evals.verdict.ok">
+        <source>admin.evals.verdict.ok</source>
+        <target>passed</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.verdict.wrong" resname="admin.evals.verdict.wrong">
+        <source>admin.evals.verdict.wrong</source>
+        <target>failed</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.verdict.extra" resname="admin.evals.verdict.extra">
+        <source>admin.evals.verdict.extra</source>
+        <target>extra</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.trial_number" resname="admin.evals.trial_number">
+        <source>admin.evals.trial_number</source>
+        <target>Trial {number, number}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.all_passed" resname="admin.evals.all_passed">
+        <source>admin.evals.all_passed</source>
+        <target>Every trial of this scenario passed.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.show_passed" resname="admin.evals.show_passed">
+        <source>admin.evals.show_passed</source>
+        <target>{count, plural, one {Show the passed trial too} other {Show the # passed trials too}}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.this_series" resname="admin.evals.this_series">
+        <source>admin.evals.this_series</source>
+        <target>This series</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.compared" resname="admin.evals.compared">
+        <source>admin.evals.compared</source>
+        <target>Compared</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.select" resname="admin.evals.select">
+        <source>admin.evals.select</source>
+        <target>Select {label}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.select_running" resname="admin.evals.select_running">
+        <source>admin.evals.select_running</source>
+        <target>{label} is not finished: cancel it from its page to delete it</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.select_page" resname="admin.evals.select_page">
+        <source>admin.evals.select_page</source>
+        <target>Select the finished series of this page</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.selected" resname="admin.evals.selected">
+        <source>admin.evals.selected</source>
+        <target>{count, plural, one {# series selected} other {# series selected}}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.unselect" resname="admin.evals.unselect">
+        <source>admin.evals.unselect</source>
+        <target>Clear the selection</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.delete" resname="admin.evals.delete">
+        <source>admin.evals.delete</source>
+        <target>Delete ({count})</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.delete_confirm" resname="admin.evals.delete_confirm">
+        <source>admin.evals.delete_confirm</source>
+        <target>Delete {count, plural, one {this series} other {these # series}} with their trials, transcripts and turn measures? This cannot be undone; what they cost stays counted.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.delete_confirm_button" resname="admin.evals.delete_confirm_button">
+        <source>admin.evals.delete_confirm_button</source>
+        <target>{count, plural, one {Delete the series} other {Delete the # series}}</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.deleted" resname="admin.evals.deleted">
+        <source>admin.evals.deleted</source>
+        <target>{count, plural, one {# series deleted.} other {# series deleted.}}</target>
+      </trans-unit>
+      <trans-unit id="nav.admin_failures" resname="nav.admin_failures">
+        <source>nav.admin_failures</source>
+        <target>Failures</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.title" resname="admin.failure.title">
+        <source>admin.failure.title</source>
+        <target>Failed messages</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.intro" resname="admin.failure.intro">
+        <source>admin.failure.intro</source>
+        <target>What the worker could not finish: a turn, an eval trial, a photo lookup, a cost to read again, an Ollama model. Nothing is retried by itself, and a failed turn has already left its note in its conversation. The messages' content is never shown here.</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.empty" resname="admin.failure.empty">
+        <source>admin.failure.empty</source>
+        <target>No failed message.</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.badge" resname="admin.failure.badge">
+        <source>admin.failure.badge</source>
+        <target>{count, plural, one {# failed message} other {# failed messages}}</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.more" resname="admin.failure.more">
+        <source>admin.failure.more</source>
+        <target>The {shown} oldest are shown, out of {count}: delete them to see the next ones.</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.unreadable" resname="admin.failure.unreadable">
+        <source>admin.failure.unreadable</source>
+        <target>Unreadable message</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.unknown_date" resname="admin.failure.unknown_date">
+        <source>admin.failure.unknown_date</source>
+        <target>unknown date</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.details" resname="admin.failure.details">
+        <source>admin.failure.details</source>
+        <target>{causes, plural, =0 {Location} one {Location and # cause} other {Location and # causes}}</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.location" resname="admin.failure.location">
+        <source>admin.failure.location</source>
+        <target>Thrown at</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.cause" resname="admin.failure.cause">
+        <source>admin.failure.cause</source>
+        <target>Cause</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.delete_confirm" resname="admin.failure.delete_confirm">
+        <source>admin.failure.delete_confirm</source>
+        <target>Delete this failed message ({type})? It will not be retried.</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.delete_all" resname="admin.failure.delete_all">
+        <source>admin.failure.delete_all</source>
+        <target>Delete all</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.delete_all_confirm" resname="admin.failure.delete_all_confirm">
+        <source>admin.failure.delete_all_confirm</source>
+        <target>{count, plural, one {Delete the failed message? It will not be retried.} other {Delete the # failed messages? They will not be retried.}}</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.deleted" resname="admin.failure.deleted">
+        <source>admin.failure.deleted</source>
+        <target>Failed message deleted.</target>
+      </trans-unit>
+      <trans-unit id="admin.failure.deleted_all" resname="admin.failure.deleted_all">
+        <source>admin.failure.deleted_all</source>
+        <target>Failed messages deleted.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

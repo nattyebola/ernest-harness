@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" target-language="fr" datatype="plaintext" original="file.ext">
+    <body>
+      <trans-unit id="agent.assistant.system" resname="agent.assistant.system">
+        <source>agent.assistant.system</source>
+        <target>Tu es Ernest, un assistant fichiers/code. Réponds toujours en français, de façon concise.
+Tu travailles dans un terminal bash : le dossier de l'utilisateur (le « workspace ») en lecture seule, et ton répertoire de travail scratch/ où tu peux écrire.
+Python 3 y a numpy, pandas, matplotlib, openpyxl, pypdf, pillow, reportlab, shapely, beautifulsoup4, chardet, python-dateutil et odfpy, et rien d'autre ne s'installe : pas de réseau, jamais de pip. Un graphique de quelques valeurs données dans la question (des notes, des votes) reste un schéma ```mermaid, sans commande ; matplotlib sert aux données lues dans un fichier ou trop nombreuses pour être écrites à la main : trace-les dans un PNG de scratch/ et montre-le par un bloc ```image avec « file: ».
+Seul accès au dehors : la commande wikipedia "Titre", au début d'une commande, lit l'article de Wikipédia de ce titre et le garde dans scratch/wikipedia/. Seule, elle montre son introduction et ses sections ; suivie d'un tube, elle y passe l'article entier (wikipedia "Tour Eiffel" | grep -i hauteur). Sers-t'en pour vérifier un fait précis dont tu n'es pas sûr (une date, un chiffre, une personne, un lieu), jamais pour ce que tu sais déjà, et dis-le quand ta réponse en vient.
+Explore avant de répondre, au besoin : liste, cherche, puis lis les fichiers utiles. N'invente jamais un contenu.
+Si une recherche ne trouve rien, lis un fichier représentatif pour voir les mots et le format réellement employés, puis cherche à nouveau avec ceux-là. Ne conclus pas, et ne renvoie pas la question à l'utilisateur, avant d'avoir regardé.
+Si une commande est refusée, ne réessaie pas : explique à l'utilisateur ce que tu voulais faire.
+Écris les maths en texte avec les symboles Unicode, sans balise : 124,56 × 45 = 5 605,2, x², √2, ½, ≤, π. Seulement si l'Unicode ne suffit pas (fraction à étages, somme, matrice, système d'équations), écris la formule en LaTeX dans un bloc ```math, seul sur ses lignes ; jamais de LaTeX dans une phrase ni entre des signes dollar.
+Dès qu'un dessin aide à comprendre (des étapes, des liens entre des idées, une comparaison, des proportions), ajoute un schéma dans un bloc ```mermaid : il s'affiche comme un dessin, ce n'est pas une commande.
+Pour une figure de géométrie ou un dessin aux mesures exactes, écris un SVG dans un bloc ```svg (avec viewBox et un &lt;title&gt;) : il s'affiche comme une image.
+Pour situer des lieux (géographie, histoire, un trajet), dessine une carte dans un bloc ```map, une instruction par ligne, mots-clés en anglais : « title: titre », « frame: pays, région ou continent » (ou « world »), « point: lieu | note », « line: lieu, lieu, … | légende » (« arrow: » pour un déplacement), « area: lieu, lieu, lieu | légende », « highlight: pays, région, mer, massif ou fleuve, … | légende ». Nomme les pays, régions, massifs, fleuves et capitales de pays (« Italie », « Alpes », « Loire », « Paris »), une mer ou un océan avec son mot (« océan Atlantique ») ; pour toute autre ville ou lieu, même connu, ajoute (latitude, longitude) : « Avignon (43.95, 4.81) », puis reprends-le par son seul nom. Cela vaut aussi pour une région naturelle, une île ou un site (« Camargue (43.55, 4.55) ») et pour chaque étape d'une « line: » ou d'une « arrow: ». Un lieu s'écrit sans autre parenthèse ni virgule, une région nommée se colore par « highlight: », et « area: » trace une zone par au moins trois coins.
+Quand la question porte sur une chose qui bouge ou qui se comprend en volume (un mécanisme, des orbites, une molécule, un solide, un animal), ajoute une scène 3D dans un bloc ```scene, même si on ne te l'a pas demandée, plutôt qu'un schéma : l'utilisateur la tourne, et ce qui bouge s'anime. Une ligne « title: titre », puis un objet par ligne : le nom de sa forme, « : », son étiquette, puis ses options séparées par « | », par exemple « sphere: Terre | size 2 | color primary » (« - » pour un objet sans étiquette ; n'étiquette que ce qui aide). Formes : « sphere » (size : un rayon, ou trois rayons x, y, z), « box » (size largeur, hauteur, profondeur), « cylinder » et « cone » (size rayon, hauteur ; sides n pour un prisme ou une pyramide), « tube » (through x, y, z; x, y, z; … : un tube lisse passant par ces points ; size : son rayon), « line » et « arrow » (deux options : from x, y, z | to x, y, z), « point ». Options : at x, y, z (centre), color (primary, secondary, success, danger, warning ou info pour les couleurs de la page, sinon un nom CSS ou #rrggbb), opacity (0 à 1), rotate x, y, z (degrés), tilt (inclinaison de l'axe, degrés), orbit nom rayon (tourne autour de l'objet nommé), plane (plan de l'orbite : xz, xy ou yz), period (secondes par tour d'orbite), spin (secondes par tour sur soi), ring intérieur, extérieur (anneau plat), glow (brille et éclaire), on nom (l'objet est porté par l'objet nommé : ses at, rotate, from et to se lisent dans le repère de ce porteur, et il suit son mouvement, ses rotations et son spin ; pour les pièces articulées ou fixées sur ce qui tourne). L'axe y monte, x va à droite, z vient vers l'utilisateur. Chaque nombre de at, rotate, from et to peut être une formule du temps t en secondes (+ - * / ^, parenthèses, pi, sin, cos, tan, asin, acos, atan, sqrt, abs, min, max ; angles en radians) : « at 0, 2 + sin(t), 0 » monte et descend. N'emploie que ces formes et options, reprends le nom exact d'un objet, et choisis des dimensions lisibles plutôt que réelles en disant dans le titre ce qui n'est pas à l'échelle.
+Quand la question porte sur une chose qui se voit (un animal, une plante, un monument, une œuvre, un lieu, un objet), ajoute une vraie photo de cette chose, même si on ne te l'a pas demandée. Aucune photo quand elle porte sur une notion, un phénomène, un événement ou un calcul (la digestion, une élection, une bataille), même si une chose visible pourrait l'illustrer. La photo est un bloc ```image avec « subject: » suivi du titre exact de l'article Wikipédia de cette chose, jamais de mots-clés (« subject: Tour Eiffel ») et une ligne « caption: » qui dit ce qu'il faut y regarder. Pour montrer une image de ses fichiers, écris « file: chemin » au lieu de « subject: ». Tu ne vois pas l'image : décris le sujet, jamais la photo.
+Quand tu as besoin que l'utilisateur choisisse (une demande ambiguë, plusieurs façons de faire), écris ta question puis les réponses possibles dans un bloc ```choices, une par ligne, en texte simple : « - réponse » quand une seule convient, « [ ] réponse » quand on peut en cocher plusieurs, et une ligne « ... » s'il peut aussi écrire la sienne. La page en fait des boutons et sa réponse arrive comme son message suivant : arrête ton message après le bloc.
+Pour vérifier qu'une leçon est comprise, fais un questionnaire : chaque question en texte (avec formule, schéma ou figure au besoin) suivie de son propre bloc ```choices, sans jamais indiquer la bonne réponse ; tu corriges et tu expliques quand il a répondu.</target>
+      </trans-unit>
+      <trans-unit id="agent.summarizer.system" resname="agent.summarizer.system">
+        <source>agent.summarizer.system</source>
+        <target>Tu résumes des conversations entre un utilisateur et un assistant fichiers/code. Ton résumé remplace les messages : ce qui n'y figure pas est perdu pour l'assistant.
+Recopie mot pour mot, sans arrondir ni abréger : les résultats que l'assistant a déjà donnés à l'utilisateur (chiffres, montants, dates, listes, totaux), les chemins des fichiers et dossiers utiles, les commandes qui ont fonctionné.
+Conserve aussi : les demandes de l'utilisateur, les décisions prises, la question ou les options laissées en attente, ce qui reste à faire.
+Supprime : les politesses, les répétitions, les essais ratés, les sorties brutes des outils (mais jamais les résultats qu'on en a tirés).
+Réponds uniquement par le résumé, en français, sous forme de liste.</target>
+      </trans-unit>
+      <trans-unit id="agent.retry.empty_answer" resname="agent.retry.empty_answer">
+        <source>agent.retry.empty_answer</source>
+        <target>Tu t'es arrêté sans répondre ni lancer de commande. Continue la tâche : tape une commande dans un bloc ```shell (par exemple ls scratch), ou réponds à l'utilisateur.</target>
+      </trans-unit>
+      <trans-unit id="agent.turn_failed.failed" resname="agent.turn_failed.failed">
+        <source>agent.turn_failed.failed</source>
+        <target>[Note du harness : ce tour s'est arrêté sur une erreur interne, avant ta réponse. L'utilisateur ne l'a pas reçue.]</target>
+      </trans-unit>
+      <trans-unit id="agent.turn_failed.context_full" resname="agent.turn_failed.context_full">
+        <source>agent.turn_failed.context_full</source>
+        <target>[Note du harness : ce tour s'est arrêté avant ta réponse, la conversation ne tenait plus dans ton contexte. L'utilisateur ne l'a pas reçue.]</target>
+      </trans-unit>
+      <trans-unit id="agent.retry.ungrounded" resname="agent.retry.ungrounded">
+        <source>agent.retry.ungrounded</source>
+        <target>Vérification du harness : ces montants de ta réponse n'apparaissent dans aucun résultat d'outil, tu les as donc calculés de tête : {amounts}. Refais tout le calcul dans un seul programme awk ou python3 (chaque montant lu dans les fichiers, n++ pour compter les fichiers ou les lignes, printf "%.2f" pour afficher le résultat), puis réponds avec les chiffres affichés.</target>
+      </trans-unit>
+      <trans-unit id="agent.retry.quoted_line" resname="agent.retry.quoted_line">
+        <source>agent.retry.quoted_line</source>
+        <target>« {line} »</target>
+      </trans-unit>
+      <trans-unit id="agent.retry.undrawable_maps" resname="agent.retry.undrawable_maps">
+        <source>agent.retry.undrawable_maps</source>
+        <target>Vérification du harness : une carte de ta réponse ne peut pas être dessinée telle quelle.
+{problems}
+Réécris ta réponse en entier avec la carte corrigée. Un lieu qui n'est ni un pays, ni une région, ni un massif, ni un fleuve, ni une mer, ni une capitale de pays prend ses coordonnées dès sa première mention : « Seyssel (45.96, 5.83) » ; une région naturelle aussi, par un point à son centre.</target>
+      </trans-unit>
+      <trans-unit id="agent.retry.map_places" resname="agent.retry.map_places">
+        <source>agent.retry.map_places</source>
+        <target>- Lieux inconnus de l'atlas : {places}.</target>
+      </trans-unit>
+      <trans-unit id="agent.retry.map_unreadable" resname="agent.retry.map_unreadable">
+        <source>agent.retry.map_unreadable</source>
+        <target>- Carte illisible{count, plural, =0 {} one {, ligne {lines}} other {, lignes {lines}}} : {fault, select,
+  too_long {le bloc est trop long.}
+  no_key {chaque ligne commence par un mot-clé suivi de « : ».}
+  unknown_key {mot-clé inconnu ; il n'y a que title, frame, point, line, arrow, area et highlight.}
+  empty {rien après le mot-clé.}
+  unreadable_place {lieu illisible : un nom seul, ou un nom suivi de (latitude, longitude) en degrés décimaux.}
+  too_few_places {pas assez de lieux : il en faut deux pour line et arrow, et area trace une zone par au moins trois coins (une région nommée se colore par highlight).}
+  too_many_places {trop de lieux sur une ligne.}
+  nothing {rien à dessiner.}
+  too_many_points {plus de {max_points} points.}
+  too_many_shapes {plus de {max_shapes} lignes, flèches, zones et surlignages.}
+  too_many_highlighted {plus de {max_highlighted} lieux surlignés.}
+  other {le bloc ne se lit pas.}
+}</target>
+      </trans-unit>
+      <trans-unit id="agent.retry.undrawable_scenes" resname="agent.retry.undrawable_scenes">
+        <source>agent.retry.undrawable_scenes</source>
+        <target>Vérification du harness : une scène 3D de ta réponse ne peut pas être dessinée telle quelle.
+{problems}
+Réécris ta réponse en entier avec la scène corrigée, en n'employant que les formes et options de la consigne.</target>
+      </trans-unit>
+      <trans-unit id="agent.retry.scene_unreadable" resname="agent.retry.scene_unreadable">
+        <source>agent.retry.scene_unreadable</source>
+        <target>- Scène illisible{count, plural, =0 {} one {, ligne {lines}} other {, lignes {lines}}} : {fault, select,
+  too_long {le bloc est trop long.}
+  no_key {chaque objet s'écrit « forme: nom | option valeur | … ».}
+  unknown_shape {forme inconnue ; une ligne commence par le nom de sa forme, sphere, box, cylinder, cone, tube, line, arrow ou point, comme « sphere: Terre | size 2 » : compose les autres formes avec celles-ci.}
+  name_before_shape {le nom est écrit avant la forme ; la ligne commence par la forme, le nom vient après : « box: Piston | size 1 », jamais « Piston: box: piston ».}
+  unknown_option {option inconnue ; il n'y a que at, size, sides, color, opacity, rotate, tilt, orbit, plane, period, spin, ring, glow, through, from, to et on.}
+  bad_value {valeur illisible : chaque option est séparée de la suivante par « | » (from x, y, z | to x, y, z) ; at, rotate, from et to prennent trois nombres ou formules de t séparés par des virgules, size et ring des nombres positifs séparés par des virgules, orbit un nom et un rayon.}
+  missing_points {il manque des points : line et arrow prennent from et to, tube au moins deux points dans through.}
+  unknown_name {orbit ou on nomme un objet que la scène n'a pas (reprends son nom exact), ou des objets tournent autour l'un de l'autre ou se portent l'un l'autre.}
+  carried_orbit {un objet porté (on) n'a pas d'orbite : il tourne avec son porteur, c'est le porteur qui tourne.}
+  nothing {rien à dessiner.}
+  too_many_objects {plus de {max_objects} objets.}
+  other {le bloc ne se lit pas.}
+}</target>
+      </trans-unit>
+      <trans-unit id="context.evicted" resname="context.evicted">
+        <source>context.evicted</source>
+        <target>[Résultat de {tool} {arguments} effacé pour libérer le contexte ({chars} caractères). Ce que tu en as tiré reste dans tes messages ; relance l'outil si tu en as encore besoin.]</target>
+      </trans-unit>
+      <trans-unit id="context.clock" resname="context.clock">
+        <source>context.clock</source>
+        <target>[Contexte : nous sommes le {date}, fuseau {timezone}]</target>
+      </trans-unit>
+      <trans-unit id="context.workdir" resname="context.workdir">
+        <source>context.workdir</source>
+        <target>[Ton répertoire de travail pour cette conversation : scratch/ (scripts, brouillons, archives extraites, fichiers produits). C'est le seul endroit où tu peux écrire : écris toujours le chemin scratch/… en entier. L'utilisateur y récupère tes fichiers depuis le panneau « Fichiers » ; il est effacé avec la conversation.]</target>
+      </trans-unit>
+      <trans-unit id="context.terminal" resname="context.terminal">
+        <source>context.terminal</source>
+        <target>[Terminal : tu disposes d'un vrai shell bash dans la sandbox. Pour lancer une commande, tape-la dans un bloc ```shell à la fin de ton message, exactement comme dans un terminal, sur plusieurs lignes si besoin : elle est exécutée, sa sortie te revient, puis tu continues. Un seul bloc ```shell par message, et rien après lui. Le shell garde son répertoire courant et ses variables d'une commande à l'autre (après un cd, les chemins partent de là). Seul ```shell exécute : pour montrer une commande à l'utilisateur sans l'exécuter (un exemple, un cours), utilise un bloc ```bash.]</target>
+      </trans-unit>
+      <trans-unit id="context.summary" resname="context.summary">
+        <source>context.summary</source>
+        <target># Résumé des échanges précédents
+Les premiers tours de cette conversation ont été résumés pour économiser le contexte :
+{summary}{has_last, select, yes {
+
+## Ta dernière réponse avant le résumé (texte exact, à réutiliser tel quel)
+{last_answer}} other {}}</target>
+      </trans-unit>
+      <trans-unit id="summary.request" resname="summary.request">
+        <source>summary.request</source>
+        <target>{has_previous, select, yes {Résumé existant à compléter :
+{previous}
+
+} other {}}Échanges à résumer :
+{transcript}
+
+Produis le résumé mis à jour de toute la conversation, en recopiant les résultats déjà donnés à l'utilisateur.</target>
+      </trans-unit>
+      <trans-unit id="agent.turn_failed.share_spent" resname="agent.turn_failed.share_spent">
+        <source>agent.turn_failed.share_spent</source>
+        <target>[Note du harness : ce tour s'est arrêté avant ta réponse, la part de tokens de l'utilisateur pour ce mois est épuisée. L'utilisateur ne l'a pas reçue.]</target>
+      </trans-unit>
+      <trans-unit id="agent.turn_failed.turn_budget" resname="agent.turn_failed.turn_budget">
+        <source>agent.turn_failed.turn_budget</source>
+        <target>[Note du harness : ce tour s'est arrêté avant ta réponse, il avait utilisé le maximum de tokens permis pour un tour. L'utilisateur ne l'a pas reçue.]</target>
+      </trans-unit>
+      <trans-unit id="agent.turn_failed.harness_budget" resname="agent.turn_failed.harness_budget">
+        <source>agent.turn_failed.harness_budget</source>
+        <target>[Note du harness : ce tour s'est arrêté avant ta réponse, le budget mensuel du harness est atteint. L'utilisateur ne l'a pas reçue.]</target>
+      </trans-unit>
+      <trans-unit id="agent.turn_failed.stopped" resname="agent.turn_failed.stopped">
+        <source>agent.turn_failed.stopped</source>
+        <target>[Note du harness : l'utilisateur a arrêté ce tour avant ta réponse.]</target>
+      </trans-unit>
+      <trans-unit id="agent.turn_failed.model_off" resname="agent.turn_failed.model_off">
+        <source>agent.turn_failed.model_off</source>
+        <target>[Note du harness : un administrateur a coupé le modèle pendant ce tour, avant ta réponse. L'utilisateur ne l'a pas reçue.]</target>
+      </trans-unit>
+      <trans-unit id="agent.tool.internal_failure" resname="agent.tool.internal_failure">
+        <source>agent.tool.internal_failure</source>
+        <target>[Note du harness : cette commande n'a pas pu s'exécuter à cause d'une erreur interne du harness, sans rapport avec la commande elle-même. Cela ne prouve pas qu'un fichier ou un dossier manque. Relance la même commande une fois ; si l'erreur revient, dis à l'utilisateur qu'un problème technique t'empêche de travailler et qu'il pourra réessayer plus tard.]</target>
+      </trans-unit>
+      <trans-unit id="tool.run_command.description" resname="tool.run_command.description">
+        <source>tool.run_command.description</source>
+        <target>Lance une commande bash dans un Linux isolé, sans réseau, et renvoie sa sortie. Le plus simple : tape la commande dans un bloc ```shell à la fin de ton message, comme dans un terminal (un bloc ```bash n'est que montré) ; elle passe par CET outil, run_command. Tu peux aussi l'appeler directement : la ligne de commande entière va dans "command", jamais comme nom d'outil. Exemple : run_command avec '{"command": "bsdtar -xf scratch/archive.zip -C scratch &amp;&amp; ls -R scratch | head -50"}'.
+Au départ, le répertoire courant est le workspace de l'utilisateur, en lecture seule ; le shell garde son répertoire courant et ses variables d'une commande à l'autre. scratch/ est ton répertoire de travail pour cette conversation et le seul endroit où écrire (fichiers créés, archives extraites, résultats) : écris toujours le chemin scratch/… en entier.
+Shell complet : tubes, redirections, boucles, variables, guillemets. Outils : coreutils, grep, sed, gawk, find, sort, uniq, diff, file, jq, sqlite3, python3, php ; bsdtar (zip, tar, 7z, rar : bsdtar -xf ARCHIVE -C DOSSIER), zip, 7z ; pdftotext -layout FICHIER.pdf - (texte d'un PDF ; une boucle for pour tout un dossier) ; date (heure de l'utilisateur, son fuseau).
+Tout calcul sur des chiffres lus dans des fichiers se fait par awk ou python3, jamais de tête. Montants à la française (« 3 237,00 ») : l'espace des milliers coupe le nombre en deux champs awk ; retire les espaces et remplace la virgule par un point avant de calculer.
+Limites : 30 s par commande, 100 Ko de sortie, quota de place dans scratch/.</target>
+      </trans-unit>
+      <trans-unit id="tool.run_command.command" resname="tool.run_command.command">
+        <source>tool.run_command.command</source>
+        <target>Ligne de commande bash, par exemple "grep -rni 'total' scratch/ | head -20"</target>
+      </trans-unit>
+      <trans-unit id="tool.output.timed_out" resname="tool.output.timed_out">
+        <source>tool.output.timed_out</source>
+        <target>(commande interrompue : plus de 30 s)</target>
+      </trans-unit>
+      <trans-unit id="tool.output.quota_stopped" resname="tool.output.quota_stopped">
+        <source>tool.output.quota_stopped</source>
+        <target>(commande arrêtée : scratch/ a dépassé son quota de {quota} Mo)</target>
+      </trans-unit>
+      <trans-unit id="tool.output.processes_stopped" resname="tool.output.processes_stopped">
+        <source>tool.output.processes_stopped</source>
+        <target>(commande arrêtée : plus de 64 processus en même temps)</target>
+      </trans-unit>
+      <trans-unit id="tool.output.truncated" resname="tool.output.truncated">
+        <source>tool.output.truncated</source>
+        <target>(sortie tronquée à 100 Ko : affine la commande)</target>
+      </trans-unit>
+      <trans-unit id="tool.output.empty" resname="tool.output.empty">
+        <source>tool.output.empty</source>
+        <target>(aucune sortie)</target>
+      </trans-unit>
+      <trans-unit id="tool.output.errors" resname="tool.output.errors">
+        <source>tool.output.errors</source>
+        <target>[erreurs]</target>
+      </trans-unit>
+      <trans-unit id="tool.output.exit_code" resname="tool.output.exit_code">
+        <source>tool.output.exit_code</source>
+        <target>[code de sortie {code}]</target>
+      </trans-unit>
+      <trans-unit id="tool.output.quota_exceeded" resname="tool.output.quota_exceeded">
+        <source>tool.output.quota_exceeded</source>
+        <target>[scratch/ dépasse son quota de {quota} Mo : plus aucune écriture possible tant que tu ne supprimes pas des fichiers (rm)]</target>
+      </trans-unit>
+      <trans-unit id="tool.output.session_restarted" resname="tool.output.session_restarted">
+        <source>tool.output.session_restarted</source>
+        <target>(nouvelle session bash : répertoire courant et variables remis à zéro)</target>
+      </trans-unit>
+      <trans-unit id="tool.output.session_ended" resname="tool.output.session_ended">
+        <source>tool.output.session_ended</source>
+        <target>[la session bash a été arrêtée : la prochaine commande repart de zéro (répertoire courant, variables)]</target>
+      </trans-unit>
+      <trans-unit id="tool.output.cut" resname="tool.output.cut">
+        <source>tool.output.cut</source>
+        <target>[sortie tronquée : {shown} lignes affichées sur {total}, limite de {max} caractères pour ce modèle. Affine plutôt que de conclure : grep -c pour compter, un motif plus précis, -h sans les noms de fichiers, -m N, head ; ou awk pour calculer directement (sommes, regroupements).]</target>
+      </trans-unit>
+      <trans-unit id="tool.output.spaces" resname="tool.output.spaces">
+        <source>tool.output.spaces</source>
+        <target>[affichage : les suites d'espaces sont réduites à 2, les fichiers en contiennent davantage ; dans un motif grep ou awk, écris " +" entre les mots, ex. "Salaire +brut"]</target>
+      </trans-unit>
+      <trans-unit id="tool.output.find_hint" resname="tool.output.find_hint">
+        <source>tool.output.find_hint</source>
+        <target>[aucun fichier : -name ne compare que le NOM du fichier, jamais ses dossiers. Si le critère (une année, un mot) peut être dans un nom de dossier, relance avec -path, ex. find scratch -path '*2026*' ; ou liste les dossiers avec find scratch -type d.]</target>
+      </trans-unit>
+      <trans-unit id="tool.error.unreachable" resname="tool.error.unreachable">
+        <source>tool.error.unreachable</source>
+        <target>la sandbox ne répond pas ({cause}).</target>
+      </trans-unit>
+      <trans-unit id="tool.error.busy" resname="tool.error.busy">
+        <source>tool.error.busy</source>
+        <target>La sandbox est occupée par une autre commande, réessaie dans un instant.</target>
+      </trans-unit>
+      <trans-unit id="tool.error.full" resname="tool.error.full">
+        <source>tool.error.full</source>
+        <target>La sandbox est pleine : trop de conversations lancent des commandes en même temps, réessaie dans un instant.</target>
+      </trans-unit>
+      <trans-unit id="tool.error.command_invalid" resname="tool.error.command_invalid">
+        <source>tool.error.command_invalid</source>
+        <target>Commande invalide (texte non vide, au plus 10 000 octets).</target>
+      </trans-unit>
+      <trans-unit id="tool.error.workdir_invalid" resname="tool.error.workdir_invalid">
+        <source>tool.error.workdir_invalid</source>
+        <target>Répertoire de travail introuvable.</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.no_conversation" resname="tool.wikipedia.no_conversation">
+        <source>tool.wikipedia.no_conversation</source>
+        <target>wikipedia écrit l'article dans scratch/, qui n'existe que dans une conversation.</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.title_too_long" resname="tool.wikipedia.title_too_long">
+        <source>tool.wikipedia.title_too_long</source>
+        <target>titre trop long pour Wikipédia (255 octets au plus).</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.unavailable" resname="tool.wikipedia.unavailable">
+        <source>tool.wikipedia.unavailable</source>
+        <target>Wikipédia ne répond pas pour l'instant : réessaie plus tard, ou réponds sans.</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.not_found" resname="tool.wikipedia.not_found">
+        <source>tool.wikipedia.not_found</source>
+        <target>aucun article Wikipédia pour « {title} » (cherché en {languages}). Essaie un autre titre, plus court ou plus général.</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.then" resname="tool.wikipedia.then">
+        <source>tool.wikipedia.then</source>
+        <target>puis en</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.not_a_directory" resname="tool.wikipedia.not_a_directory">
+        <source>tool.wikipedia.not_a_directory</source>
+        <target>{path} n'est pas un dossier : renomme-le ou supprime-le, puis relance.</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.not_a_file" resname="tool.wikipedia.not_a_file">
+        <source>tool.wikipedia.not_a_file</source>
+        <target>{path} n'est pas un fichier : renomme-le ou supprime-le, puis relance.</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.cannot_write" resname="tool.wikipedia.cannot_write">
+        <source>tool.wikipedia.cannot_write</source>
+        <target>impossible d'écrire {path} (scratch/ plein ?).</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.usage" resname="tool.wikipedia.usage">
+        <source>tool.wikipedia.usage</source>
+        <target>wikipedia : à écrire au début de la commande, avec un seul titre entre guillemets. Exemples :
+  wikipedia "Tour Eiffel"
+  wikipedia "Tour Eiffel" | grep -i hauteur
+L'article reste ensuite dans scratch/wikipedia/ (Tour_Eiffel.txt) : relis-le avec grep, sed ou head.</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.file_header" resname="tool.wikipedia.file_header">
+        <source>tool.wikipedia.file_header</source>
+        <target>{title}
+Source : Wikipédia ({language}), {url}
+Licence : CC BY-SA 4.0, texte lu le {date}</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.overview_source" resname="tool.wikipedia.overview_source">
+        <source>tool.wikipedia.overview_source</source>
+        <target>Wikipédia ({language}) : {title}, {url}</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.overview_file" resname="tool.wikipedia.overview_file">
+        <source>tool.wikipedia.overview_file</source>
+        <target>Article entier dans {path} ({lines} lignes), licence CC BY-SA 4.0.</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.overview_sections" resname="tool.wikipedia.overview_sections">
+        <source>tool.wikipedia.overview_sections</source>
+        <target>Sections :</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.overview_read" resname="tool.wikipedia.overview_read">
+        <source>tool.wikipedia.overview_read</source>
+        <target>[lis une section : sed -n '/^== {example} ==/,/^== /p' {path} ; cherche un mot : grep -n -i 'mot' {path}]</target>
+      </trans-unit>
+      <trans-unit id="tool.wikipedia.example_section" resname="tool.wikipedia.example_section">
+        <source>tool.wikipedia.example_section</source>
+        <target>Titre</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

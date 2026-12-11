@@ -1,0 +1,1542 @@
+/* Harness-specific tweaks; most of the styling comes from Bootstrap. */
+
+/* A quiet outline button that follows the color mode (header, panels, composer): Bootstrap's btn-outline-secondary
+   is compiled with each theme's fixed grey (#444 in Darkly), unreadable on a dark theme. Built on Bootstrap's own
+   button variables, from the mode's colors; the themes themselves are never patched. */
+/* The compact delete cross (DeleteButton, conversation list): the color of its row's text, whatever the theme and the
+   row (white on the active one), as readable as the title. Applied explicitly: .btn-link's link color, or a theme's
+   .btn color, would win otherwise. */
+.btn-delete-compact,
+.btn-delete-compact:hover,
+.btn-delete-compact:focus-visible { color: inherit; }
+.btn-delete-compact { font-weight: 600; }
+/* Small controls reach WCAG's 24px minimum target (2.5.8), and 44px for a finger where the row has room (below):
+   the compact delete cross, the title's pencil and "cancel", the header's model chip, the file manager's per-entry
+   menu. */
+.btn-delete-compact,
+.btn-rename,
+.chat-header-chip,
+.file-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+}
+@media (pointer: coarse) {
+    /* The cross sits beside a row that is itself a link (stretched-link): no spacing exception, 44px. */
+    .btn-delete-compact,
+    .btn-rename,
+    .chat-header-chip,
+    .file-menu {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+}
+/* A tooltip whose text has line breaks (the "$" of chat/_usage.html.twig, data-bs-custom-class): one line each, as a
+   title showed them. Our own class on Bootstrap's tooltip, the theme's rules untouched. */
+.tooltip-lines .tooltip-inner { white-space: pre-line; }
+/* The default system prompt on the page "System prompt" (SystemPromptForm): its line breaks as the model gets them,
+   long words wrapped at 375px. */
+.system-prompt-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+/* A table of figures (OpenRouterCatalog): digits of the same width, so that a column's figures line up. */
+.table-figures td { font-variant-numeric: tabular-nums; }
+/* A scenario's trials at a glance (EvalSeriesView): one small square per trial, in the theme's success, danger and
+   warning colours; decorative, the counts are said in words in the next cell. */
+/* The eval list's boxes (EvalSeriesList): the label is the target, 24px, 44px for a finger (Modern Web Guidance,
+   checkbox and form-factor-adaptation). */
+/* As specific as Bootstrap's own cell padding rule, which it replaces: the label fills the cell. */
+.table > :not(caption) > * > .eval-select-cell {
+    width: 1%;
+    padding: 0;
+    vertical-align: middle;
+}
+.eval-select {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    padding: 0 0.25rem;
+    cursor: pointer;
+}
+@media (pointer: coarse) {
+    .eval-select {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+}
+
+/* A scenario's name keeps a readable width when a comparison adds columns: the table scrolls in its region instead. */
+.eval-scenario {
+    min-width: 10rem;
+}
+
+.eval-trials {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    max-width: 8rem;
+    vertical-align: middle;
+}
+.eval-trial {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 2px;
+    background-color: var(--bs-danger);
+}
+.eval-trial-ok { background-color: var(--bs-success); }
+/* Passed, with a dot for the "extra" tag; the squares are decorative, the count is written next to them (the dot is
+   gone in forced colors, where the square looks passed). */
+.eval-trial-extra { background: radial-gradient(circle, var(--bs-body-bg) 30%, var(--bs-success) 32%); }
+@media (forced-colors: active) {
+    .eval-trial { background-color: CanvasText; }
+    .eval-trial-ok, .eval-trial-extra { background: Canvas; border: 1px solid CanvasText; }
+}
+/* The header of the sorted column stands out, driven by aria-sort (the sortable-table guide) through Bootstrap's own
+   table variables, so every theme tints it with its primary colour. */
+.table > thead > tr > th[aria-sort] {
+    --bs-table-bg-state: var(--bs-primary-bg-subtle);
+    --bs-table-color-state: var(--bs-primary-text-emphasis);
+    border-bottom-color: var(--bs-primary);
+}
+/* A table inside a table's cell (a model's providers): as wide as its cell, never wider (width 0 + min-width 100 %:
+   it takes no part in the outer table's layout), scrolling on its own. */
+.table-nested {
+    /* Its visually hidden texts (absolutely positioned) scroll with it instead of widening the outer table. */
+    position: relative;
+    width: 0;
+    min-width: 100%;
+    overflow-x: auto;
+}
+/* Bootstrap Icons (symfony/ux-icons, ux_icon('bi:…'), assets/icons/bi/): inline SVGs in currentColor, 1em, decorative
+   (aria-hidden) beside a visible or visually hidden name. On a line of text, centred on it as their own font does;
+   in a flex button, never shrunk by a long label. */
+.bi {
+    vertical-align: -.125em;
+    flex-shrink: 0;
+}
+.btn-quiet {
+    /* The text in the page's own color (Minty's secondary grey on white read at 2.4:1), the border quieter. */
+    --bs-btn-color: var(--bs-body-color);
+    --bs-btn-border-color: var(--bs-secondary-color);
+    --bs-btn-hover-color: var(--bs-emphasis-color);
+    --bs-btn-hover-bg: var(--bs-secondary-bg);
+    --bs-btn-hover-border-color: var(--bs-body-color);
+    /* Its focus ring from the mode's emphasis color, its colored variants' too (3.8:1 at worst over the 26 themes):
+       the secondary color's ring vanished on Brite, Lux, Materia, Morph and Zephyr (1.0:1). */
+    --bs-btn-focus-shadow-rgb: var(--bs-emphasis-color-rgb);
+    --bs-btn-active-color: var(--bs-body-color);
+    --bs-btn-active-bg: var(--bs-tertiary-bg);
+    --bs-btn-active-border-color: var(--bs-body-color);
+    --bs-btn-disabled-color: var(--bs-secondary-color);
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-border-color: var(--bs-border-color);
+}
+/* Its colors applied explicitly: a theme may set .btn's color itself (Minty: ".btn, .btn:hover { color: #fff }"),
+   which outranks the variables above, white on a white page. Same specificity, app.css comes after the theme. */
+.btn-quiet { color: var(--bs-btn-color); }
+.btn-quiet:hover { color: var(--bs-btn-hover-color); }
+/* A quiet button that still says what it does by its color (with .btn-quiet: "Delete", "Disable", "Enable",
+   "Evaluate"…): text and border in the mode's *-text-emphasis (4.6:1 at worst over the 26 themes), hovered on its
+   *-bg-subtle (the pair Bootstrap's alerts use). Replaces btn-outline-primary/-danger/-success, whose text is the
+   theme's fixed color (~2:1 on Darkly or Minty). */
+.btn-quiet-primary {
+    --quiet-tone: var(--bs-primary-text-emphasis);
+    --quiet-tone-bg: var(--bs-primary-bg-subtle);
+}
+.btn-quiet-danger {
+    --quiet-tone: var(--bs-danger-text-emphasis);
+    --quiet-tone-bg: var(--bs-danger-bg-subtle);
+}
+.btn-quiet-success {
+    --quiet-tone: var(--bs-success-text-emphasis);
+    --quiet-tone-bg: var(--bs-success-bg-subtle);
+}
+.btn-quiet:is(.btn-quiet-primary, .btn-quiet-danger, .btn-quiet-success) {
+    --bs-btn-color: var(--quiet-tone);
+    --bs-btn-border-color: var(--quiet-tone);
+    --bs-btn-hover-color: var(--quiet-tone);
+    --bs-btn-hover-bg: var(--quiet-tone-bg);
+    --bs-btn-hover-border-color: var(--quiet-tone);
+    --bs-btn-active-color: var(--quiet-tone);
+    --bs-btn-active-bg: var(--quiet-tone-bg);
+    --bs-btn-active-border-color: var(--quiet-tone);
+    --bs-btn-disabled-color: var(--quiet-tone);
+    --bs-btn-disabled-border-color: var(--quiet-tone);
+}
+
+/* Close crosses (CloseButton component): Bootstrap draws .btn-close as a background picture
+   recolored by a filter in dark mode (invert), which assumes a black picture; Darkly, Cyborg, Solar, Superhero and
+   Quartz ship a white one, so in dark mode their cross would turn black on a dark background (~1.3:1). Ours is a
+   Bootstrap Icon in the mode's emphasis color (an alert's own text color in an alert: on a filled one, Flatly's
+   red, the emphasis color fell to black), no picture, no filter, more opaque than Bootstrap's 40–60 % (the body
+   color would have been fainter than the theme's own cross in Minty). The icon overflows the button's 1em box by
+   .125em on each side: bi:x-lg is drawn 2 units in from its edges, this gives it the size and stroke of Bootstrap's
+   cross (whose padding takes the overflow). */
+.btn-close.btn-close-text {
+    --bs-btn-close-bg: none;
+    --bs-btn-close-filter: none;
+    --bs-btn-close-opacity: .8;
+    --bs-btn-close-hover-opacity: 1;
+    color: var(--bs-emphasis-color);
+}
+.alert .btn-close.btn-close-text { color: inherit; }
+.btn-close-text > .bi {
+    display: block;
+    width: 1.25em;
+    height: 1.25em;
+    margin: -.125em;
+}
+
+/* Skip link (base.html.twig, Bootstrap's .visually-hidden-focusable): once focused, over the top left corner of the
+   page instead of pushing the menu down. */
+.skip-link:focus,
+.skip-link:focus-within {
+    position: fixed;
+    top: .5rem;
+    left: .5rem;
+    z-index: 1090;
+}
+
+/* Conversation thread. Mobile first: on a phone, an agent's bubble takes the whole width and a question nearly all
+   of it; from sm, both leave room on the side they do not belong to. */
+.chat-msg {
+    max-width: 100%;
+    padding: .6rem .9rem;
+    border-radius: 1rem;
+    background: var(--bs-body-bg);
+    box-shadow: var(--bs-box-shadow-sm);
+    /* A long word (URL, path, hash) wraps instead of widening the page at 375px. */
+    overflow-wrap: break-word;
+}
+/* Links and inline code may break anywhere: they are where unbroken strings live ("anywhere" on ordinary text would
+   also break short words of a narrow bubble). */
+.chat-msg :where(a, code),
+.chat-compaction :where(a, code) { overflow-wrap: anywhere; }
+/* The question: text in the mode's primary emphasis on its subtle background (5.8:1 at worst over the 26 themes, the
+   pair of Bootstrap's alerts); its links in the same color, underlined (the theme's link color fell to 1.5:1 on
+   Sandstone), and its inline code too (the theme's code pink, 2.5:1 on Lux). */
+.chat-user {
+    align-self: flex-end;
+    max-width: 90%;
+    background: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary-text-emphasis);
+}
+.chat-user a,
+.chat-user a:hover {
+    color: inherit;
+    text-decoration: underline;
+}
+.chat-user :not(pre) > code { color: inherit; }
+/* A highlighted block keeps the page's text color on its own background (the emphasis color read 3.2:1 on Slate's). */
+.chat-user pre[data-lang] { color: var(--bs-body-color); }
+@media (min-width: 576px) {
+    .chat-msg { max-width: 85%; }
+}
+/* A bubble out of view is not laid out nor painted (measured on 150 synthetic turns: 155 → 30 ms to show the
+   thread, 65 → 1 ms to lay it out again). Not on the last two turns: the page opens on them (#latest), and a skipped
+   element in view costs more than it saves. The size an unseen bubble takes is a guess until it has been drawn once,
+   then the browser remembers it ("auto"). Without scroll anchoring (Safari), scrolling up may jump when a bubble is
+   drawn: accepted. Ignored by browsers without content-visibility. */
+#thread > .chat-msg:not(:nth-last-child(-n + 4)) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 300px;
+}
+.chat-user .markdown > :last-child,
+.chat-assistant .markdown > :last-child {
+    margin-bottom: 0;
+}
+/* A block not shown yet (chat/_pending_block.html.twig): being written, or waiting to be
+   drawn; a Bootstrap skeleton about its size (a shape, lines), then "Show the code". Bootstrap's placeholder-glow
+   ignores prefers-reduced-motion: slowed down there rather than stopped, so the block still reads as busy (Modern Web
+   Guidance, spinner). */
+.answer-pending { margin: 0 0 1rem; }
+.answer-pending-room { position: relative; }
+.answer-pending-skeleton { display: flex; flex-direction: column; gap: .5rem; }
+/* Not drawn (assets/answer/pending.js): the skeleton keeps its room, still and faint, the message over it. */
+.answer-pending-failed .placeholder { animation: none; opacity: .15; }
+.answer-pending-failure {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0 .5rem;
+    text-align: center;
+}
+.answer-pending-code { margin-top: .5rem; }
+/* Its summary is a button like the shown blocks' "Show the code": no disclosure triangle (.btn makes it inline-block,
+   Safari still draws its own marker). */
+.answer-pending-code > summary::-webkit-details-marker { display: none; }
+.answer-pending-code > pre { margin: .5rem 0 0; }
+@media (prefers-reduced-motion: reduce) {
+    .answer-pending .placeholder { animation-duration: 6s; }
+}
+/* Mermaid diagrams (diagram_controller.js, chat/_diagram.html.twig): fitted to the bubble (Mermaid gives the SVG a
+   width of 100% up to its own size), a click on it enlarges it, "Show the code" below; the enlarged copy is drawn at its own size in
+   #enlarge-modal, whose body scrolls. */
+.markdown-diagram { margin: 0 0 1rem; }
+/* A diagram's drawing, a figure, a map or an image is itself the button that enlarges it (no "Enlarge"
+   under it): no button look, the focus ring kept; relative for its visually hidden name. */
+.markdown-enlarge {
+    position: relative; display: block; width: 100%; padding: 0; border: 0; background: none;
+    color: inherit; font: inherit; text-align: inherit;
+}
+/* Above Bootstrap's reboot ([type=button]:not(:disabled) { cursor: pointer }). */
+.markdown-enlarge:not(:disabled) { cursor: zoom-in; }
+.markdown-diagram-drawing svg { display: block; height: auto; margin-inline: auto; }
+.markdown-diagram-actions { display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin-top: .5rem; }
+.markdown-diagram .collapse > pre,
+.markdown-diagram .collapsing > pre { margin: .5rem 0 0; }
+/* Enlarged (#enlarge-modal, full screen): a diagram at its own size, the body scrolling both ways; a figure, a map or
+   an image (copied by assets/bootstrap/enlarge.js) as high as the body, measured as a size container rather than
+   guessed (--enlarge-ratio: its width over its height), a map's legend or a photo's credits under it.
+   Browser zoom and the system's text size enlarge the header, not the screen: fitted alone, the picture would shrink
+   as one zooms in. So it is never lower than 20rem, which grows with them: zoomed in, it grows up to the
+   body's width and the body scrolls down, never sideways. */
+.enlarge-modal-body { container-type: size; }
+/* The enlarged drawing (a diagram's SVG), not the icons of its buttons (.bi: "Play" stacked over its icon) */
+.enlarge-modal-body svg:not(.bi) { display: block; height: auto; margin: auto; }
+.enlarge-modal-body img {
+    display: block; margin-inline: auto; height: auto; max-width: none;
+    width: min(100%, max(100cqb, 20rem) * var(--enlarge-ratio, 1.5));
+}
+.enlarge-modal-body .markdown-map-legend { max-width: 40rem; margin-inline: auto; }
+.enlarge-modal-body > p { text-align: center; }
+
+/* Figures (```svg, chat/_figure.html.twig): an image as wide as the bubble up to 30rem, its
+   height from its viewBox; white like a sheet of paper (bg-white), whatever the theme. */
+.markdown-figure { margin: 0 0 1rem; }
+.markdown-figure > .markdown-enlarge { max-width: 30rem; }
+.markdown-figure-image { display: block; width: 100%; max-width: 30rem; height: auto; padding: .5rem; }
+.markdown-figure-actions { display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin-top: .5rem; }
+.markdown-figure .collapse > pre,
+.markdown-figure .collapsing > pre { margin: .5rem 0 0; }
+
+/* Maps (```map, chat/_map.html.twig): an image drawn by the server in its own colours, as wide
+   as the bubble up to 40rem (width/height attributes keep its place while it decodes), its legend under it. The
+   numbers and swatches repeat the map's colours, so forced colours leave them alone; their labels carry the meaning. */
+.markdown-map { margin: 0 0 1rem; }
+.markdown-map-title { font-weight: 600; margin-bottom: .25rem; }
+.markdown-map > .markdown-enlarge { max-width: 40rem; }
+.markdown-map-image { display: block; width: 100%; max-width: 40rem; height: auto; }
+.markdown-map-legend { margin: .5rem 0 .25rem; font-size: .875rem; }
+.markdown-map-legend li { display: flex; align-items: baseline; gap: .5rem; margin-bottom: .125rem; }
+.markdown-map-number,
+.markdown-map-swatch { flex: none; forced-color-adjust: none; }
+.markdown-map-number {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 1.5em; height: 1.5em; border-radius: 50%;
+    background: #b2182b; color: #fff; font-size: .8em; font-weight: 700;
+}
+.markdown-map-swatch {
+    width: 1.75em; height: .9em; border-radius: .2em;
+    border: 2px solid var(--map-color); background: color-mix(in oklab, var(--map-color) 45%, transparent);
+}
+.markdown-map-swatch-area { border-style: dashed; background: color-mix(in oklab, var(--map-color) 25%, transparent); }
+.markdown-map-swatch-line,
+.markdown-map-swatch-arrow { height: 0; border-width: 3px 0 0; border-radius: 0; background: none; align-self: center; }
+.markdown-map .markdown-figure-actions { align-items: center; }
+.markdown-map .collapse > pre,
+.markdown-map .collapsing > pre { margin: .5rem 0 0; }
+
+/* 3D scenes (```scene, chat/_scene.html.twig, docs/rendering.md): a 4:3 stage as wide as the bubble up to
+   40rem, on the theme's tertiary background, drawn by scene_controller.js. In the bubble the canvas takes no gesture
+   (pointer-events: none: a finger on it scrolls the thread, a tap reaches the stage, which enlarges it); full screen,
+   the canvas takes them all (touch-action: none, as a drawing surface: nothing else to scroll there). */
+.markdown-scene { margin: 0 0 1rem; }
+.markdown-scene-title { font-weight: 600; margin-bottom: .25rem; }
+.markdown-scene-stage {
+    position: relative; overflow: hidden; max-width: 40rem; aspect-ratio: 4 / 3;
+    background-color: var(--bs-tertiary-bg);
+}
+.markdown-scene-stage canvas, .markdown-scene-still { display: block; width: 100%; height: 100%; pointer-events: none; }
+.markdown-scene-placeholder, .markdown-scene-placeholder > .placeholder { display: block; width: 100%; height: 100%; }
+.markdown-scene-legend { display: flex; flex-wrap: wrap; gap: .125rem 1rem; margin: .5rem 0 .25rem; }
+/* A label of 80 characters without a space (the model's, SceneRequest::MAX_NAME) breaks rather than widen the page */
+.markdown-scene-legend > li { min-width: 0; overflow-wrap: anywhere; }
+.markdown-scene .markdown-figure-actions { align-items: center; }
+.markdown-scene .collapse > pre,
+.markdown-scene .collapsing > pre { margin: .5rem 0 0; }
+/* A label in the scene (three.js' CSS2DRenderer places it): the theme's colours, never a target */
+.markdown-scene-label {
+    padding: 0 .375rem; border-radius: var(--bs-border-radius-pill); font-size: .75rem; line-height: 1.5;
+    color: var(--bs-body-color); background-color: color-mix(in oklab, var(--bs-body-bg) 80%, transparent);
+    white-space: nowrap; pointer-events: none;
+}
+.markdown-scene-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* Full screen: the stage fills the body above its buttons */
+.enlarge-modal-body .markdown-scene-full { display: flex; flex-direction: column; height: 100cqb; }
+.enlarge-modal-body .markdown-scene-full-stage { position: relative; flex: 1; min-height: 0; background-color: var(--bs-tertiary-bg); }
+.enlarge-modal-body .markdown-scene-full-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.markdown-scene-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem .5rem; padding: .5rem; }
+.markdown-scene-controls .btn { white-space: nowrap; }
+@media (pointer: coarse) {
+    /* Icon-only buttons (btn-sm): 44px to the finger. No shrinking: a min-width replaces a flex item's "auto" one,
+       and "Play" would shrink under its text. */
+    .markdown-scene-controls .btn { min-width: 2.75rem; min-height: 2.75rem; flex-shrink: 0; }
+}
+
+/* Images (```image, chat/_image.html.twig, docs/rendering.md): a photo or a workspace image at its own size,
+   never wider than the bubble nor 30rem (width/height attributes keep its place while it loads), its caption and
+   credits under it. */
+.markdown-image { margin: 0 0 1rem; }
+/* An image of the workspace at its own size, never taller than most of the screen; a carousel's photos in one 4:3
+   frame, whole (portrait or landscape): its buttons below stay in place from one photo to the next. */
+.markdown-image > .markdown-enlarge { width: fit-content; max-width: min(100%, 30rem); }
+.markdown-image > .markdown-enlarge > .markdown-image-picture { display: block; max-width: 100%; max-height: 60svh; width: auto; height: auto; }
+.markdown-image .carousel { max-width: 30rem; }
+.markdown-image .carousel .markdown-image-picture {
+    display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain;
+    background-color: var(--bs-tertiary-bg);
+}
+.markdown-image-caption { margin-top: .375rem; }
+.markdown-image-credit { margin-top: .25rem; }
+.markdown-image .collapse > pre,
+.markdown-image .collapsing > pre { margin: .5rem 0 0; }
+
+/* The agent's questions (ChoicesForm, chat/_choices.html.twig): each answer a whole row of a
+   list group (the label is the target), a lone question's answers as buttons that wrap; 44px for a finger. */
+.chat-choices { min-width: 0; margin: 0 0 1rem; }
+.chat-choices-hint { margin-bottom: .25rem; }
+.chat-choice { display: flex; align-items: flex-start; gap: .75rem; cursor: pointer; }
+.chat-choice .form-check-input { flex-shrink: 0; margin-top: .2em; }
+.chat-choices[disabled] .chat-choice { cursor: default; }
+.chat-choices-other-label { margin: .75rem 0 .25rem; }
+.chat-choices-lone { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+.chat-choices-lone .btn { text-align: start; }
+.chat-choices-submit,
+.chat-choices-sent { margin: 0 0 .5rem; }
+@media (pointer: coarse) {
+    .chat-choice,
+    .chat-choices-lone .btn,
+    .chat-choices-submit .btn { min-height: 44px; }
+    .chat-choice { align-items: center; }
+    .chat-choice .form-check-input { margin-top: 0; }
+}
+
+/* Markdown tables (App\Markdown\MarkdownTablesExtension), wrapped in a .table-responsive div. */
+.markdown .table-responsive { margin-bottom: 1rem; }
+.markdown table { border-collapse: collapse; font-size: .9em; }
+.markdown th, .markdown td {
+    padding: .25rem .6rem;
+    border: 1px solid var(--bs-border-color);
+}
+.markdown thead th { background: var(--bs-tertiary-bg); }
+/* A Markdown image is a link, never an <img> (App\Markdown\ImagesAsLinksExtension): marked as one by its icon (bi:image,
+   rendered by ImageLinkRenderer), spaced by a margin rather than a character, which a selection would copy. */
+.markdown-image-link > .bi { margin-inline-end: .3em; }
+/* Where an external link leads, in plain text after it (App\Markdown\ExternalLinksExtension): a phone has no hover.
+   In the text's own color, readable wherever the text is (question bubble included); a long host wraps anywhere. */
+.markdown-link-host {
+    font-size: .875em;
+    overflow-wrap: anywhere;
+}
+/* File manager (FileManager): a file's name, a folder's button, a breadcrumb step and a preview's summary are targets
+   of 24px at least (WCAG 2.5.8: list rows, not links inside a sentence); text in small type is 21px tall. */
+.file-name,
+.file-breadcrumb .btn-link,
+.files-preview > summary { padding-block: .2rem; }
+/* An entry's name may wrap, never push its menu out of the row. */
+.file-text { min-width: 0; }
+.file-icon {
+    flex-shrink: 0;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+/* "Send files": the input is visually hidden, its focus ring shows on its label. */
+.file-pick:has(.file-pick-input:focus-visible) > label { box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color); }
+.file-pick.is-invalid > label { border-color: var(--bs-form-invalid-border-color); }
+.file-pick-busy { opacity: .6; }
+/* Files dragged over the manager (file_drop_controller.js): the whole area is the drop zone. */
+.file-drop-target.is-dragging {
+    outline: 2px dashed var(--bs-primary);
+    outline-offset: -.5rem;
+}
+@media (pointer: coarse) {
+    /* 44px to the finger: the toolbar's buttons and the menu's items. */
+    .file-manager .btn-sm { min-height: 2.75rem; }
+    .file-manager .dropdown-item { padding-block: .75rem; }
+}
+/* Image preview of the file manager (chat_file_preview, app_file_preview), folded under its file. */
+.files-preview > summary { cursor: pointer; }
+.files-preview img {
+    display: block;
+    max-width: 100%;
+    max-height: 16rem;
+    margin: .25rem 0 .5rem;
+}
+.chat-tool {
+    font-size: .85rem;
+    padding-left: .5rem;
+    border-left: 3px solid var(--bs-secondary-border-subtle);
+}
+/* The call's line (tool, id), then what it was given, indented below. */
+.chat-tool-arguments { margin: .15rem 0 0 1rem; }
+/* One bubble per turn (TranscriptBuilder::fold()): the agent's texts, folded command rows, notes, in order. */
+.chat-bubble {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+.chat-bubble .chat-text .markdown > :last-child { margin-bottom: 0; }
+/* A text right before command rows is set in: a rule of position in the bubble, never of
+   how the model works. A running turn's rows not stored yet are .chat-tool, not .chat-commands. */
+.chat-bubble > .chat-text:has(+ .chat-commands, + .chat-tool) {
+    padding-left: 1rem;
+}
+/* 2.5rem from sm: on a phone, it would leave the text a column of about 200px. */
+@media (min-width: 576px) {
+    .chat-bubble > .chat-text:has(+ .chat-commands, + .chat-tool) {
+        padding-left: 2.5rem;
+    }
+}
+/* The other texts are the answer: brought forward by an accent bar (same positional rule). Not the text being
+   written: whether commands follow it is not known yet. */
+.chat-bubble > .chat-text:not(.chat-partial):not(:has(+ .chat-commands, + .chat-tool)) {
+    padding-left: .75rem;
+    border-left: 3px solid var(--bs-primary-border-subtle);
+}
+.chat-commands > summary,
+.chat-refused > summary { cursor: pointer; }
+/* A touch target of 24px at least (WCAG 2.5.8): a line of small text is 21px. */
+.chat-refused > summary { padding-block: .25rem; }
+.chat-tool .markdown pre {
+    max-height: 20rem;
+    margin-bottom: 0;
+}
+/* Debug mode: technical id of a stored message (chat/_message_id.html.twig), top right of a bubble. */
+.chat-msg-id {
+    float: right;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0 0 .25rem .5rem;
+    padding: 0;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    /* Its "i" (bi:info) in the middle of the ring; 1em of this size: the "i" stands about 9px tall. */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: copy;
+}
+.chat-msg-id:hover { color: var(--bs-body-color); border-color: var(--bs-secondary-color); }
+.chat-msg-id.copied { color: var(--bs-success-text-emphasis); border-color: var(--bs-success); }
+/* In a bubble, the "i" floats in the bubble's right margin at the top of its text, like the turn's "$" at the
+   bottom: it never pushes or wraps the text. The bubble keeps that margin (2rem) when it shows one. */
+.chat-user, .chat-bubble > .chat-text { position: relative; }
+.chat-user > .chat-msg-id, .chat-bubble > .chat-text > .chat-msg-id {
+    position: absolute;
+    float: none;
+    margin: 0;
+}
+.chat-user > .chat-msg-id { top: .6rem; right: .45rem; }
+/* On the question's blue, the default grey ring disappears: a disc of the page's background, ringed in blue. */
+.chat-user > .chat-msg-id { background: var(--bs-body-bg); border-color: var(--bs-primary-border-subtle); }
+.chat-user > .chat-msg-id:hover { border-color: var(--bs-primary); }
+.chat-bubble > .chat-text > .chat-msg-id { top: 0; right: -1.55rem; }
+.chat-user:has(> .chat-msg-id), .chat-bubble:has(> .chat-text > .chat-msg-id) { padding-right: 2rem; }
+/* What model calls cost (chat/_usage.html.twig): a "$", the figures in its tooltip. Floating at the
+   bottom right of a turn's bubble (.chat-turn-usage); the whole conversation's is in the composer's "Context". */
+.chat-usage {
+    /* Its "$" (bi:currency-dollar, 1em of this font size) in the middle of the ring. */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 50%;
+    color: var(--bs-secondary-color);
+    font-size: .7rem;
+    line-height: 1;
+    /* A click unfolds its figures: the hand of anything clickable, not the help cursor. */
+    cursor: pointer;
+}
+.chat-usage:hover, .chat-usage:focus-visible { color: var(--bs-body-color); border-color: var(--bs-secondary-color); }
+/* The "$" is the summary of a <details>: its title shows on hover, a tap or a click shows the same three lines in a
+   bubble above it (a finger has no hover). */
+.chat-usage-details { position: relative; display: inline-block; }
+.chat-usage-details > summary { list-style: none; }
+.chat-usage-details > summary::-webkit-details-marker { display: none; }
+.chat-usage-details[open] > .chat-usage { color: var(--bs-body-color); border-color: var(--bs-secondary-color); }
+.chat-usage-figures {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + .35rem);
+    z-index: 5;
+    width: max-content;
+    max-width: 16rem;
+    padding: .35rem .6rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background: var(--bs-body-bg);
+    box-shadow: var(--bs-box-shadow-sm);
+    color: var(--bs-body-color);
+    font-size: .8rem;
+    line-height: 1.4;
+    text-align: left;
+    white-space: pre-line;
+}
+.chat-turn-usage { line-height: 1; }
+/* A turn's "$" floats in its bubble, at the bottom right; the bubble keeps room for it on the right, so it never
+   covers text. */
+.chat-bubble { position: relative; }
+/* Room on the right and below: the last text's "i" (top right) and the "$" never overlap, even on one line. */
+.chat-bubble:has(> .chat-turn-usage) { padding-right: 2rem; padding-bottom: 1.75rem; }
+.chat-bubble > .chat-turn-usage {
+    position: absolute;
+    right: .45rem;
+    bottom: .45rem;
+}
+/* Copy a bubble as Markdown (chat/_copy.html.twig): two squares (bi:copy), at the bubble's bottom right, left of
+   the "$" when there is one. The bubble keeps room below it, so it never covers text. */
+.chat-copy {
+    position: absolute;
+    right: .45rem;
+    bottom: .45rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    font-size: .9rem;
+    line-height: 1;
+    cursor: copy;
+}
+.chat-copy:hover, .chat-copy:focus-visible { color: var(--bs-body-color); }
+/* Its three icons, one shown by the controller's state class: copied, a check mark in place of the squares; failed, a
+   cross; never the color alone (clipboard_controller.js says it aloud too). */
+.chat-copy:not(.copied) > .chat-copy-done,
+.chat-copy:not(.copy-failed) > .chat-copy-fail,
+.chat-copy:is(.copied, .copy-failed) > .chat-copy-idle { display: none; }
+.chat-copy.copied { color: var(--bs-success-text-emphasis); }
+.chat-copy.copy-failed { color: var(--bs-danger-text-emphasis); }
+/* No secure context (plain http from another device): nothing could be copied, no button (clipboard_controller.js). */
+html[data-clipboard="none"] .chat-copy { display: none; }
+/* A copy button with its name written (the admin's reset link, PasswordResetLink): the same three icons, the same rule. */
+.btn-copy:not(.copied) > .copy-done,
+.btn-copy:not(.copy-failed) > .copy-fail,
+.btn-copy:is(.copied, .copy-failed) > .copy-idle { display: none; }
+html[data-clipboard="none"] .btn-copy { display: none; }
+/* Speaker, copy and "$" are 1.1rem wide, their centres 1.5rem (24px) apart: WCAG 2.5.8's spacing for targets under
+   24px, with a mouse too. */
+.chat-bubble:has(> .chat-turn-usage) > .chat-copy { right: 1.95rem; }
+.chat-user:has(> .chat-copy), .chat-bubble:has(> .chat-copy) { padding-bottom: 1.75rem; }
+/* Read the answer aloud (chat/_listen.html.twig): a speaker left of the copy button. Its waves pulse while the first
+   chunk is being synthesized, in the theme's primary color while it plays. */
+.chat-listen {
+    position: absolute;
+    right: 1.95rem;
+    bottom: .45rem;
+    line-height: 1;
+}
+.chat-bubble:has(> .chat-turn-usage) > .chat-listen { right: 3.45rem; }
+.btn-listen {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--bs-secondary-color);
+}
+.btn-listen:hover, .btn-listen:focus-visible { color: var(--bs-body-color); }
+/* Playing: a ring around the speaker as well as the color (never the color alone); a border, which forced colors
+   keep (they drop box-shadow), on a pseudo-element, so that the focus outline stays its own. */
+.btn-listen { position: relative; }
+.btn-listen.playing { color: var(--bs-primary); }
+.btn-listen.playing::after {
+    content: "";
+    position: absolute;
+    inset: -.2rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+}
+.btn-listen.failed { color: var(--bs-danger-text-emphasis); }
+/* Its waves: the first two paths of bi:volume-up (far, then middle; the third is the speaker and its near wave),
+   a locked file of assets/icons/bi/, whose order IconsTest guards. */
+.btn-listen.loading .bi path:nth-child(-n + 2) { animation: listen-pulse 1s ease-in-out infinite alternate; }
+.btn-listen.loading .bi path:first-child { animation-delay: .3s; }
+@keyframes listen-pulse { from { opacity: .2; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .btn-listen.loading .bi path:nth-child(-n + 2) { animation: none; opacity: .5; }
+}
+/* A finger (touch screens): the "$" and the copy button reach WCAG's 24px minimum target (2.5.8), the bubble keeps
+   room for them. */
+@media (pointer: coarse) {
+    .chat-usage { width: 1.5rem; height: 1.5rem; font-size: .8rem; }
+    .chat-copy { width: 1.5rem; height: 1.5rem; }
+    .chat-bubble:has(> .chat-turn-usage) > .chat-copy { right: 2.25rem; }
+    .btn-listen { width: 1.5rem; height: 1.5rem; }
+    .chat-listen { right: 2.25rem; }
+    .chat-bubble:has(> .chat-turn-usage) > .chat-listen { right: 4.05rem; }
+    .chat-bubble:has(> .chat-turn-usage) { padding-right: 2.25rem; }
+    .chat-user:has(> .chat-copy), .chat-bubble:has(> .chat-copy), .chat-bubble:has(> .chat-turn-usage) { padding-bottom: 2.15rem; }
+}
+.chat-tool .chat-msg-id {
+    float: none;
+    margin: 0 .25rem;
+    vertical-align: middle;
+}
+
+/* Code blocks highlighted server-side by tempest/highlight (App\Markdown\CodeHighlightExtension).
+   VS Code palette (Light+ / Dark+): clearly distinct hues (blue, brick, green, purple);
+   Bootstrap's "emphasis" colours were all too dark to tell apart. Some hues darkened (light) or lightened (dark) to
+   read at 4.5:1 at least on the block's --bs-secondary-bg in each of the 26 themes (4.51 at
+   worst, Simplex's green). */
+:root {
+    --hl-keyword: #8f00b5;
+    --hl-property: #0451a5;
+    --hl-string: #a31515;
+    --hl-green: #07704a;
+    --hl-number: #07704a;
+    --hl-function: #6b5220;
+    --hl-type: #1b6a80;
+    --hl-comment: #006b00;
+}
+[data-bs-theme="dark"] {
+    --hl-keyword: #d7a4d2;
+    --hl-property: #9cdcfe;
+    --hl-string: #dda78a;
+    --hl-green: #b5cea8;
+    --hl-number: #b5cea8;
+    --hl-function: #dcdcaa;
+    --hl-type: #4ec9b0;
+    --hl-comment: #8bb876;
+}
+.markdown pre[data-lang] {
+    --code-padding-inline: .75rem;
+    padding: .5rem var(--code-padding-inline);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background: var(--bs-secondary-bg);
+    white-space: pre-wrap;
+}
+/* A ```math block once rendered (math_controller.js): a formula wider than the bubble scrolls in its own box, never
+   the page (a phone is 375 px wide); the same space below as the code block it replaces. */
+.markdown .math-block {
+    overflow-x: auto;
+    margin-bottom: 1rem;
+}
+/* Line numbers of a block of more than 3 lines (HighlightedCodeBlockRenderer): drawn by
+   CSS in the block's start padding, never part of the text (a selection copies the code alone; the bubble's copy
+   button copies the stored Markdown), skipped by screen readers (`/ ""`, after a plain fallback for browsers without
+   it: not Baseline Widely available yet). The lines stay inline with their line breaks between them (block lines
+   would add a blank line to a copied selection), so each number is placed at its line's own height (absolute,
+   vertical static position) and a wrapped line continues after the numbers' column, at 375px too.
+   Color: the emphasis color at 60 %, 5.0:1 at worst on the block over the 26 themes (Slate, dark): read as text,
+   not as decoration (they are referred to: "line 12"); --bs-secondary-color fell to 2.0:1 (Morph). */
+.markdown pre.has-line-numbers {
+    --line-number-width: 2ch;
+    position: relative;
+    padding-inline-start: calc(var(--code-padding-inline) + var(--line-number-width) + 1ch);
+    counter-reset: line;
+}
+.markdown pre.has-line-numbers:has(> .line:nth-child(100)) { --line-number-width: 3ch; }
+.markdown pre.has-line-numbers:has(> .line:nth-child(1000)) { --line-number-width: 4ch; }
+.markdown pre.has-line-numbers > .line { counter-increment: line; }
+.markdown pre.has-line-numbers > .line::before {
+    content: counter(line);
+    content: counter(line) / "";
+    position: absolute;
+    inset-inline-start: var(--code-padding-inline);
+    width: var(--line-number-width);
+    text-align: end;
+    color: rgba(var(--bs-emphasis-color-rgb), .6);
+    font-variant-numeric: tabular-nums;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.hl-keyword { color: var(--hl-keyword); }
+.hl-property { color: var(--hl-property); }
+.hl-value, .hl-literal, .hl-string { color: var(--hl-string); }
+.hl-number { color: var(--hl-number); }
+.hl-function { color: var(--hl-function); }
+.hl-type, .hl-generic, .hl-variable { color: var(--hl-type); }
+.hl-comment { color: var(--hl-comment); font-style: italic; }
+.hl-attribute { font-style: italic; }
+.hl-addition { color: var(--hl-green); background: var(--bs-success-bg-subtle); }
+.hl-deletion { color: var(--hl-keyword); background: var(--bs-danger-bg-subtle); }
+/* JSON: tempest tags keys as "keyword" and braces as "property"; keys in blue, strings in brick. */
+pre[data-lang="json"] .hl-keyword { color: var(--hl-property); font-weight: 600; }
+pre[data-lang="json"] .hl-value { color: var(--hl-string); }
+pre[data-lang="json"] .hl-property { color: var(--bs-body-color); }
+/* Compaction: horizontal rule with the label in the middle, the details unfold below. */
+.chat-compaction > summary {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    cursor: pointer;
+    list-style: none;
+}
+.chat-compaction > summary::before,
+.chat-compaction > summary::after {
+    content: "";
+    flex: 1;
+    border-top: 1px dashed var(--bs-secondary-border-subtle);
+}
+.chat-compaction .markdown > :last-child {
+    margin-bottom: 0;
+}
+
+/* A page in sections (templates/layout/sections.html.twig: the administration, "My preferences"), mobile
+   first: below lg, one column and the sections' menu is a drawer (Bootstrap offcanvas-lg) opened
+   by .sections-nav-toggle; from lg, the menu is a sticky column on the left. */
+.sections-nav {
+    --bs-offcanvas-width: min(22rem, 85vw);
+}
+/* The content of a section never widens the page: a table scrolls in its own frame (.table-responsive). */
+.sections-content {
+    min-width: 0;
+}
+/* A form stays readable on a wide screen: its labels in a column, its fields not 1,000px long. */
+.admin-form {
+    max-width: 48rem;
+}
+@media (pointer: coarse) {
+    .sections-nav .nav-link,
+    .sections-nav-toggle {
+        min-height: 2.75rem;
+    }
+    /* Admin section "Failures": its "Delete" buttons and the folded location, 44px to the finger. */
+    .admin-failures-actions .btn-sm,
+    .admin-failures .btn-sm {
+        min-height: 2.75rem;
+    }
+    .admin-failures summary {
+        padding-block: .75rem;
+    }
+}
+@media (min-width: 992px) {
+    .sections-layout {
+        display: grid;
+        grid-template-columns: 14rem minmax(0, 1fr);
+        gap: 1.5rem;
+        align-items: start;
+    }
+    .sections-nav {
+        position: sticky;
+        top: 1rem;
+    }
+}
+
+/* Conversation pages (templates/chat/layout.html.twig), mobile first: below xl, one column, and the conversations are a
+   drawer (Bootstrap offcanvas-xl; the same drawer is on every other page, base.html.twig). From xl, two columns,
+   conversations | page, and the conversations fold (panels_controller.js) from their buttons; folded, the panel is gone
+   entirely. No right panel: the files are the header's "Files", the context is the composer's "Context". */
+.chat-main {
+    min-width: 0;
+}
+/* The conversations panel is a floating card framed like the composer: a fine
+   border, 1rem corners, a shadow, the page's background, detached from the window's edges, as a drawer and as a column.
+   A drawer leaves a strip of the page visible on a phone (Bootstrap's 400px is wider than the screen). Our own classes
+   on the drawer, as specific as Bootstrap's .offcanvas.offcanvas-start, which they follow; the theme's rules untouched. */
+.chat-drawer,
+.chat-panel {
+    --bs-offcanvas-width: min(22rem, 85vw);
+}
+.chat-drawer.offcanvas,
+.chat-panel.offcanvas-xl {
+    top: .5rem;
+    bottom: .5rem;
+    left: .5rem;
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    border-radius: 1rem;
+    box-shadow: var(--bs-box-shadow);
+}
+/* The panel's content scrolls inside the drawer, under its header. */
+.chat-panel-body {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 0 var(--bs-offcanvas-padding-x) var(--bs-offcanvas-padding-y);
+}
+@media (min-width: 1200px) {
+    .chat-layout {
+        display: flex;
+        align-items: flex-start;
+        gap: 1.5rem;
+    }
+    .chat-main {
+        flex: 1 1 auto;
+    }
+    .chat-panel.offcanvas-xl {
+        flex: 0 0 17rem;
+        position: sticky;
+        top: 1rem;
+        bottom: auto;
+        left: auto;
+        max-height: calc(100dvh - 2rem);
+        margin-bottom: 1rem;
+        padding: .75rem;
+        overflow-y: auto;
+        /* At the end of a long list, the wheel does not go on to scroll the thread. */
+        overscroll-behavior: contain;
+        /* Bootstrap makes an offcanvas-xl column's background transparent (!important): the card's is an image. */
+        background-image: linear-gradient(var(--bs-body-bg), var(--bs-body-bg));
+    }
+    .chat-panel-body {
+        padding: 0;
+        overflow-y: visible;
+    }
+    /* Folding is a desktop state: below xl, the cookie never hides a drawer. */
+    .chat-panel.folded {
+        display: none;
+    }
+}
+/* A fold button shows a sidebar, open (inset) or folded, by its own state. The header's one is there only to bring
+   a folded panel back (from xl): while the panel is open, its button is at its top. */
+.chat-panel-toggle[aria-expanded="false"] .chat-panel-open,
+.chat-panel-toggle[aria-expanded="true"] .chat-panel-closed,
+.chat-panel-toggle-header {
+    display: none;
+}
+@media (min-width: 1200px) {
+    .chat-panel-toggle-header[aria-expanded="false"] {
+        display: inline-block;
+    }
+}
+/* The panel's content (ConversationList): a quiet "New conversation" aligned like the rows, a search pill with its
+   magnifier, rounded rows without borders, the open one on the theme's subtle primary instead of its solid color. The
+   list group's own variables, set on our container (the theme's rules untouched). */
+.conversation-new {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    --bs-btn-border-color: transparent;
+    text-align: start;
+}
+.conversation-search {
+    position: relative;
+}
+.conversation-search-icon {
+    position: absolute;
+    top: 50%;
+    left: .75rem;
+    transform: translateY(-50%);
+    color: var(--bs-secondary-color);
+    pointer-events: none;
+}
+.conversation-search .form-control {
+    padding-left: 2.25rem;
+}
+.conversation-list .list-group {
+    --bs-list-group-bg: transparent;
+    --bs-list-group-border-width: 0;
+    --bs-list-group-action-hover-bg: var(--bs-secondary-bg);
+    --bs-list-group-action-active-bg: var(--bs-secondary-bg);
+    --bs-list-group-active-bg: var(--bs-primary-bg-subtle);
+    --bs-list-group-active-color: var(--bs-emphasis-color);
+    --bs-list-group-active-border-color: transparent;
+    gap: 2px;
+    /* Our rows are transparent and spaced, inside the panel's own card: a theme may frame the list itself, through
+       literal values rather than the variables above (Sketchy: a #333 background and border, once dark text on dark;
+       Quartz: a glass pane; Morph: an inset shadow; Zephyr: a shadow). */
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.conversation-list .list-group-item {
+    border: 0;
+    border-radius: .6rem;
+}
+@media (pointer: coarse) {
+    .conversation-new {
+        min-height: 2.75rem;
+    }
+}
+
+/* Message composer (templates/chat/_message_form.html.twig): one framed box, text on top, then
+   attach | model | send. The form is display: contents so that its fields are items of the box's grid
+   (the attachments input must stay outside the form, see the template). */
+.composer {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas:
+        "text text text text"
+        "files files files files"
+        "attach agent context send";
+    align-items: center;
+    gap: .25rem .5rem;
+    padding: .5rem .5rem .5rem .75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+    background: var(--bs-body-bg);
+    box-shadow: var(--bs-box-shadow);
+}
+.composer:focus-within {
+    border-color: var(--bs-primary-border-subtle);
+}
+/* The text area has no ring of its own (below): the box shows its focus, an outline in the mode's primary emphasis
+   (3.6:1 at worst over the 26 themes, on the dock's background). Only for the text area: the buttons have theirs. */
+.composer:has(textarea:focus-visible) {
+    outline: 2px solid var(--bs-primary-text-emphasis);
+    outline-offset: 2px;
+}
+.composer:has(.is-invalid) {
+    border-color: var(--bs-danger);
+}
+.composer > form {
+    display: contents;
+}
+/* The composer is our own frame: its text area stays transparent, in the page's text color, focused or not. A theme
+   styles .form-control as a field of its own (white with dark text in Darkly, also on :focus, which outranks a plain
+   ".composer textarea"). */
+.composer textarea.form-control,
+.composer textarea.form-control:focus {
+    background-color: transparent;
+    color: var(--bs-body-color);
+}
+/* The text area, its visually hidden label and its error (chat/_message_form.html.twig). */
+.composer-text { grid-area: text; }
+.composer textarea {
+    min-height: 3.5rem;
+    /* dvh: the phone's address bar and on-screen keyboard (interactive-widget=resizes-content) change it. */
+    max-height: 40dvh;
+    padding: .25rem 0;
+    border: 0;
+    /* Without field-sizing (Baseline 2026 only), rows="3": the writer may drag it taller. */
+    resize: vertical;
+    background: transparent;
+    box-shadow: none !important;
+    /* Grows with its text where supported. */
+    field-sizing: content;
+}
+@supports (field-sizing: content) {
+    .composer textarea { resize: none; }
+}
+.composer-files { grid-area: files; }
+.composer-files ul:empty { display: none; }
+.composer-file {
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: normal;
+}
+.composer-attach { grid-area: attach; }
+/* The input is visually hidden but keeps the keyboard focus: the label shows it. */
+.composer-attach-input:focus-visible + .composer-attach {
+    box-shadow: 0 0 0 .25rem rgba(var(--bs-emphasis-color-rgb), .5);
+}
+/* The model: a Bootstrap dropdown (dropup: the composer sits at the bottom). min-width: 0 lets the grid's 1fr column
+   shrink it on a phone; the name is cut with an ellipsis, never the caret. */
+.composer-agent {
+    grid-area: agent;
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+}
+.composer-agent-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    max-width: 100%;
+}
+/* A single model: its name as quiet text, where the toggle's would be (same size, padding and icon), not a control. */
+.composer-agent-name,
+.composer-agent-name-shown {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    max-width: 100%;
+    min-width: 0;
+}
+.composer-agent-name {
+    padding: calc(.25rem + 1px) calc(.5rem + 1px);
+    font-size: .875rem;
+    color: var(--bs-secondary-color);
+}
+.composer-agent-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* As wide as its longest name (not the toggle's width, its containing block), never wider than the screen (Popper
+   keeps it inside), scrolled when the list is long; a name longer than that wraps. */
+.composer-agent-menu {
+    width: max-content;
+    max-width: min(22rem, calc(100vw - 2rem));
+    max-height: min(20rem, 50dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.composer-agent-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+/* A fixed slot for the chosen one's check, so that the names stay aligned. */
+.composer-agent-check {
+    flex: none;
+    display: inline-flex;
+    width: 1rem;
+}
+.composer-send {
+    grid-area: send;
+    border-radius: 50%;
+}
+/* Stop, only while a turn runs: one more column, left of send, so that a thumb on send does not hit it. */
+.composer:has(.composer-stop) {
+    grid-template-columns: auto 1fr auto auto auto;
+    grid-template-areas:
+        "text text text text text"
+        "files files files files files"
+        "attach agent context stop send";
+}
+/* Microphone ("Conversations vocales", step 3): one more column, left of send (and of stop). Shown only once the
+   microphone controller found one in the browser: it flags <html> (data-microphone="available"), which neither
+   Turbo nor Live replace; a hidden attribute removed by the controller came back with a Live re-render after Back. */
+html:not([data-microphone="available"]) .composer-mic { display: none; }
+html[data-microphone="available"] .composer:has(.composer-mic) {
+    grid-template-columns: auto 1fr auto auto auto;
+    grid-template-areas:
+        "text text text text text"
+        "files files files files files"
+        "attach agent context mic send";
+}
+html[data-microphone="available"] .composer:has(.composer-mic):has(.composer-stop) {
+    grid-template-columns: auto 1fr auto auto auto auto;
+    grid-template-areas:
+        "text text text text text text"
+        "files files files files files files"
+        "attach agent context stop mic send";
+}
+/* The composer's "Context" (ContextButton): a ring filled as the context is, then its
+   percentage, as tall as its neighbours; the ring turns to the theme's warning past the compaction threshold, which the
+   panel's bar and the percentage say too (never the color alone). The ring is a conic gradient cut out by a mask: no
+   hand-written <svg> (IconsTest), and a forced-colors mode drops it, the percentage stays. */
+.composer-context {
+    grid-area: context;
+    align-self: center;
+}
+.composer-context-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    height: 2rem;
+    padding: 0 .5rem;
+    border-radius: 1rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.context-ring {
+    --context-tone: var(--bs-primary);
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: none;
+    border-radius: 50%;
+    background: conic-gradient(var(--context-tone) var(--context, 0%), var(--bs-border-color) 0);
+    mask: radial-gradient(farthest-side, transparent calc(100% - .2rem), #000 calc(100% - .2rem + .5px));
+}
+.composer-context-toggle.over .context-ring { --context-tone: var(--bs-warning); }
+/* The panel above it: as wide as a phone allows, its sections apart by a rule. */
+.composer-context-menu {
+    width: min(22rem, calc(100vw - 2rem));
+    padding-block: .25rem;
+}
+/* The panel lives in the composer's stacking context (z-index 2), under the floating header (3): while it is open the
+   composer goes above, or a short thread (the composer high on the page) hides the panel's top behind the header
+   (seen at 768px). */
+.composer-dock:has(.composer-context-menu.show) {
+    z-index: 4;
+}
+.composer-context-section {
+    padding: .5rem 1rem;
+}
+.composer-context-section + .composer-context-section {
+    border-top: var(--bs-border-width) solid var(--bs-border-color-translucent);
+}
+.composer-context-title {
+    margin: 0;
+    font-size: .875rem;
+    font-weight: 600;
+}
+.composer-context-figures {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .1rem 1rem;
+}
+.composer-context-figures dt { font-weight: normal; color: var(--bs-secondary-color); }
+.composer-context-figures dd { margin: 0; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) {
+    .composer-context-toggle { height: 2.75rem; }
+}
+.composer-stop {
+    grid-area: stop;
+    border-radius: 50%;
+}
+.composer-mic {
+    grid-area: mic;
+    border-radius: 50%;
+    /* A long press listens for "Okay Nabu": no text selection nor callout on touch screens, no double-tap zoom. */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+}
+/* Listening for the wake word: a steady ring in the theme's primary color (a recording pulses in danger instead); the
+   status badge says it too, never the color alone. */
+.composer-mic.listening {
+    box-shadow: 0 0 0 2px var(--bs-primary);
+}
+/* Recording: the controller swaps btn-quiet for Bootstrap's btn-danger (the theme's own text on its danger color), and
+   a ring pulses out of it: a pseudo-element animated on transform and opacity (the compositor's, no repaint), only
+   for those who did not ask for less motion. */
+.composer-mic { position: relative; }
+@media (prefers-reduced-motion: no-preference) {
+    .composer-mic.recording::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border: 2px solid var(--bs-danger);
+        border-radius: 50%;
+        pointer-events: none;
+        animation: mic-pulse 1.2s ease-out infinite;
+    }
+}
+/* Asking for the microphone, or transcribing: aria-disabled (not disabled, which drops the keyboard focus). */
+.composer-mic[aria-disabled="true"] {
+    opacity: var(--bs-btn-disabled-opacity);
+    cursor: default;
+}
+@keyframes mic-pulse {
+    from { transform: scale(1); opacity: .6; }
+    to { transform: scale(1.5); opacity: 0; }
+}
+/* What the microphone is doing, on the composer's top-left border (the "thinking" badge is on the right). */
+.composer-mic-status {
+    position: absolute;
+    top: 0;
+    left: 1.25rem;
+    transform: translateY(-50%);
+    max-width: calc(100% - 9rem);
+    padding: .1rem .6rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-secondary-color);
+    font-size: .875rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* Idle: visually hidden, never display: none, which would take its live region out of the accessibility tree (the
+   next state would then not be announced). The recipe of Bootstrap's .visually-hidden. */
+.composer-mic-status:not(.active) {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+}
+.composer-mic-status.recording { color: var(--bs-danger-text-emphasis); border-color: var(--bs-danger-border-subtle); }
+.composer-attach,
+.composer-stop,
+.composer-mic,
+.composer-send {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+}
+/* A finger: attach and send at 44px, and every field at 16px, below which iOS Safari zooms
+   into the page when it gets the focus (form-*-sm are 14px: the catalog's search). The model's toggle and its items
+   are 44px tall too. */
+@media (pointer: coarse) {
+    .composer-attach,
+    .composer-stop,
+    .composer-mic,
+    .composer-send {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+    .composer-agent-toggle,
+    .composer-agent-menu .dropdown-item {
+        min-height: 2.75rem;
+    }
+    input.form-control,
+    select.form-select,
+    textarea.form-control {
+        font-size: 16px;
+    }
+}
+/* "Thinking" badge on the top-right border while a turn runs. Otherwise visually hidden (Bootstrap's .visually-hidden,
+   set by the template), never display: none: it is a live region, which must stay in the accessibility tree. */
+.composer-status {
+    position: absolute;
+    top: 0;
+    right: 1.25rem;
+    transform: translateY(-50%);
+    padding: .1rem .6rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-secondary-color);
+    font-size: .8rem;
+}
+/* With three columns, the page fills the window (body > main > .chat-layout > .chat-main, each a flex column):
+   a short thread still leaves the composer at the bottom, and the new conversation's composer is centred.
+   Stacked (below xl), the panels already make the page taller: plain flow. */
+@media (min-width: 1200px) {
+    body:has(.chat-layout) {
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+    }
+    body:has(.chat-layout) > main,
+    .chat-main {
+        display: flex;
+        flex-direction: column;
+    }
+    body:has(.chat-layout) > main,
+    .chat-layout,
+    .chat-main > .chat-conversation,
+    .chat-main > .chat-new {
+        flex: 1 0 auto;
+    }
+    .chat-main {
+        align-self: stretch;
+    }
+    .chat-conversation {
+        display: flex;
+        flex-direction: column;
+    }
+    .chat-conversation > .composer-dock {
+        margin-top: auto;
+    }
+}
+/* Conversation page: the header floats at the top of the window (chat/_model.html.twig), the composer at the bottom,
+   the thread scrolls between them. One row: the title is cut ("…") rather than wrapping. Frosted glass over the
+   thread (below, with the dock), else opaque, the page's own background. A shadow once stuck where scroll-state queries
+   exist (progressive enhancement: elsewhere it sticks the same, without it). */
+.chat-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-bottom: .75rem;
+    background: var(--bs-tertiary-bg);
+    container: chat-header / scroll-state;
+}
+.chat-header-row {
+    min-height: 2.75rem;
+    padding-block: .375rem;
+}
+.chat-header .conversation-title,
+.chat-header .conversation-title h1 {
+    min-width: 0;
+}
+/* The title gives way first: the model keeps its width, up to its own limit. */
+.chat-header-model {
+    flex-shrink: 0;
+    max-width: 14rem;
+}
+/* The site's menu joins the header once the site bar has scrolled away (follow_controller.js; d-xl-none beats it
+   from xl). */
+.chat-header-menu {
+    display: none;
+}
+/* "Files" (FilesButton) closes the row, at the window's top right. */
+.chat-files {
+    margin-inline-start: auto;
+}
+.chat-files-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    border-radius: 1rem;
+}
+@media (pointer: coarse) {
+    .chat-files-button { min-width: 2.75rem; min-height: 2.75rem; justify-content: center; }
+}
+html.site-nav-away .chat-header-menu {
+    display: inline-block;
+}
+@container chat-header scroll-state(stuck: top) {
+    .chat-header-row {
+        box-shadow: 0 .5rem .5rem -.5rem rgb(0 0 0 / .35);
+    }
+}
+/* What gets the focus, or a find-in-page match, is scrolled clear of the header too (WCAG 2.4.11): its height, kept
+   by follow_controller.js, else a safe estimate. */
+html:has(.chat-header) {
+    scroll-padding-top: var(--chat-header-height, 4rem);
+}
+/* Conversation page: docked at the bottom of the window, the thread scrolls under it. */
+/* Without a right panel the column is wide: the thread and the composer keep readable
+   lines, 48rem centred like a new conversation's composer; the header keeps the column's width ("Files" at its end). */
+#thread,
+#model-unavailable,
+.composer-dock > * {
+    max-width: 48rem;
+    margin-inline: auto;
+}
+.composer-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 1rem 0;
+    background: linear-gradient(to bottom, transparent, var(--bs-tertiary-bg) 1rem);
+}
+/* Frosted glass: the header and the dock blur the thread that scrolls under them instead of
+   painting a color over it, so a theme that paints the page with an image (Quartz, Vapor: a gradient on body) shows
+   through rather than a dark band. The blur is drawn by a pseudo-element: on the element itself, backdrop-filter
+   would make it the containing block of its fixed descendants, and a mask on it would fade the composer too. The
+   dock's blur ramps in over its top padding (modern-web-guidance "teaser"). backdrop-filter is Baseline 2024 only:
+   elsewhere both keep the opaque backgrounds above. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .chat-header,
+    .composer-dock {
+        background: transparent;
+    }
+    .chat-header::before,
+    .composer-dock::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        -webkit-backdrop-filter: blur(1rem);
+        backdrop-filter: blur(1rem);
+    }
+    .composer-dock::before {
+        mask-image: linear-gradient(to bottom, transparent, #000 1rem);
+    }
+    /* The header keeps most of the page's color over its blur, always, not only when hovered or focused. */
+    .chat-header::before {
+        background-color: rgba(var(--bs-tertiary-bg-rgb), .5);
+    }
+}
+/* What gets the focus, or a match of find-in-page, is scrolled clear of the docked composer (WCAG 2.4.11): the
+   dock's height, kept by follow_controller.js, else a safe estimate. The end of the thread is unaffected: #latest
+   sits at the page's very end, and the follow controller's scrollTo() ignores scroll padding. */
+html:has(.composer-dock) {
+    scroll-padding-bottom: var(--composer-dock-height, 10rem);
+}
+/* A conversation opened on a bubble (#message-<id>, a search result) or on #latest: Turbo scrolls to the anchor with
+   the page's scroll behavior, smooth by Bootstrap's reboot. A smooth scroll keeps the destination computed on the
+   first layout, where the bubbles out of view (content-visibility) still have their estimated size: at 375 px, it
+   could end a few hundred pixels past the bubble. Instant, the browser's scroll anchoring follows the bubble as
+   the others take their real size. The thread's own scrolls are instant already (follow_controller.js). */
+html:has(#thread) {
+    scroll-behavior: auto;
+}
+/* New conversation: an empty page, the composer centred in the column. */
+.chat-new {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    /* svh: the smallest viewport (address bar shown), so the centred composer does not move as the bar hides. */
+    min-height: 50svh;
+    width: 100%;
+    max-width: 48rem;
+    margin-inline: auto;
+}
+/* The conversation's title (ConversationTitle) takes the header's free width, and may shrink below its content's
+   (a long title wraps, the model name and the delete button stay on the right). */
+.conversation-title { min-width: 0; }
+/* The title's pencil and bin sit against the title and each other (they belong to it): narrower than the 44px of
+   other small controls, 24px wide (WCAG 2.5.8) and 32px for a finger, still 44px high there. */
+.conversation-title-row .btn-rename,
+.conversation-title-row .btn-delete-compact {
+    min-width: 1.5rem;
+}
+.conversation-title-row h1 {
+    margin-inline-end: .25rem;
+}
+@media (pointer: coarse) {
+    .conversation-title-row .btn-rename,
+    .conversation-title-row .btn-delete-compact {
+        min-width: 2rem;
+    }
+}
+/* Its pencil, "cancel" and bin (DeleteButton compact): quiet, in the secondary text color of the theme, the body
+   color on hover. */
+.btn-rename,
+.chat-header-chip,
+.conversation-title .btn-delete-compact { color: var(--bs-secondary-color); font-weight: normal; }
+.btn-rename:hover, .btn-rename:focus-visible,
+.chat-header-chip:hover, .chat-header-chip:focus-visible,
+.conversation-title .btn-delete-compact:hover,
+.conversation-title .btn-delete-compact:focus-visible { color: var(--bs-body-color); }
+/* The field being edited looks like the title it replaces: same font, the page's background and color, no box,
+   only an underline in the theme's primary color (danger when invalid). */
+.conversation-title-input.form-control {
+    /* The theme's own heading font, from its .h4 wrapper (ConversationTitle). */
+    font: inherit;
+    padding: 0 0 .1rem;
+    color: var(--bs-body-color);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid var(--bs-primary);
+    border-radius: 0;
+}
+.conversation-title-input.form-control:focus { box-shadow: none; }
+/* Its underline is there focused or not: an outline says it has the focus (same color as the composer's). */
+.conversation-title-input.form-control:focus-visible {
+    outline: 2px solid var(--bs-primary-text-emphasis);
+    outline-offset: 2px;
+}
+.conversation-title-input.form-control.is-invalid { border-bottom-color: var(--bs-form-invalid-border-color); background-image: none; }
+/* Its error under it in the page's normal size, not the heading's. */
+.conversation-title .h4 .invalid-feedback { font-size: .875rem; font-weight: 400; }
+
+/* Forced colors (Windows high contrast): the browser drops backgrounds' gradients and every box-shadow, and replaces
+   our colors with the user's. Our own elements keep a frame, a focus and their states, in system colors; the focus of
+   Bootstrap's own components stays the theme's (vendor). */
+@media (forced-colors: active) {
+    /* A bubble was only a background and a shadow. */
+    .chat-msg { border: 1px solid CanvasText; }
+    /* The dock's gradient is dropped, and the glass of both may be: the thread would show through. */
+    .chat-header,
+    .composer-dock { background: Canvas; }
+    /* Our focus rings were box-shadows. */
+    .btn-quiet:focus-visible,
+    .composer-attach-input:focus-visible + .composer-attach {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+    .composer:has(textarea:focus-visible),
+    .conversation-title-input.form-control:focus-visible { outline-color: Highlight; }
+    /* States: the speaker being read, the microphone recording (btn-danger's fill is dropped): a ring, still, in the
+       system's highlight. */
+    .btn-listen.playing { color: Highlight; }
+    .btn-listen.playing::after { border-color: Highlight; }
+    .composer-mic.recording::after {
+        content: "";
+        position: absolute;
+        inset: -.25rem;
+        border: 2px solid Highlight;
+        border-radius: 50%;
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
+}

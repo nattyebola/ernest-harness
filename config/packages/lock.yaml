@@ -1,0 +1,5 @@
+framework:
+    # Locks in Valkey, shared between the site (php), the worker and the console. Every lock of
+    # the harness has a TTL. A Valkey restart drops the locks held: accepted, the turn table decides alone which worker
+    # runs a turn (TurnRepository); a lock only narrows a rare race.
+    lock: '%app.valkey_url%'

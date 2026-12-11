@@ -1,0 +1,14 @@
+EXEMPLE SAS                                                 BULLETIN DE SALAIRE
+12 avenue des Tests                                         Période du 01/03/2026 au 28/03/2026
+
+Désignation                                       Base           Taux             Montant
+Salaire de base                                  151.67          22.55            3 420.89
+Prime d'ancienneté                            3 420.89           3.00              102.63
+Prime exceptionnelle                                                                659.86
+Salaire brut                                                                      4 183.38
+Sécurité sociale plafonnée                  4 183.38          6.900              288.65
+Net à payer avant impôt                                                         3 263.04
+
+                Heures            Brut   Net imposable    Total versé
+Mois            151.67        4 183.38        3 426.19        3 263.04
+Année          455.01       11 230.42        9 208.94        8 759.73

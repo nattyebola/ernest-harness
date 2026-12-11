@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{#
+ # Conversation pages (new conversation, conversation): the user's conversations on the left, the page beside them.
+ # Mobile first: below xl, one column, and the conversations are a drawer (Bootstrap
+ # offcanvas-xl) opened from the menu. From xl, two columns, and the conversations fold, entirely, from the button at
+ # their top; folded, their button is in the page's header (chat/_panel_toggle.html.twig); the panels controller keeps
+ # it in a cookie, read here so that the page renders already folded (no flash). The panel is a floating card, framed
+ # like the composer. No right panel: the files are the header's "Files", the context is the composer's "Context".
+ # Blocks: chat_main, chat_modals.
+ #}
+{% block main_class %}container-fluid px-lg-4{% endblock %}
+{# The skip link's target is the middle column, past the conversations column that precedes it from xl. #}
+{% block main_id %}{% endblock %}
+
+{# The conversations drawer is the left column here: the menu's entry opens it below xl, and hides from xl. #}
+{% block conversations_drawer %}{% endblock %}
+{% block conversations_nav_class %} d-xl-none{% endblock %}
+
+{% block body %}
+{% set panels_cookie = 'chat_panels' %}
+{% set folded = (app.request.cookies.get(panels_cookie) ?? '')|split('.') %}
+<div class="chat-layout" data-controller="panels" data-panels-cookie-value="{{ panels_cookie }}">
+    {% set left = 'left' in folded %}
+    <aside class="chat-panel chat-panel-left offcanvas-xl offcanvas-start{{ left ? ' folded' }}" tabindex="-1" id="conversations" aria-labelledby="conversations-title" data-panels-target="panel" data-side="left">
+        {% include 'chat/_drawer_header.html.twig' with {id: 'conversations', title: 'nav.conversations'|trans} %}
+        {# From xl: the panel's title and its fold button (chat/_panel_toggle.html.twig). #}
+        <div class="d-none d-xl-flex align-items-center justify-content-between gap-2 mb-2">
+            <h2 class="chat-panel-title h6 mb-0">{{ 'nav.conversations'|trans }}</h2>
+            {% include 'chat/_panel_toggle.html.twig' with {side: 'left', place: 'panel'} %}
+        </div>
+        <div class="chat-panel-body" id="chat-panel-left">
+            <twig:ConversationList id="conversation-list" :currentId="conversation is defined ? conversation.id.toRfc4122 : null" />
+        </div>
+    </aside>
+
+    <div class="chat-main" id="content">
+        {% block chat_main %}{% endblock %}
+    </div>
+</div>
+
+{# An answer's diagram, figure, map or image, enlarged: the picture is itself
+   the button that opens it (Bootstrap's data API, which gives the focus back to it). Full screen at every width,
+   over the side panels; titled by the button's data-enlarge-title. A diagram's copy is drawn by the diagram controller
+   at its own size, a figure, map or image copied by assets/bootstrap/enlarge.js, fitted to the screen. The body
+   scrolls both ways, reachable by keyboard. #}
+<div class="modal fade" id="enlarge-modal" tabindex="-1" aria-labelledby="enlarge-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="enlarge-modal-title" data-enlarge-title>{{ 'chat.diagram.title'|trans }}</h1>
+                <twig:CloseButton dismiss="modal" />
+            </div>
+            <div class="modal-body enlarge-modal-body" tabindex="0" role="region" aria-labelledby="enlarge-modal-title" data-enlarge-body></div>
+        </div>
+    </div>
+</div>
+{# The page's own modals: outside the drawers (an offcanvas's transform would hold a modal inside it). #}
+{% block chat_modals %}{% endblock %}
+{% endblock %}

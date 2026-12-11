@@ -1,0 +1,7 @@
+{#
+    usd(amount): dollars with two decimals, or up to four below a cent (a turn often costs a fraction of a cent).
+    Usage: {% from 'chat/_macros.html.twig' import usd %} … {{ usd(0.0017) }}
+#}
+{% macro usd(amount) -%}
+    {{- amount|format_currency('USD', amount > 0 and amount < 0.01 ? {min_fraction_digit: 2, max_fraction_digit: 4} : {}) -}}
+{%- endmacro %}

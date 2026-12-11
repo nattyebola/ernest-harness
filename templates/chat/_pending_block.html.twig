@@ -1,0 +1,36 @@
+{#
+    A block not shown yet: being written in
+    a running turn, or, in a final answer, waiting for the browser to draw it (a diagram, a formula: their controller
+    replaces this element, [data-answer-pending], with the drawing; when it cannot draw it, the skeleton stays, still,
+    with a message over it: assets/answer/pending.js).
+    A Bootstrap skeleton about the size of the block (App\Markdown\Block\Placeholder: a shape of the block's
+    proportions, lines), so the bubble grows once when the block is shown; never the model's text hidden: its code is
+    under "Show the code", a <details> that grows as it is written and stays open across Live re-renders (matched by
+    id). Busy and named for screen readers by an indeterminate <progress> (Modern Web Guidance, spinner), the skeleton
+    itself hidden from them.
+    segment: its TextSegment (type, text, pending); id: unique on the page.
+#}
+{%- set placeholder = segment.pending -%}
+<div class="answer-pending" data-answer-pending aria-busy="true">
+    <progress class="visually-hidden" aria-label="{{ placeholder.label|trans }}"></progress>
+    <div class="answer-pending-room"{% if placeholder.maxWidth %} style="max-width: {{ placeholder.maxWidth }}"{% endif %}>
+        <div class="answer-pending-skeleton placeholder-glow" aria-hidden="true">
+            {%- if placeholder.heightPercent -%}
+                <div class="ratio" style="--bs-aspect-ratio: {{ placeholder.heightPercent }}%"><span class="placeholder rounded"></span></div>
+            {%- endif -%}
+            {%- if placeholder.lines > 0 -%}
+                {%- for line in 1..placeholder.lines -%}
+                    <span class="placeholder placeholder-lg rounded col-12"></span>
+                {%- endfor -%}
+            {%- endif -%}
+        </div>
+        {# Shown by assets/answer/pending.js when the browser could not draw the block: over the skeleton, which keeps its
+           room (no jump), the code still under "Show the code". #}
+        <p class="answer-pending-failure small fst-italic" data-answer-pending-failure hidden>{{ 'chat.pending.failed'|trans }}</p>
+    </div>
+    <details class="answer-pending-code" id="{{ id }}">
+        {#- The same button as the shown blocks' "Show the code" (no jump when the block replaces this one). -#}
+        <summary class="btn btn-sm btn-quiet">{{ ux_icon('bi:code-slash', {class: 'bi me-1'}) }}{{ 'chat.diagram.code'|trans }}</summary>
+        {{ segment.text|fenced_code(segment.type.language)|markdown_to_html }}
+    </details>
+</div>

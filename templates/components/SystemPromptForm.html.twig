@@ -1,0 +1,84 @@
+{# data-focus-invalid: a refused save takes the focus to the first field in error (assets/live/focus.js). #}
+<div{{ attributes.defaults({'data-focus-invalid': ''}) }}>
+    {% set locales = form.texts|keys %}
+    {# The languages are Bootstrap tabs in one frame: its own tab plugin (roving tabindex, arrow
+       keys, aria-selected), never a hand-written one. The page's language is shown first; Live's morphing keeps the
+       tab chosen since (it re-applies the classes Bootstrap changed). #}
+    {% set shown = app.request.locale in locales ? app.request.locale : locales|first %}
+    {% if this.global %}
+        <h2 class="h5" id="default-prompt-title">{{ 'admin.system_prompt.default'|trans }}</h2>
+        <p class="small text-body-secondary">{{ 'admin.system_prompt.default_help'|trans }}</p>
+        <div class="card mb-4">
+            <div class="card-header">
+                <div class="nav nav-tabs card-header-tabs" role="tablist" aria-labelledby="default-prompt-title">
+                    {% for locale in locales %}
+                        <button type="button" class="nav-link{{ locale == shown ? ' active' }}" id="default-prompt-tab-{{ locale }}" data-bs-toggle="tab" data-bs-target="#default-prompt-{{ locale }}" role="tab" aria-selected="{{ locale == shown ? 'true' : 'false' }}"{% if locale != shown %} tabindex="-1"{% endif %} lang="{{ locale }}">{{ form.texts[locale].vars.label }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="tab-content">
+                {% for locale, text in this.defaults %}
+                    {# tabindex: a panel without anything focusable is reached by Tab (Modern Web Guidance, tabs). #}
+                    <figure class="tab-pane mb-0{{ locale == shown ? ' active show' }}" id="default-prompt-{{ locale }}" role="tabpanel" aria-labelledby="default-prompt-tab-{{ locale }}" tabindex="0" lang="{{ locale }}">
+                        {# The text as the model receives it: its line breaks kept. #}
+                        <blockquote class="card-body mb-0 small system-prompt-text">{{ text }}</blockquote>
+                    </figure>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% form_theme form 'form/admin_layout.html.twig' %}
+    {# Not .admin-form's width: a prompt is long, its text areas take the whole width. #}
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'save'}}) }}
+                {# Above the tabs, not in the admin forms' label column: the frame of the texts takes the whole width. #}
+                <div class="mb-3">{{ form_widget(form.overridden) }}</div>
+                {# Kept in the page when unticked (hidden): the texts typed stay, ticking again shows them. #}
+                <div id="system-prompt-texts"{% if not this.overriding %} hidden{% endif %}>
+                    {% set refused = form.texts.vars.errors|length > 0 %}
+                    <p class="form-text mt-0" id="system-prompt-help">
+                        {{- 'admin.system_prompt.text_help'|trans -}}
+                        {%- for locale, from in this.inherited %} {{ ('admin.system_prompt.inherits.' ~ from)|trans({language: form.texts[locale].vars.label}) }}{% endfor -%}
+                    </p>
+                    {{ form_errors(form) }}
+                    {# "No text at all" is an error of the texts together: each one is marked and described by it, the
+                       focus goes to the first one shown (data-focus-invalid). #}
+                    <div id="system-prompt-error"{% if refused %} class="mb-3"{% endif %}>{{ form_errors(form.texts) }}</div>
+                    {# A text refused on its own (too long) opens its tab. #}
+                    {% set erring = locales|filter(locale => form.texts[locale].vars.errors|length > 0) %}
+                    {% set current = erring is empty ? shown : erring|first %}
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <div class="nav nav-tabs card-header-tabs" role="tablist" aria-label="{{ 'admin.system_prompt.languages'|trans }}">
+                                {% for locale in locales %}
+                                    <button type="button" class="nav-link{{ locale == current ? ' active' }}" id="system-prompt-tab-{{ locale }}" data-bs-toggle="tab" data-bs-target="#system-prompt-pane-{{ locale }}" role="tab" aria-selected="{{ locale == current ? 'true' : 'false' }}"{% if locale != current %} tabindex="-1"{% endif %} lang="{{ locale }}">{{ form.texts[locale].vars.label }}</button>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="tab-content">
+                            {% for locale in locales %}
+                                {% set field = form.texts[locale] %}
+                                <div class="tab-pane{{ locale == current ? ' active show' }}" id="system-prompt-pane-{{ locale }}" role="tabpanel" aria-labelledby="system-prompt-tab-{{ locale }}">
+                                    <div class="card-body">
+                                        {# The tab says the language; the field keeps a label of its own for forms' sake. #}
+                                        {{ form_label(field, null, {label_attr: {class: 'visually-hidden'}}) }}
+                                        {{ form_widget(field, refused ? {attr: {'aria-invalid': 'true', class: 'is-invalid', 'aria-describedby': 'system-prompt-help system-prompt-error'}} : {}) }}
+                                        {{ form_errors(field) }}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {{ form_rest(form) }}
+                <button class="btn btn-primary" data-loading="addAttribute(disabled)">{{ 'action.save'|trans }}</button>
+            {{ form_end(form) }}
+        </div>
+        {% set updated = this.updated %}
+        {% if updated %}
+            <div class="card-footer small text-body-secondary">{{ 'admin.system_prompt.changed_by'|trans({by: updated.updatedBy, date: updated.updatedAt|format_datetime('short', 'short', timezone: app.user.timezone)}) }}</div>
+        {% endif %}
+    </div>
+</div>

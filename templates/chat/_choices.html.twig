@@ -1,0 +1,58 @@
+{#
+    One ```choices block (App\Markdown\Block\ChoicesBlock). Its question is the text just above it.
+    segment: its TextSegment (block: the Choices, number); prefix: the form's id; form, questions, lone, answerable,
+    given: from ChoicesForm. Outside the form (no stored message to answer): the block as written.
+    Lone (one question, one answer, no free answer): a button per answer, a click sends it (an explicit action: Modern
+    Web Guidance never sends a form on a radio change). Otherwise a fieldset named by its legend: radio buttons (one
+    answer) or check boxes (several), each row a whole label (a large target for a finger), then the free answer.
+    Answered: the boxes ticked as sent, the fieldset disabled. Passed over: disabled, nothing ticked.
+#}
+{% if not (form ?? false) %}
+    {{ segment.text|fenced_code('choices')|markdown_to_html }}
+{% else %}
+{% set choices = segment.block %}
+{% set n = segment.number %}
+{% set name = prefix ~ '-q' ~ n %}
+{% set total = questions|length %}
+{% set answer = given ? given.answer(n) : null %}
+{% if lone %}
+    <div class="chat-choices chat-choices-lone" role="group" aria-label="{{ 'chat.choices.answer'|trans }}">
+        {%- for option in choices.options -%}
+            {% set picked = answer and loop.index0 in answer.chosen %}
+            <button type="button" class="btn {{ picked ? 'btn-primary' : 'btn-quiet btn-quiet-primary' }}"
+                {%- if answerable %} data-action="live#action follow#sent" data-live-action-param="choose" data-live-option-param="{{ loop.index0 }}"{% else %} disabled{% endif %}>
+                {%- if picked -%}{{ ux_icon('bi:check2', {class: 'bi me-1'}) }}<span class="visually-hidden">{{ 'chat.choices.chosen'|trans }} </span>{%- endif -%}
+                {{- option -}}
+            </button>
+        {%- endfor -%}
+    </div>
+{% else %}
+    <fieldset class="chat-choices"{{ answerable ? '' : ' disabled' }}>
+        {# Named for assistive technologies only: the model numbers its questions in its own text, just above. #}
+        <legend class="visually-hidden">
+            {{- (total > 1 ? 'chat.choices.question' : 'chat.choices.answer')|trans({number: n + 1, count: total}) -}}
+            {%- if choices.multiple %} {{ 'chat.choices.several'|trans }}{% endif -%}
+        </legend>
+        {%- if choices.multiple -%}
+            <p class="chat-choices-hint small text-body-secondary" aria-hidden="true">{{ 'chat.choices.several'|trans }}</p>
+        {%- endif -%}
+        {%- if choices.options is not empty -%}
+            <div class="list-group">
+                {%- for option in choices.options -%}
+                    {% set id = name ~ '-o' ~ loop.index0 %}
+                    <label class="list-group-item chat-choice" for="{{ id }}">
+                        <input class="form-check-input" type="{{ choices.multiple ? 'checkbox' : 'radio' }}" id="{{ id }}" name="{{ name }}" value="{{ loop.index0 }}"
+                            {%- if answerable %} data-model="norender|chosen.{{ n }}"{% elseif answer and loop.index0 in answer.chosen %} checked{% endif %}>
+                        <span>{{ option }}</span>
+                    </label>
+                {%- endfor -%}
+            </div>
+        {%- endif -%}
+        {%- if choices.free -%}
+            <label class="form-label chat-choices-other-label" for="{{ name }}-other">{{ (choices.options is empty ? 'chat.choices.your_answer' : 'chat.choices.other')|trans }}</label>
+            <textarea class="form-control" id="{{ name }}-other" rows="2" maxlength="{{ constant('App\\Chat\\ChoiceAnswers::MAX_OTHER_LENGTH') }}"
+                {%- if answerable %} data-model="norender|others.{{ n }}"{% endif %}>{{ answer ? answer.other }}</textarea>
+        {%- endif -%}
+    </fieldset>
+{% endif %}
+{% endif %}

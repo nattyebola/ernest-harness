@@ -1,0 +1,22 @@
+{#
+    The composer's microphone: one touch starts recording, a second one
+    stops it and sends the audio to chat_transcription; Escape cancels; recording stops by itself after 60 s. The text
+    then goes into the text area, or is sent right away, as the account wants (microphone_controller.js, on the
+    composer). Shown only when the browser gives a microphone (not over plain http from another device): the
+    controller flags <html> with data-microphone="available" and app.css shows the button (a flag, not a hidden
+    attribute: Live put the server's attribute back on a re-render after Back).
+    A long press (pointer, or Enter/Space held) listens for "Okay Nabu" in the browser; the
+    hint below describes it to assistive technologies, the controller keeps it current.
+    Inside the composer's grid, left of send; its status shows on the composer's top-left border.
+#}
+{# Always rendered (empty and visually hidden when idle, never display: none): a live region announces only changes
+   to an element already in the accessibility tree. The recording's duration is not announced every second
+   (aria-hidden). #}
+<span class="composer-mic-status" data-microphone-target="badge"><span role="status" data-microphone-target="status"></span> <span aria-hidden="true" data-microphone-target="time"></span></span>
+<button type="button" class="composer-mic btn btn-sm btn-quiet"
+        data-bs-toggle="tooltip" data-bs-title="{{ 'chat.microphone'|trans }} · {{ 'chat.microphone_wake_hint'|trans }}" aria-label="{{ 'chat.microphone'|trans }}"
+        aria-describedby="composer-mic-hint" data-microphone-target="button"
+        data-action="microphone#toggle pointerdown->microphone#press pointerup->microphone#unpress pointerleave->microphone#unpress pointercancel->microphone#unpress contextmenu->microphone#menu keydown->microphone#keydown keyup->microphone#keyup keydown@window->microphone#cancel:capture">
+    {{ ux_icon('bi:mic-fill', {width: '1rem', height: '1rem'}) }}
+</button>
+<span id="composer-mic-hint" class="visually-hidden" data-microphone-target="hint">{{ 'chat.microphone_wake_hint'|trans }}</span>

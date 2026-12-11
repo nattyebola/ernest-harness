@@ -1,0 +1,83 @@
+# The site's security headers, on every response of Symfony.
+# A header the controller already set is kept where it matters: the workspace files' own
+# "Content-Security-Policy: sandbox" (ConversationFileController) is never replaced (nelmio adds a CSP only when the
+# response has none). The Mercure hub (/.well-known/mercure) is answered by Caddy, not Symfony: none of this applies
+# to it. HSTS and the redirection to HTTPS in production only (when@prod below). Tests: SecurityHeadersTest.
+nelmio_security:
+    # X-Frame-Options for the browsers that ignore frame-ancestors: no page of the site may be framed, not even by
+    # itself (clickjacking from localhost:<another port>, which is same-site).
+    clickjacking:
+        paths:
+            '^/.*': DENY
+
+    content_type:
+        nosniff: true
+
+    referrer_policy:
+        enabled: true
+        policies:
+            - 'strict-origin-when-cross-origin'
+
+    # The microphone stays allowed to the site itself (composer); everything else the site never uses is off.
+    permissions_policy:
+        enabled: true
+        policies:
+            microphone: ['self']
+            camera: []
+            geolocation: []
+            payment: []
+            usb: []
+
+    # No popup flow (OAuth, payment) relies on window.opener: same-origin rather than same-origin-allow-popups.
+    cross_origin_isolation:
+        enabled: true
+        paths:
+            '^/': { coop: 'same-origin' }
+
+    csp:
+        enabled: true
+        # Not on assets (/assets/…), as in prod where Caddy serves them: a worker runs under its own script's policy,
+        # and the wake word's library builds functions with `new Function` (assets/microphone/wake_word_worker.js).
+        # A script or a stylesheet carries no CSP of its own anyway; the page's policy applies to what it loads.
+        request_matcher: App\Security\NotAnAsset
+        # X-Content-Security-Policy: Internet Explorer's header, useless today.
+        compat_headers: false
+        # Violation reports (report-uri of the enforced policy) are logged in the "csp" channel by CspReportController
+        # (rate limited per client). Only the "csp-report" format of report-uri: nelmio does not read the Reporting
+        # API's (report-to), so no Reporting-Endpoints header.
+        report_endpoint:
+            log_channel: csp
+            log_level: warning
+        # Enforced: scripts only by the page's nonce (csp_nonce('script') in base.html.twig, on the import map and its
+        # entry point), and whatever they load ('strict-dynamic': Stimulus' lazy controllers, KaTeX, and the wake
+        # word's worker and audio worklet, script-like requests that no parser inserted). Inline styles stay allowed
+        # (Bootstrap, Live and Turbo set style attributes); images from the site or data: (Bootstrap's icons, the
+        # favicon), and the photos of ```image blocks from Wikimedia's thumbnails (Wikimedia trusted for showing photos;
+        # docs/rendering.md); audio from the site or blob: (answers read aloud, the voice sample); fetches (Live,
+        # Mercure: same origin, MERCURE_PUBLIC_URL) to the site only.
+        # In debug (dev, test), Symfony's ErrorListener removes it from an error page so that its exception page works.
+        enforce:
+            level1_fallback: false
+            default-src: ['self']
+            script-src: ['strict-dynamic', 'report-sample']
+            style-src: ['self', 'unsafe-inline']
+            img-src: ['self', 'data:', 'https://thumb.wikimedia.org', 'https://upload.wikimedia.org']
+            media-src: ['self', 'blob:']
+            font-src: ['self']
+            connect-src: ['self']
+            object-src: ['none']
+            base-uri: ['none']
+            frame-ancestors: ['none']
+            form-action: ['self']
+            report-uri: ['/csp-report']
+
+# HTTPS in production only (Ernest on its own or behind a proxy, docs/installation.md "Three ways to serve Ernest"):
+# HSTS, a year, this host only (no includeSubDomains: the domain's other services are not ours; no preload), on every
+# secure page, whether Caddy or a proxy ended TLS (Request::isSecure() through the trusted proxy). A plain HTTP page is
+# redirected: only the internal http://php:8080 serves plain HTTP, where /health must answer itself (the healthcheck).
+when@prod:
+    nelmio_security:
+        forced_ssl:
+            hsts_max_age: 31536000
+            allow_list: ['^/health$']
+            redirect_status_code: 308

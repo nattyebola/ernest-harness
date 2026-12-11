@@ -1,0 +1,25 @@
+# Build context of the php image (compose.yaml, service "php").
+# Allowlist: everything is excluded, then only what the Dockerfile COPYs is let back in.
+# Never .env.local (secrets), var/, vendor/, workspace/ (users' personal documents), tests/ nor docs/.
+# Adding a COPY to the Dockerfile, or a directory the application reads at run time? Add it below, or the build fails
+# with "not found" (or the prod image lacks it).
+*
+!frankenphp/Caddyfile
+# The prod target's sources (Dockerfile, "prod"): the application, its configuration and the data it reads.
+!.env
+!assets/
+!bin/
+!config/
+!data/
+!evals/
+!migrations/
+!public/index.php
+!src/
+!templates/
+!translations/
+!composer.json
+!composer.lock
+!importmap.php
+!symfony.lock
+# Installed by importmap:install in the image, never copied from the host.
+assets/vendor/

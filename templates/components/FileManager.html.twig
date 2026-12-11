@@ -1,0 +1,206 @@
+{#
+ # A file manager like a computer's (App\Twig\Components\FileManager): places, breadcrumb, toolbar, drop zone, then the
+ # folder's entries, each with its menu. Mobile first: one column, the menu "⋮" at the end of each row (44 px to the
+ # finger), the places as pills above the breadcrumb.
+ #}
+{% macro size(bytes) -%}
+    {%- if bytes < 1048576 -%}
+        {{ 'files.size_kb'|trans({size: (bytes / 1024)|round(0, 'ceil')}) }}
+    {%- else -%}
+        {{ 'files.size_mb'|trans({size: (bytes / 1048576)|round(1)}) }}
+    {%- endif -%}
+{%- endmacro %}
+{% set place = this.place %}
+{% set listing = this.listing %}
+{% set changeable = this.changeable %}
+{% set conversationId = this.inConversation ? this.conversationId : null %}
+<div{{ attributes.defaults({class: 'file-manager'}) }}>
+    {% if this.places|length > 1 %}
+        {# The two places as tabs; underlined, not pills: some themes give the active pill the modal's own background. #}
+        <ul class="nav nav-underline mb-2 file-places">
+            {% for one in this.places %}
+                <li class="nav-item">
+                    <button type="button" class="nav-link{{ one == place ? ' active' }}" id="files-place-{{ one ?: 'account' }}"{% if one == place %} aria-current="true"{% endif %}
+                        data-action="live#action" data-live-action-param="open" data-live-path-param="{{ one }}" data-focus-after-render="files-place-{{ one ?: 'account' }}">
+                        {%- set icon = one == 'scratch' ? 'bi:chat-left-text' : 'bi:folder2-open' %}{{ ux_icon(icon, {class: 'bi me-1'}) }}{{ (one == 'scratch' ? 'files.place.scratch' : 'files.place.account')|trans -}}
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <p class="small text-body-secondary mb-2">{{ (place == 'scratch' ? 'files.scratch.help' : 'files.account.help')|trans }}</p>
+
+    <nav aria-label="{{ 'files.breadcrumb'|trans }}">
+        <ol class="breadcrumb mb-2 file-breadcrumb">
+            {% for crumb in this.crumbs %}
+                {% set label = crumb.name ?? (place == 'scratch' ? 'files.place.scratch' : 'files.place.account')|trans %}
+                {% if loop.last %}
+                    <li class="breadcrumb-item active text-break" aria-current="page">{{ label }}</li>
+                {% else %}
+                    <li class="breadcrumb-item"><button type="button" class="btn btn-link p-0 align-baseline text-break" data-action="live#action" data-live-action-param="open" data-live-path-param="{{ crumb.path }}" data-focus-after-render="files-new-folder files-zip">{{ label }}</button></li>
+                {% endif %}
+            {% endfor %}
+        </ol>
+    </nav>
+
+    {# No refresh button: every change re-renders the manager (its own actions, the worker's live_render signals, an
+       upload from the composer through files:changed). #}
+    <div class="d-flex flex-wrap gap-2 mb-1">
+        {# Sent as soon as chosen (the browser fires "input", where Live notes the files, before "change", which runs
+           the action); a drop anywhere around the manager lands here too (file_drop_controller.js). A new id after each
+           upload: the morphing replaces the input, which empties it. The focus ring of the hidden input shows on its
+           label. #}
+        <span class="file-pick{{ refused is not empty ? ' is-invalid' }}" data-loading="addClass(file-pick-busy)">
+            <input type="file" multiple class="visually-hidden file-pick-input" id="files-input-{{ uploads }}" name="{{ constant('App\\Twig\\Components\\FileManager::INPUT') }}[]"
+                data-action="change->live#action" data-live-action-param="files|upload" aria-describedby="files-drop-help{{ refused is not empty ? ' files-result' }}"
+                {%- if refused is not empty %} aria-invalid="true"{% endif %}>
+            <label class="btn btn-sm btn-quiet btn-quiet-primary d-inline-flex align-items-center" for="files-input-{{ uploads }}">{{ ux_icon('bi:cloud-arrow-up', {class: 'bi me-1'}) }}{{ 'files.upload_action'|trans }}</label>
+        </span>
+        <button type="button" class="btn btn-sm btn-quiet" id="files-new-folder" data-action="live#action" data-live-action-param="newFolder" data-focus-after-render="files-folder-name"{{ changeable ? '' : ' disabled' }}>{{ ux_icon('bi:folder-plus', {class: 'bi me-1'}) }}{{ 'files.new_folder'|trans }}</button>
+        <button type="button" class="btn btn-sm btn-quiet" id="files-zip" data-action="live#action" data-live-action-param="zip" data-loading="addAttribute(disabled)" data-focus-after-render="files-zip files-new-folder"{{ listing.total == 0 ? ' disabled' }}>{{ ux_icon('bi:file-earmark-zip', {class: 'bi me-1'}) }}{{ 'files.zip_all'|trans }}</button>
+    </div>
+    <p class="small text-body-secondary mb-2" id="files-drop-help">
+        {{- 'files.drop_help'|trans({max: constant('App\\Workspace\\WorkspaceFiles::MAX_SIZE')}) -}}
+        <span class="ms-1" data-loading="action(upload)|show" hidden>{{ 'files.sending'|trans }}</span>
+    </p>
+
+    {# A turn may be reading these files: changes wait for its end (WorkspaceFiles refuses them too). #}
+    {% if not changeable %}
+        <p class="small text-body-secondary mb-2">{{ (place == 'scratch' ? 'files.turn_running' : 'files.turn_running_account')|trans }}</p>
+    {% endif %}
+
+    {% if creating %}
+        {# Native submit (Enter, IME-safe); Escape cancels. Once closed, the focus goes back to "New folder". #}
+        <form class="mb-2 file-name-form" novalidate data-action="live#action:prevent" data-live-action-param="createFolder" data-focus-after-render="files-new-folder">
+            <label class="form-label small mb-1" for="files-folder-name">{{ 'files.folder_name'|trans }}</label>
+            {{ _self.name_field('files-folder-name', 'folderName', folderName, nameRefused) }}
+            <div class="d-flex gap-2 mt-1">
+                <button class="btn btn-primary btn-sm" data-loading="addAttribute(disabled)">{{ 'files.create'|trans }}</button>
+                <button type="button" class="btn btn-sm btn-link text-decoration-none" data-action="live#action" data-live-action-param="cancel">{{ 'action.cancel'|trans }}</button>
+            </div>
+        </form>
+    {% endif %}
+
+    {% if listing.entries is empty %}
+        <p class="text-body-secondary fst-italic">{{ 'files.empty_folder'|trans }}</p>
+    {% else %}
+        <ul class="list-group file-list">
+            {% for entry in listing.entries %}
+                {% set key = entry.key %}
+                <li class="list-group-item file-row" id="file-{{ key }}">
+                    {% if renaming == entry.path %}
+                        <form class="file-name-form" novalidate data-action="live#action:prevent" data-live-action-param="rename" data-focus-after-render="file-menu-{{ key }} files-new-folder files-zip">
+                            <label class="form-label small mb-1" for="files-new-name">{{ 'files.new_name'|trans({name: entry.name}) }}</label>
+                            {{ _self.name_field('files-new-name', 'newName', newName, nameRefused) }}
+                            <div class="d-flex gap-2 mt-1">
+                                <button class="btn btn-primary btn-sm" data-loading="addAttribute(disabled)">{{ 'files.rename_save'|trans }}</button>
+                                <button type="button" class="btn btn-sm btn-link text-decoration-none" data-action="live#action" data-live-action-param="cancel">{{ 'action.cancel'|trans }}</button>
+                            </div>
+                        </form>
+                    {% elseif moving == entry.path %}
+                        <form class="file-name-form" novalidate data-action="live#action:prevent" data-live-action-param="move" data-focus-after-render="files-new-folder files-zip">
+                            <label class="form-label small mb-1" for="files-move-target">{{ 'files.move_to'|trans({name: entry.name}) }}</label>
+                            <select class="form-select form-select-sm" id="files-move-target" data-model="norender|moveTarget" autofocus>
+                                {# Each folder by its whole path from its place ("My files / photos / beach"); past 50
+                                   characters the middle goes ("My files / … / beach"): the end tells them apart. #}
+                                {% set place_name = (place == 'scratch' ? 'files.place.scratch' : 'files.place.account')|trans %}
+                                {% for destination in this.destinations %}
+                                    {% set inside = place == 'scratch' ? destination[8:] : destination %}
+                                    {% set label = ([place_name]|merge(inside ? inside|split('/') : []))|join(' / ') %}
+                                    {% if label|length > 50 %}{% set label = place_name ~ ' / … / ' ~ inside|split('/')|last %}{% endif %}
+                                    <option value="{{ destination }}"{{ destination == moveTarget ? ' selected' }}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="d-flex gap-2 mt-1">
+                                <button class="btn btn-primary btn-sm" data-loading="addAttribute(disabled)">{{ 'files.move'|trans }}</button>
+                                <button type="button" class="btn btn-sm btn-link text-decoration-none" data-action="live#action" data-live-action-param="cancel" data-focus-after-render="file-menu-{{ key }}">{{ 'action.cancel'|trans }}</button>
+                            </div>
+                        </form>
+                    {% elseif deleting == entry.path %}
+                        {# Confirmed here: the page's Bootstrap modal cannot open over this one. #}
+                        {% set count = this.deletedCount %}
+                        <form novalidate data-action="live#action:prevent" data-live-action-param="delete" data-focus-after-render="files-new-folder files-zip">
+                            <p class="mb-2" id="files-delete-question">
+                                {%- if entry.directory -%}
+                                    {{ 'files.delete_folder_confirm'|trans({name: entry.name, count: count, more: count > constant('App\\Workspace\\WorkspaceFiles::MAX_COUNTED') ? 1 : 0, max: constant('App\\Workspace\\WorkspaceFiles::MAX_COUNTED')}) }}
+                                {%- else -%}
+                                    {{ 'files.delete_confirm'|trans({name: entry.name}) }}
+                                {%- endif -%}
+                            </p>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-danger btn-sm" aria-describedby="files-delete-question" data-loading="addAttribute(disabled)">{{ 'files.delete'|trans }}</button>
+                                <button type="button" class="btn btn-sm btn-link text-decoration-none" id="files-delete-cancel" data-action="live#action" data-live-action-param="cancel" data-focus-after-render="file-menu-{{ key }}">{{ 'action.cancel'|trans }}</button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="file-icon{{ entry.directory ? ' text-primary' : ' text-body-secondary' }}">{% set icon = entry.icon %}{{ ux_icon(icon, {class: 'bi'}) }}</span>
+                            <div class="flex-grow-1 file-text">
+                                {% if entry.directory %}
+                                    <button type="button" class="btn btn-link p-0 text-start text-break file-name" data-action="live#action" data-live-action-param="open" data-live-path-param="{{ entry.path }}" data-focus-after-render="files-new-folder files-zip">{{ entry.name }}</button>
+                                {% else %}
+                                    {# Always a download (Content-Disposition: attachment), never opened in the page. #}
+                                    <a class="text-break file-name" href="{{ conversationId ? path('chat_file_download', {id: conversationId, path: entry.path}) : path('app_file_download', {path: entry.path}) }}" data-turbo="false" download>{{ entry.name }}</a>
+                                {% endif %}
+                                <div class="small text-body-secondary">
+                                    {%- if not entry.directory %}{{ _self.size(entry.size) }} · {% endif -%}
+                                    {{ entry.modifiedAt|format_datetime('short', 'short', timezone: app.user.timezone) }}
+                                </div>
+                            </div>
+                            {# One menu per entry, named with it; fixed positioning so the scrolling modal never clips it. #}
+                            <div class="dropdown">
+                                <button type="button" class="btn btn-quiet file-menu" id="file-menu-{{ key }}" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}' aria-label="{{ 'files.actions_for'|trans({name: entry.name}) }}">{{ ux_icon('bi:three-dots-vertical', {class: 'bi'}) }}</button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    {% if entry.directory %}
+                                        <li><button type="button" class="dropdown-item" data-action="live#action" data-live-action-param="zip" data-live-path-param="{{ entry.path }}" data-focus-after-render="file-menu-{{ key }}">{{ ux_icon('bi:file-earmark-zip', {class: 'bi me-2'}) }}{{ 'files.zip_folder'|trans }}</button></li>
+                                    {% else %}
+                                        <li><a class="dropdown-item" href="{{ conversationId ? path('chat_file_download', {id: conversationId, path: entry.path}) : path('app_file_download', {path: entry.path}) }}" data-turbo="false" download>{{ ux_icon('bi:download', {class: 'bi me-2'}) }}{{ 'files.download_action'|trans }}</a></li>
+                                    {% endif %}
+                                    <li><button type="button" class="dropdown-item" data-action="live#action" data-live-action-param="editName" data-live-path-param="{{ entry.path }}" data-focus-after-render="files-new-name"{{ changeable ? '' : ' disabled' }}>{{ ux_icon('bi:pencil', {class: 'bi me-2'}) }}{{ 'files.rename'|trans }}</button></li>
+                                    <li><button type="button" class="dropdown-item" data-action="live#action" data-live-action-param="askMove" data-live-path-param="{{ entry.path }}" data-focus-after-render="files-move-target"{{ changeable ? '' : ' disabled' }}>{{ ux_icon('bi:folder-symlink', {class: 'bi me-2'}) }}{{ 'files.move_action'|trans }}</button></li>
+                                    {% if place == 'scratch' and not entry.directory %}
+                                        <li><button type="button" class="dropdown-item" data-action="live#action" data-live-action-param="keepFile" data-live-path-param="{{ entry.path }}" data-focus-after-render="file-menu-{{ key }}"{{ changeable ? '' : ' disabled' }}>{{ ux_icon('bi:bookmark-plus', {class: 'bi me-2'}) }}{{ 'files.keep_file'|trans }}</button></li>
+                                    {% endif %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button type="button" class="dropdown-item text-danger-emphasis" data-action="live#action" data-live-action-param="askDelete" data-live-path-param="{{ entry.path }}" data-focus-after-render="files-delete-cancel"{{ changeable ? '' : ' disabled' }}>{{ ux_icon('bi:trash', {class: 'bi me-2'}) }}{{ 'files.delete'|trans }}</button></li>
+                                </ul>
+                            </div>
+                        </div>
+                        {% if entry.looksLikeImage %}
+                            {# Closed: the lazy image is not loaded until the user opens it; Live keeps it open across
+                               re-renders (matched by its id). Served by a preview route, which reads the type from the
+                               content and refuses anything but a raster image. #}
+                            {% set preview = conversationId ? path('chat_file_preview', {id: conversationId, path: entry.path}) : path('app_file_preview', {path: entry.path}) %}
+                            <details class="files-preview mt-1" id="files-preview-{{ key }}">
+                                <summary class="small text-body-secondary">{{ 'files.preview'|trans }}<span class="visually-hidden"> {{ entry.name }}</span></summary>
+                                <a href="{{ preview }}" target="_blank" rel="noopener" data-turbo="false" data-bs-toggle="tooltip" data-bs-title="{{ 'files.preview_open'|trans }}"><img src="{{ preview }}" alt="{{ entry.name }}" loading="lazy" class="rounded"><span class="visually-hidden"> {{ 'link.new_tab'|trans }}</span></a>
+                            </details>
+                        {% endif %}
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+        {% if listing.hidden > 0 %}
+            <p class="small text-body-secondary mt-2 mb-0">{{ 'files.more'|trans({count: listing.hidden}) }}</p>
+        {% endif %}
+    {% endif %}
+
+    {# What the last action did. Always rendered: announced when it changes (a live region inserted with its text is
+       not reliably read). #}
+    <div id="files-result" role="status" class="mt-2">
+        {%- for result in done %}<div class="small text-success-emphasis">{{ result.message|trans(result.parameters) }}</div>{% endfor -%}
+        {%- for refusal in refused|merge(failed) %}<div class="small text-danger-emphasis">{{ refusal.message|trans(refusal.parameters) }}</div>{% endfor -%}
+    </div>
+</div>
+
+{% macro name_field(id, model, value, refused) %}
+    <input type="text" id="{{ id }}" name="{{ model }}" value="{{ value }}" required
+        class="form-control form-control-sm{{ refused ? ' is-invalid' }}"
+        autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" autofocus
+        data-model="norender|{{ model }}" data-controller="submit-shortcut"
+        data-action="keydown.esc->live#action:prevent" data-live-action-param="cancel"
+        aria-describedby="files-name-help{{ refused ? ' files-name-error' }}"
+        {%- if refused %} aria-invalid="true"{% endif %}>
+    <div id="files-name-help" class="form-text small mt-1">{{ 'files.name_help'|trans }}</div>
+    {% if refused %}<div id="files-name-error" class="invalid-feedback d-block">{{ refused.message|trans(refused.parameters) }}</div>{% endif %}
+{% endmacro %}

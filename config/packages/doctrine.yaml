@@ -1,0 +1,56 @@
+doctrine:
+    dbal:
+        # PostgreSQL only: the "postgres" service of compose.yaml. Parameters rather than a
+        # DATABASE_URL: the bundle refuses a password next to a URL, and a URL in .env would carry the secret (Docker
+        # Compose reads .env too).
+        # The application's own role: neither superuser nor able to create roles, owner
+        # of the database, CREATEDB for the test databases; set by postgres/initdb/10-harness-role.sh, which reads the
+        # same file secrets/harness_database_password. "app" (secrets/postgres_password) stays the superuser, for psql only.
+        # default:: the prod image is built without secrets, and Doctrine's metadata warmer builds the connection (without
+        # connecting): a missing file only means no connection.
+        driver: pdo_pgsql
+        host: postgres
+        port: 5432
+        dbname: app
+        user: harness
+        password: '%env(default::trim:file:HARNESS_DATABASE_PASSWORD_FILE)%'
+        server_version: '19.0'
+        charset: utf8
+
+        profiling_collect_backtrace: '%kernel.debug%'
+    orm:
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        identity_generation_preferences:
+            Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
+        auto_mapping: true
+        mappings:
+            App:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Entity'
+                prefix: 'App\Entity'
+
+when@test:
+    doctrine:
+        dbal:
+            # "TEST_TOKEN" is typically set by ParaTest
+            dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+
+when@prod:
+    doctrine:
+        orm:
+            query_cache_driver:
+                type: pool
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                type: pool
+                pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system

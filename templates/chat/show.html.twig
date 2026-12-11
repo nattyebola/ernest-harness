@@ -1,0 +1,30 @@
+{% extends 'chat/layout.html.twig' %}
+
+{% block title %}{{ conversation.title }} · {{ parent() }}{% endblock %}
+
+{% block chat_main %}
+{# Private Mercure subscription to this conversation's topic. The JWT cookie (ConversationController) covers every
+   conversation of its owner (one cookie for the whole site), never another account's. #}
+{{ turbo_stream_from(topic, private: true) }}
+<twig:ConversationView id="conversation" :conversationId="conversation.id.toRfc4122" />
+{% endblock %}
+
+{% block chat_modals %}
+{# The file manager (the header's "Files", FilesButton, opens it): full screen below lg, phones and tablets. It opens on
+   "This conversation" (PathGuard::SCRATCH): the files the button counts; "My files" stays the
+   first place and the /files page's. #}
+<div class="modal fade" id="file-manager-modal" tabindex="-1" aria-labelledby="file-manager-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-scrollable">
+        {# The whole modal is the file manager's drop zone. #}
+        <div class="modal-content file-drop-target" data-controller="file-drop" data-action="dragenter->file-drop#enter dragover->file-drop#over dragleave->file-drop#leave drop->file-drop#drop">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="file-manager-title">{{ 'files.manager'|trans }}</h1>
+                <twig:CloseButton dismiss="modal" />
+            </div>
+            <div class="modal-body">
+                <twig:FileManager id="file-manager" :conversationId="conversation.id.toRfc4122" directory="scratch" />
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

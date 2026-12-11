@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'login.title'|trans }} · {{ parent() }}{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-sm-8 col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-4">{{ 'login.title'|trans }}</h1>
+                {# The fields name it as their description (aria-describedby) and say they are invalid: the error does
+                   not tell which one is wrong, so both. #}
+                {% if error %}
+                    <div class="alert alert-danger" id="login-error">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+                {% endif %}
+                {# novalidate: never the browser's bubbles (everything through Bootstrap); an empty field gets the
+                   alert above, from the authenticator. #}
+                <form method="post" novalidate>
+                    <div class="mb-3">
+                        <label for="username" class="form-label">{{ 'user.email'|trans }}</label>
+                        {# autocomplete="username": the account's identifier, which password managers pair with the password. #}
+                        <input type="email" value="{{ last_username }}" name="_username" id="username" class="form-control" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">{{ 'login.password'|trans }}</label>
+                        <input type="password" name="_password" id="password" class="form-control" autocomplete="current-password" required{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
+                    </div>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}" data-controller="csrf-protection">
+                    <button class="btn btn-primary w-100" type="submit">{{ 'login.submit'|trans }}</button>
+                </form>
+            </div>
+        </div>
+        {# A visitor's language: the header has no switcher, a signed-in
+           account chooses it in its preferences. Each language written in its own language. #}
+        <nav class="d-flex justify-content-center gap-1 mt-3 small" aria-label="{{ 'user.locale'|trans }}">
+            {% for locale, label in {en: 'English', fr: 'Français'} %}
+                <form method="post" action="{{ path('app_locale', {locale}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('switch-locale') }}" data-controller="csrf-protection">
+                    <button class="btn btn-sm btn-link{{ locale == app.request.locale ? ' fw-semibold text-body text-decoration-none' }}" lang="{{ locale }}"{% if locale == app.request.locale %} aria-current="true"{% endif %}>{{ label }}</button>
+                </form>
+            {% endfor %}
+        </nav>
+    </div>
+</div>
+{% endblock %}

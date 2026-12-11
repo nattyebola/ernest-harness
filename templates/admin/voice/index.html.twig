@@ -1,0 +1,10 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'voice' %}
+
+{% block title %}{{ 'nav.admin_voice'|trans }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<h1 class="h3 mb-2">{{ 'nav.admin_voice'|trans }}</h1>
+<p class="text-body-secondary">{{ 'admin.voice.help'|trans }}</p>
+<twig:VoiceConnectorList />
+{% endblock %}

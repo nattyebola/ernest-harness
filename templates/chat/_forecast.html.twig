@@ -1,0 +1,27 @@
+{#
+    The accounts' shared envelope this month: used, left to share (≈ $), and where the month's pace leads.
+    forecast: App\Sharing\Forecast. What is left is also given in minutes of oven on (App\Chat\Energy). Shown in the
+    admin section "Token quotas" only, not on the conversation page.
+#}
+{% from 'chat/_macros.html.twig' import usd %}
+{% set price = forecast.price %}
+<div class="small text-body-secondary">{{ 'chat.share.envelope'|trans({used: forecast.used, envelope: forecast.envelope}) }}</div>
+<div class="small text-body-secondary">{{ 'chat.share.left'|trans({
+    tokens: forecast.left,
+    has_dollars: price ? 'yes' : 'no',
+    dollars: price ? usd(price.of(forecast.left)) : '',
+    oven: forecast.left|oven_minutes|format_number({max_fraction_digit: 2}),
+}) }}</div>
+{% if forecast.left == 0 %}
+    <div class="small text-danger-emphasis">{{ 'chat.share.projection.spent'|trans }}</div>
+{% elseif forecast.emptyOn %}
+    <div class="small text-warning-emphasis">{{ 'chat.share.projection.empty'|trans({date: forecast.emptyOn|format_date('long', timezone: app.user.timezone)}) }}</div>
+{% elseif forecast.leftAtMonthEnd is not null %}
+    <div class="small text-body-secondary">{{ 'chat.share.projection.left'|trans({
+        tokens: forecast.leftAtMonthEnd,
+        has_dollars: price ? 'yes' : 'no',
+        dollars: price ? usd(price.of(forecast.leftAtMonthEnd)) : '',
+    }) }}</div>
+{% elseif forecast.tooEarly %}
+    <div class="small text-body-secondary">{{ 'chat.share.projection.too_early'|trans }}</div>
+{% endif %}
