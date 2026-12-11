@@ -160,7 +160,8 @@ reads `/health` there.
 > development setup. Exporting `COMPOSE_FILE=compose.yaml:compose.standalone.yaml` in the shell avoids repeating them.
 
 The `prod` image carries the code, its dependencies without the dev ones, the compiled assets (`asset-map:compile`) and
-the compiled Symfony container (`APP_BUILD_DIR=/app/build`), with PHP's production settings. The cache written at run
+the compiled Symfony container (`APP_BUILD_DIR=/app/build`), with PHP's production settings and OPcache sized for the
+code (256 MB, 16 MB of interned strings, 20,000 files, timestamps never checked). The cache written at run
 time (`APP_CACHE_DIR=/tmp/symfony-cache`) lives in each container's `/tmp`: a new image never reads the previous one's.
 `var/` (sessions, synthesized speech, eval results, dev logs) and `workspace/` (the accounts' files) stay mounted from
 the host in every mode. In production, Symfony sends HSTS and redirects plain HTTP pages to HTTPS, except `/health`

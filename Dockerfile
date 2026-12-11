@@ -53,9 +53,17 @@ ENV APP_ENV=prod \
     APP_CACHE_DIR=/tmp/symfony-cache
 
 # PHP's production settings (no error shown to the browser, among others). The code never changes inside an image:
-# OPcache need not look at the files again.
+# OPcache need not look at the files again. OPcache sized as Symfony's performance guide advises: the image holds about
+# 10,700 PHP files (vendor/, src/, the compiled container), above the defaults (128 MB, 8 MB of strings, 10,000 files);
+# a full cache stops caching new scripts, silently.
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && printf 'expose_php = Off\nopcache.validate_timestamps = 0\n' > "$PHP_INI_DIR/conf.d/zz-harness-prod.ini"
+    && printf '%s\n' \
+        'expose_php = Off' \
+        'opcache.validate_timestamps = 0' \
+        'opcache.memory_consumption = 256' \
+        'opcache.interned_strings_buffer = 16' \
+        'opcache.max_accelerated_files = 20000' \
+        > "$PHP_INI_DIR/conf.d/zz-harness-prod.ini"
 
 # Dependencies first: this layer is rebuilt only when composer.lock changes. Run by root, read by app: the
 # application cannot change its own code.
