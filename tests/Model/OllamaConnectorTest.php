@@ -63,6 +63,19 @@ final class OllamaConnectorTest extends WebTestCase
         self::assertEquals(new OllamaPullRequested((int) $connector->getId(), 'qwen3:0.6b'), $sent[0]->getMessage());
     }
 
+    public function testANameWithCapitalsFromOllamasSiteIsLowercasedNotRefused(): void
+    {
+        $key = self::ollama('qwen3:14b');
+
+        $this->actions()->download($this->connector($key), 'OpenLLM-France/Luciole-Instruct-1.1:8B', 'admin@example.com');
+
+        self::assertContains('https://registry.ollama.ai/v2/openllm-france/luciole-instruct-1.1/manifests/8b', array_column(MockOllama::$requests, 'url'));
+        self::assertSame('openllm-france/luciole-instruct-1.1:8b', $this->connector($key)->getPendingModel(), 'One name per model, whatever the case typed.');
+        $sent = self::getQueuedMessages('async');
+        self::assertCount(1, $sent);
+        self::assertEquals(new OllamaPullRequested((int) $this->connector($key)->getId(), 'openllm-france/luciole-instruct-1.1:8b'), $sent[0]->getMessage());
+    }
+
     public function testADownloadedModelReplacesTheFormerOneWhichLeavesTheDisk(): void
     {
         $key = self::ollama('qwen3:14b');

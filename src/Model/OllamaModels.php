@@ -22,7 +22,7 @@ final readonly class OllamaModels
 {
     /**
      * Shape of an Ollama model name: "qwen3", "qwen3:0.6b", "user/model:tag", "hf.co/user/Repo-GGUF:Q4_K_M" (at most
-     * three path segments). isValidName() adds the rules on the case and the host.
+     * three path segments). isValidName() adds the rule on the host.
      */
     public const string NAME_PATTERN = '#^[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*){0,2}(?::[A-Za-z0-9][A-Za-z0-9._-]*)?$#';
 
@@ -45,25 +45,29 @@ final readonly class OllamaModels
     }
 
     /**
-     * Checked before a name reaches Ollama's API or a registry: Ollama's library is lowercase; Hugging Face's
-     * repositories and quantizations keep their capitals, behind one of HOSTS.
+     * Checked before a name reaches Ollama's API or a registry. Any case is accepted: canonical() lowercases the names
+     * of Ollama's registry; Hugging Face's repositories and quantizations keep their capitals, behind one of HOSTS.
      */
     public static function isValidName(string $name): bool
     {
         if (\strlen($name) > 200 || 1 !== preg_match(self::NAME_PATTERN, $name)) {
             return false;
         }
-        $path = explode(':', $name, 2)[0];
-        $segments = explode('/', $path);
+        $segments = explode('/', explode(':', $name, 2)[0]);
 
-        return 3 === \count($segments) ? \in_array($segments[0], self::HOSTS, true) : u($path)->lower()->equalsTo($path);
+        return 3 !== \count($segments) || \in_array($segments[0], self::HOSTS, true);
     }
 
     /**
-     * Ollama's own name for a model: "qwen3" is "qwen3:latest".
+     * Ollama's own name for a model: "qwen3" is "qwen3:latest". Ollama's registry ignores the case
+     * ("OpenLLM-France/Luciole:8B" is "openllm-france/luciole:8b"), so its names are lowercased: one name per model.
      */
     public static function canonical(string $name): string
     {
+        if (3 !== \count(explode('/', explode(':', $name, 2)[0]))) {
+            $name = u($name)->lower()->toString();
+        }
+
         return str_contains((string) strrchr($name, '/') ?: $name, ':') ? $name : $name.':latest';
     }
 

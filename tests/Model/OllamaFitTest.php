@@ -146,7 +146,9 @@ final class OllamaFitTest extends WebTestCase
             self::assertFalse(self::getContainer()->get(OllamaRegistry::class)->sizeOf($name), $name);
         }
         self::assertSame([], MockOllama::$requests, 'Nothing was sent anywhere.');
-        self::assertFalse(OllamaModels::isValidName('Qwen3:14b'), "Ollama's library is lowercase.");
+        self::assertTrue(OllamaModels::isValidName('OpenLLM-France/Luciole-Instruct-1.1:23b'), 'Capitals are lowercased, not refused.');
+        self::assertSame('qwen3:latest', OllamaModels::canonical('Qwen3'));
+        self::assertSame('hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M', OllamaModels::canonical('hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M'), "Hugging Face's names keep their case.");
         self::assertTrue(OllamaModels::isValidName('hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M'));
         self::assertTrue(OllamaModels::isValidName('huggingface.co/someone/tiny'));
     }
