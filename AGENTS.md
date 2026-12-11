@@ -99,7 +99,9 @@ things work lives in `docs/`: **read the relevant document before touching its d
   reader) and passes fresh answers to `OpenRouterPayloads`; `bin/console app:openrouter:contract` diffs OpenRouter's
   OpenAPI spec against the committed reference for the operations it lists (by hand, never in CI).
 - **Evals are Gherkin files written with a vocabulary of phrases** (en + fr, `translations/evals.*`); a new phrase is a
-  small `EvalStep` class. Every model goes through them. Details: `docs/evals.md`.
+  small `EvalStep` class. **Every eval file has an English twin** (`<name>.en.feature`, same steps, guarded by
+  `EvalFilesTest`); its questions live in the file, never in translation keys. Every model goes through them. Details:
+  `docs/evals.md`.
 - **Ollama runs in strict context mode** (`truncate`/`shift` false): an overflow is an error, never a silent truncation.
 
 ### The terminal and the sandbox
@@ -111,7 +113,7 @@ things work lives in `docs/`: **read the relevant document before touching its d
 - **The model never sees the conversation UUID**: its directory is bound as `scratch/` (`Jail`), ids are rewritten in
   the output (`sandbox/server.php`, `PathGuard`).
 - **A new Python package in the sandbox** needs the Dockerfile, the prompt line (en + fr), `PythonPackagesTest` and
-  `evals/documents.feature` before and after; never `pip` at runtime (no network). Details:
+  `evals/documents.feature` (and its `.en` twin) before and after; never `pip` at runtime (no network). Details:
   `docs/architecture/sandbox.md`.
 - **A photo joined to a message is reduced in `php`, never in the sandbox**, and refused when it cannot be; the history
   keeps a reference, never the base64.

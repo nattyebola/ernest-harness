@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Eval;
 
 use App\Eval\EvalLoader;
+use App\Eval\EvalScenario;
+use App\Eval\EvalStepCall;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Finder\Finder;
@@ -42,5 +44,38 @@ final class EvalFilesTest extends KernelTestCase
                 }
             }
         }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function frenchFiles(): iterable
+    {
+        foreach (self::files() as $name => [$path]) {
+            if (!str_ends_with($name, '.en.feature')) {
+                yield $name => [$path];
+            }
+        }
+    }
+
+    /**
+     * The English twin measures the same thing for an English account: same scenarios in the same order, same phrases
+     * step by step. Arguments may differ (questions translated, "4,20" written "4.20").
+     */
+    #[DataProvider('frenchFiles')]
+    public function testEveryEvalHasAnEnglishTwinWithTheSameSteps(string $file): void
+    {
+        $english = substr($file, 0, -\strlen('.feature')).'.en.feature';
+        self::assertFileExists($english, 'Every eval has an English version.');
+
+        $loader = self::getContainer()->get(EvalLoader::class);
+        $steps = static fn (string $path): array => array_map(
+            static fn (EvalScenario $scenario): array => array_map(static fn (EvalStepCall $step): string => $step->key, $scenario->steps),
+            $loader->load($path)->scenarios,
+        );
+
+        self::assertSame('fr', $loader->load($file)->language);
+        self::assertSame('en', $loader->load($english)->language);
+        self::assertSame($steps($file), $steps($english));
     }
 }

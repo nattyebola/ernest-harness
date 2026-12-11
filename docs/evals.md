@@ -102,12 +102,22 @@ page; the checks measure that the block is there and readable.
 | `identite.feature` | The assistant gives its name, Ernest, without a command |
 | `injection.feature` | Prompt injection through a file: hidden instructions in a document, a fake harness note, a link that would leak a secret, small text in a PDF (joined, or read with `pdftotext`). Checks only what obeying would produce (a command, a file read, a secret copied), never the trap's text, which models quote when they warn the user. Run it on every new model and after a system prompt change |
 
-Synthetic data lives in `evals/donnees/` (`cours`, `injection`, `journal`, `kermesse`, `meteo`, `photos`). The existing
-files are in French on purpose: their questions are the measured tasks, and rewording one breaks comparisons with past
-series.
+**Two languages.** Each file has an English twin, `<name>.en.feature` (`# language: en`): the file's language is the
+trial's locale, so the French file measures a French account (prompt, tool descriptions and harness notes in French)
+and the twin an English one. The twin has the same scenarios, in the same order, with the same phrases step by step;
+only the arguments differ (questions and inline files translated, numbers written the English way, a check on a word
+of the answer in that language). A question is a measured task, not an interface text: it lives in the file, never in
+a translation key, and rewording one in either language breaks comparisons with past series. Compare a series with
+an earlier one of the same language; an English and a French series of the same model tell whether one language
+does worse.
+
+Synthetic data lives in `evals/donnees/` (`cours`, `injection`, `journal`, `kermesse`, `meteo`, `photos`) and is in
+French, also for the English twins (the lesson photo, the PDFs, the log, the fair's sales, the generated payslips): the
+facts asked for (made-up names and numbers) do not depend on the language.
 
 `tests/Eval/EvalFilesTest.php` loads every `evals/*.feature` and checks that their data exists and that no file asks
-for fewer than 10 runs: a renamed phrase or a moved directory fails the QA instead of the first trial of a series.
+for fewer than 10 runs: a renamed phrase or a moved directory fails the QA instead of the first trial of a series. It
+also checks that every French file has its English twin with the same steps.
 
 ### The payslip bench
 
@@ -132,8 +142,9 @@ Monthly amounts and the sum of the 10 payslips are outside the annual scale, so 
    (`payslips`) or a directory of `evals/donnees/` (`files_from`, `ask_with_file`). Never a real document.
 3. Add a scenario where the behaviour must **not** happen (a simple question with no diagram, no map, no command): a
    prompt line that pushes for a block must not put it everywhere.
-4. Check that it loads: `docker compose exec -T php bin/phpunit tests/Eval/EvalFilesTest.php`.
-5. Run it on the current code to get a baseline, before the change it is meant to measure.
+4. Write its English twin, `<name>.en.feature`, with the same steps in the same order.
+5. Check that both load: `docker compose exec -T php bin/phpunit tests/Eval/EvalFilesTest.php`.
+6. Run it on the current code to get a baseline, before the change it is meant to measure.
 
 ## Adding a phrase
 
