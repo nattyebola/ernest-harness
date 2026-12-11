@@ -153,9 +153,8 @@ final class FailureAdminTest extends WebTestCase
 
         $this->client->request('POST', '/admin/failures/delete', ['_token' => 'quelconque']);
 
-        // #[IsCsrfTokenValid] throws InvalidCsrfTokenException, an authentication exception: Symfony's firewall sends
-        // it to the login page, before the controller.
-        self::assertResponseRedirects('/login');
+        // #[IsCsrfTokenValid] answers 403 before the controller runs.
+        self::assertResponseStatusCodeSame(403);
         self::assertSame(1, self::getContainer()->get(FailedMessages::class)->count());
     }
 

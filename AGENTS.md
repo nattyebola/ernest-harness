@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Entry point for coding agents and contributors. Ernest is a self-hosted AI assistant that works in a sandboxed bash
-terminal: Symfony 8.1 + symfony/ai, FrankenPHP (PHP 8.6, worker mode), Messenger, Mercure, Symfony UX, PostgreSQL,
+terminal: Symfony 8.2 + symfony/ai, FrankenPHP (PHP 8.6, worker mode), Messenger, Mercure, Symfony UX, PostgreSQL,
 Valkey, models through OpenRouter or a local Ollama, and a gVisor sandbox.
 
 This file holds the rules, one line each, so that decisions are not re-litigated and traps are not repeated. How

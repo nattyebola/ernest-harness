@@ -676,9 +676,9 @@ final class FrontTest extends WebTestCase
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'en');
         $this->client->request('POST', '/locale/fr');
 
-        // Invalid token for an anonymous user = authentication failure: redirect to login, language unchanged.
-        self::assertResponseRedirects('/login');
-        $this->client->followRedirect();
+        // Invalid token: refused (403), language unchanged.
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/login');
         self::assertSelectorTextContains('h1', 'Sign in');
     }
 

@@ -47,7 +47,7 @@ aloud, full-text search in one's conversations, 26 themes, and an administration
 
 | Layer | Technology |
 |---|---|
-| Application | PHP 8.6, Symfony 8.1, [symfony/ai](https://github.com/symfony/ai) (Platform, Agent) |
+| Application | PHP 8.6, Symfony 8.2, [symfony/ai](https://github.com/symfony/ai) (Platform, Agent) |
 | Server | FrankenPHP in worker mode, with its Mercure hub; HTTPS, HTTP/2, HTTP/3 and Early Hints |
 | Agent loop | Symfony Messenger workers; progress pushed to the page through Mercure |
 | Interface | Symfony UX Live Components and Turbo, Bootstrap 5 with Bootswatch themes, AssetMapper (no Node build) |

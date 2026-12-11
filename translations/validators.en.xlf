@@ -18,6 +18,11 @@
         <source>user.admin.last_admin</source>
         <target>This is the last administrator account: keep its administrator role, or make another account administrator first.</target>
       </trans-unit>
+      <!-- Symfony's default for a ChoiceType with "multiple", which its own catalogues do not translate -->
+      <trans-unit id="choice.multiple.invalid" resname="The value {{ value }} is not valid.">
+        <source>The value {{ value }} is not valid.</source>
+        <target>The value {{ value }} is not valid.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

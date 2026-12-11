@@ -305,9 +305,9 @@ final class ModelAdminTest extends WebTestCase
         $form = $crawler->filter('#connector-'.$this->local.' form[action$="/delete"]');
         self::assertStringContainsString('1 conversation uses it', (string) $form->attr('data-turbo-confirm'));
 
-        // A forged request without the token: refused (an invalid CSRF token sends back to the login page).
+        // A forged request without the token: refused (#[IsCsrfTokenValid] answers 403).
         $this->client->request('POST', (string) $form->attr('action'), ['_token' => 'quelconque']);
-        self::assertResponseRedirects('/login');
+        self::assertResponseStatusCodeSame(403);
         self::assertTrue(self::getContainer()->get(ModelCatalog::class)->has($this->local));
 
         $this->client->loginUser($this->user('root@example.com', admin: true));
