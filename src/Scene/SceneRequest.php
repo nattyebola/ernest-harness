@@ -223,6 +223,7 @@ final readonly class SceneRequest implements \JsonSerializable
         $parts = array_map(trim(...), explode('|', $rest));
         $name = array_shift($parts);
         $name = '' === $name || '-' === $name ? null : mb_substr($name, 0, self::MAX_NAME);
+        /** @var array{at?: list<string>, rotate?: list<string>, from?: list<string>, to?: list<string>, size?: list<float>, sides?: int, color?: string, opacity?: float, tilt?: float, period?: float, spin?: float, radius?: float, plane?: string, ring?: list<float>, glow?: bool, through?: list<list<float>>} $values */
         $values = [];
         $through = [];
         $orbit = null;

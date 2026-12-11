@@ -144,8 +144,8 @@ final class WikipediaImagesTest extends TestCase
 
         $found = $this->images($wikimedia)->find('Okapi', 'fr');
 
+        self::assertLessThanOrEqual(WikipediaImages::ARTIST_LENGTH + 1, mb_strlen($found?->photos[0]->artist ?? ''));
         self::assertSame('Une autre de mes images : Cette photographie a été prise par Example et publiée…', $found?->photos[0]->artist);
-        self::assertLessThanOrEqual(WikipediaImages::ARTIST_LENGTH + 1, mb_strlen($found->photos[0]->artist));
     }
 
     public function testWikimediaUnreachableThrows(): void

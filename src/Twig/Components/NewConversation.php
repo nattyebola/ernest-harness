@@ -125,13 +125,20 @@ final class NewConversation extends AbstractController
 
         // The harness's default model comes first in the choice when the account may use it, otherwise the first
         // available one.
-        return $this->createForm(MessageType::class, null !== $default && \in_array($default, $models, true) ? ['text' => '', 'connector' => $default] : null, [
+        $data = null !== $default && \in_array($default, $models, true) ? ['text' => '', 'connector' => $default] : null;
+
+        // PHPStan types the form from each case of $data: with an array it infers FormInterface<array>, which the
+        // FormInterface<array|null> declared above does not accept (TData is not covariant).
+        /** @var FormInterface<array{text: string, connector?: string, transcriptions?: ?string}|null> $form */
+        $form = $this->createForm(MessageType::class, $data, [
             'with_connector' => true,
             // Only the models available to the user: ChoiceType rejects any other value sent by hand.
             'models' => $models,
             // Submitted through a LiveAction, which Live Components protect themselves (see ConversationView).
             'csrf_protection' => false,
         ]);
+
+        return $form;
     }
 
     /**
