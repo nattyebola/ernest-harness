@@ -25,7 +25,7 @@ flowchart LR
     browser["Browser"] -- "HTTPS or HTTP" --> php
     browser -. "SSE (Mercure)" .-> php
 
-    subgraph default["network: default"]
+    subgraph defaultnet["network: default"]
         php["php<br/>FrankenPHP + Mercure hub"]
         worker["worker<br/>messenger:consume async background"]
         postgres["postgres<br/>PostgreSQL 19"]
