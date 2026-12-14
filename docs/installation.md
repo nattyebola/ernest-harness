@@ -116,7 +116,7 @@ recreates the service with the defaults.
 | `WORKER_MEM_LIMIT` | `1g` | Memory cap of **each** worker (see [Worker memory](#worker-memory)) |
 | `POSTGRES_MEM_LIMIT` | `512m` | Memory cap of `postgres` |
 | `VALKEY_MEM_LIMIT` | `256m` | Memory cap of `valkey` (above its `maxmemory 192mb`) |
-| `OLLAMA_MEM_LIMIT` | `12g` | Memory cap of `ollama` (model weights are memory-mapped on top of VRAM) |
+| `OLLAMA_MEM_LIMIT` | `12g` | Memory cap of `ollama` (model weights are memory-mapped on top of VRAM); holds only with `LLAMA_ARG_NO_HOST` (debt M3) |
 | `WORKER_REPLICAS` | `1` | Number of workers, 4 at most (see [architecture/scalability.md](architecture/scalability.md)) |
 | `UID`, `GID` | `1000` | Build arguments: the images' user, so files written in `var/` and `workspace/` belong to the host user |
 | `PROXY_NETWORK` | `proxy` | The reverse proxy's Docker network ([Behind a proxy](#behind-another-https-proxy)) |

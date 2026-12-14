@@ -92,6 +92,8 @@ model (tool results, sandbox errors) are in the account's language; they are quo
 | Symptom | Cause | Fix |
 |---|---|---|
 | Ollama killed while loading a model | `OLLAMA_MEM_LIMIT` (12g) too low for that model | `export OLLAMA_MEM_LIMIT=…` in the shell profile, `docker compose up -d ollama` |
+| Desktop applications OOM-killed while Ollama runs, though `docker stats` shows little memory for it | `LLAMA_ARG_NO_HOST` missing from the service (debt M3): with ROCm the model's processor part sits in pinned memory outside the container's cap | Restore it in `compose.yaml`, `docker compose up -d --no-deps ollama` |
+| The desktop freezes or its session restarts while a local model loads (`amdgpu: Not enough memory for command submission` in `journalctl -k`) | The model filled the VRAM the desktop shares; Ollama reserves nothing for it | Stop Ollama (`docker compose stop ollama`); choose a smaller model |
 | A command in `php` killed (test suite, static analysis) | `PHP_MEM_LIMIT` (2g) | Raise it from the shell; watch with `docker stats` |
 | The local model keeps the GPU's memory | Ollama keeps a model 5 min after use | Turning its connector off unloads it at once |
 | Worker OOM-killed in the middle of a turn | `WORKER_MEM_LIMIT` lowered below about 1g, or raised without the PHP values: the order 768M < 896M < `mem_limit` is broken | Restore the order ([installation.md](installation.md#worker-memory)) |

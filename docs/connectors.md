@@ -73,8 +73,11 @@ working.
 
 The `ollama` Compose service is optional (profile `ollama`: `COMPOSE_PROFILES=ollama` exported in the shell where the
 host has a supported AMD GPU; ROCm image, memory capped by `OLLAMA_MEM_LIMIT`). Without it, Ernest runs on OpenRouter
-alone. Local models are free, allowed to every account by default and never limited by the token quotas. They are
-noticeably weaker than current OpenRouter models at terminal work (exploring files, chaining commands, writing the
+alone. The cap holds because `LLAMA_ARG_NO_HOST=1` keeps llama.cpp's buffers in the container's memory (debt M3), and
+`oom_score_adj: 1000` makes Ollama the kernel's first victim if the host runs out of memory anyway. The VRAM rule
+below is the only guard for the GPU: Ollama reserves no VRAM for the desktop, and a model it accepts can fill the card.
+Local models are free, allowed to every account by default and never limited by the token quotas. They are noticeably
+weaker than current OpenRouter models at terminal work (exploring files, chaining commands, writing the
 answer blocks), so OpenRouter is the default; run the evals before relying on one ([evals.md](evals.md)).
 
 ### Downloads

@@ -106,7 +106,7 @@ instead of freezing the host. The caps come from the shell environment, never fr
 | `sandbox` | none | 2560 MB | sized for 4 working jails |
 | `postgres` | `POSTGRES_MEM_LIMIT` | 512 MB | |
 | `valkey` | `VALKEY_MEM_LIMIT` | 256 MB | above its 192 MB `maxmemory` |
-| `ollama` | `OLLAMA_MEM_LIMIT` | 12 GB | memory-mapped weights on top of VRAM; a bigger model needs more |
+| `ollama` | `OLLAMA_MEM_LIMIT` | 12 GB | memory-mapped weights on top of VRAM; a bigger model needs more; holds only with `LLAMA_ARG_NO_HOST` (debt M3), and `oom_score_adj: 1000` |
 
 ## Known limits
 

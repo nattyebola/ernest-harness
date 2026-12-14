@@ -166,7 +166,7 @@ either. Check for new releases now and then, read their release notes, then:
 | Sandbox (`php:…-cli-alpine…`), its Alpine packages, `odfpy` (version and SHA-256) | `sandbox/Dockerfile` | `docker compose build --pull sandbox`, `up -d sandbox`, sandbox tests |
 | PostgreSQL | `compose.yaml`, service `postgres` | Minor: new tag, `docker compose pull postgres`, `up -d` with no running turn. Major: `pg_dump`, then `pg_restore` into a new volume |
 | Valkey | `compose.yaml`, service `valkey` | No running turn, `docker compose pull valkey`, `up -d valkey` (the restart empties it) |
-| Ollama | `compose.yaml`, service `ollama` | `docker compose pull ollama`, `up -d ollama` with no running turn; a new version may serve models differently |
+| Ollama | `compose.yaml`, service `ollama` | `docker compose pull ollama`, `up -d ollama` with no running turn; a new version may serve models differently; check that `LLAMA_ARG_NO_HOST` still reaches llama-server (debt M3) |
 
 `up -d` recreates the worker when its image changed: only with no running turn.
 

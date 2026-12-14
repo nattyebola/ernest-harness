@@ -277,7 +277,7 @@ services:
     logging: *logging
     # Exact version: an Ollama upgrade changes how the model is served; do it on purpose
     # (new tag here, `docker compose pull ollama`, then `up -d` with no turn running), and check for releases now and then.
-    image: ollama/ollama:0.40.18-rocm
+    image: ollama/ollama:0.40.22-rocm
     # ROCm goes through these two devices (no toolkit as with NVIDIA).
     devices:
       - /dev/kfd
@@ -290,11 +290,18 @@ services:
       - "${RENDER_GID:-105}"
     # qwen3:14b takes ~9.3 GB of RAM (memory-mapped weights) on top of VRAM. Beyond 12 GB, Ollama is the one
     # that gets killed (the turn fails cleanly), not the session. A bigger model: OLLAMA_MEM_LIMIT from the shell (see above).
+    # The cap holds only with LLAMA_ARG_NO_HOST below (debt M3).
     mem_limit: ${OLLAMA_MEM_LIMIT:-12g}
     memswap_limit: ${OLLAMA_MEM_LIMIT:-12g}
+    # If the host runs out of memory anyway, the kernel kills Ollama first, never the desktop session or the database.
+    oom_score_adj: 1000
     environment:
       # 4096 tokens by default: too few as soon as files are read. 16k fits in VRAM with a 14B model.
       OLLAMA_CONTEXT_LENGTH: "16384"
+      # Read by the llama-server Ollama starts (debt M3): no pinned host buffers. With ROCm they are memory the GPU
+      # driver holds outside the container's cgroup, so a model spilling to the processor ignored mem_limit and
+      # exhausted the host (desktop applications OOM-killed); without them its memory counts against mem_limit.
+      LLAMA_ARG_NO_HOST: "1"
     # No published port: Ollama's API has no authentication, and any local program could
     # pull or delete models behind the VRAM rule (OllamaFit). php and worker reach it on the default network. For a
     # `curl` from the host: compose.override.yaml, commented example, or `docker compose exec ollama ollama list`.
