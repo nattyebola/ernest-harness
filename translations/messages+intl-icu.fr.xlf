@@ -84,7 +84,7 @@
       </trans-unit>
       <trans-unit id="chat.placeholder" resname="chat.placeholder">
         <source>chat.placeholder</source>
-        <target>Demandez à Ernest ce que vous voulez…</target>
+        <target>Demande à Ernest ce que tu veux…</target>
       </trans-unit>
       <trans-unit id="chat.agent" resname="chat.agent">
         <source>chat.agent</source>
@@ -120,11 +120,11 @@
       </trans-unit>
       <trans-unit id="chat.failed" resname="chat.failed">
         <source>chat.failed</source>
-        <target>Ce tour a échoué. Réessayez dans un instant.</target>
+        <target>Ce tour a échoué. Réessaie dans un instant.</target>
       </trans-unit>
       <trans-unit id="chat.queued" resname="chat.queued">
         <source>chat.queued</source>
-        <target>{ahead, plural, =0 {En attente : votre demande passe juste après celle en cours} one {En attente : # demande passe avant la vôtre} other {En attente : # demandes passent avant la vôtre}}</target>
+        <target>{ahead, plural, =0 {En attente : ta demande passe juste après celle en cours} one {En attente : # demande passe avant la tienne} other {En attente : # demandes passent avant la tienne}}</target>
       </trans-unit>
       <trans-unit id="chat.busy" resname="chat.busy">
         <source>chat.busy</source>
@@ -268,7 +268,7 @@
       </trans-unit>
       <trans-unit id="password_reset.intro" resname="password_reset.intro">
         <source>password_reset.intro</source>
-        <target>Ce lien vous permet de choisir un nouveau mot de passe. Il ne sert qu'une fois.</target>
+        <target>Ce lien te permet de choisir un nouveau mot de passe. Il ne sert qu'une fois.</target>
       </trans-unit>
       <trans-unit id="password_reset.submit" resname="password_reset.submit">
         <source>password_reset.submit</source>
@@ -276,7 +276,7 @@
       </trans-unit>
       <trans-unit id="password_reset.choose" resname="password_reset.choose">
         <source>password_reset.choose</source>
-        <target>Choisissez votre nouveau mot de passe : l'ancien n'est pas demandé.</target>
+        <target>Choisis ton nouveau mot de passe : l'ancien n'est pas demandé.</target>
       </trans-unit>
       <trans-unit id="admin.user.reset.title" resname="admin.user.reset.title">
         <source>admin.user.reset.title</source>
@@ -376,11 +376,11 @@
       </trans-unit>
       <trans-unit id="model.none_available" resname="model.none_available">
         <source>model.none_available</source>
-        <target>Aucun modèle n'est disponible pour votre compte. Demandez à un administrateur.</target>
+        <target>Aucun modèle n'est disponible pour ton compte. Demande à un administrateur.</target>
       </trans-unit>
       <trans-unit id="model.unavailable_warning" resname="model.unavailable_warning">
         <source>model.unavailable_warning</source>
-        <target>Le modèle « {model} » de cette conversation n'est plus disponible. Choisissez-en un autre pour continuer : il reprendra l'historique, mais son coût, sa fenêtre de contexte et sa façon de répondre peuvent changer.</target>
+        <target>Le modèle « {model} » de cette conversation n'est plus disponible. Choisis-en un autre pour continuer : il reprendra l'historique, mais son coût, sa fenêtre de contexte et sa façon de répondre peuvent changer.</target>
       </trans-unit>
       <trans-unit id="user.models" resname="user.models">
         <source>user.models</source>
@@ -404,11 +404,11 @@
       </trans-unit>
       <trans-unit id="chat.rate_limited" resname="chat.rate_limited">
         <source>chat.rate_limited</source>
-        <target>Trop de messages d'affilée : attendez une minute avant de renvoyer.</target>
+        <target>Trop de messages d'affilée : attends une minute avant de renvoyer.</target>
       </trans-unit>
       <trans-unit id="conversation.busy" resname="conversation.busy">
         <source>conversation.busy</source>
-        <target>Une réponse est en cours de rédaction : réessayez quand elle est terminée.</target>
+        <target>Une réponse est en cours de rédaction : réessaie quand elle est terminée.</target>
       </trans-unit>
       <trans-unit id="conversation.delete_confirm" resname="conversation.delete_confirm">
         <source>conversation.delete_confirm</source>
@@ -424,7 +424,7 @@
       </trans-unit>
       <trans-unit id="admin.user.delete_self" resname="admin.user.delete_self">
         <source>admin.user.delete_self</source>
-        <target>Vous ne pouvez pas supprimer votre propre compte.</target>
+        <target>Tu ne peux pas supprimer ton propre compte.</target>
       </trans-unit>
       <trans-unit id="admin.user.delete_last_admin" resname="admin.user.delete_last_admin">
         <source>admin.user.delete_last_admin</source>
@@ -448,7 +448,7 @@
       </trans-unit>
       <trans-unit id="files.account.help" resname="files.account.help">
         <source>files.account.help</source>
-        <target>Visibles depuis toutes vos conversations.</target>
+        <target>Visibles depuis toutes tes conversations.</target>
       </trans-unit>
       <trans-unit id="files.more" resname="files.more">
         <source>files.more</source>
@@ -628,7 +628,7 @@
       </trans-unit>
       <trans-unit id="admin.openrouter.unavailable" resname="admin.openrouter.unavailable">
         <source>admin.openrouter.unavailable</source>
-        <target>La liste des modèles d'OpenRouter est indisponible (OpenRouter n'a pas répondu). Réessayez « Rafraîchir » plus tard.</target>
+        <target>La liste des modèles d'OpenRouter est indisponible (OpenRouter n'a pas répondu). Réessaie « Rafraîchir » plus tard.</target>
       </trans-unit>
       <trans-unit id="admin.openrouter.none" resname="admin.openrouter.none">
         <source>admin.openrouter.none</source>
@@ -1108,7 +1108,7 @@
       </trans-unit>
       <trans-unit id="chat.choices.answer" resname="chat.choices.answer">
         <source>chat.choices.answer</source>
-        <target>Votre réponse</target>
+        <target>Ta réponse</target>
       </trans-unit>
       <trans-unit id="chat.choices.question" resname="chat.choices.question">
         <source>chat.choices.question</source>
@@ -1124,7 +1124,7 @@
       </trans-unit>
       <trans-unit id="chat.choices.your_answer" resname="chat.choices.your_answer">
         <source>chat.choices.your_answer</source>
-        <target>Votre réponse</target>
+        <target>Ta réponse</target>
       </trans-unit>
       <trans-unit id="chat.choices.send" resname="chat.choices.send">
         <source>chat.choices.send</source>
@@ -1148,11 +1148,11 @@
       </trans-unit>
       <trans-unit id="chat.choices.empty" resname="chat.choices.empty">
         <source>chat.choices.empty</source>
-        <target>Choisissez ou écrivez d'abord une réponse.</target>
+        <target>Choisis ou écris d'abord une réponse.</target>
       </trans-unit>
       <trans-unit id="chat.choices.closed" resname="chat.choices.closed">
         <source>chat.choices.closed</source>
-        <target>Ces questions n'attendent plus de réponse : écrivez dans la zone de message en bas.</target>
+        <target>Ces questions n'attendent plus de réponse : écris dans la zone de message en bas.</target>
       </trans-unit>
       <trans-unit id="chat.copy" resname="chat.copy">
         <source>chat.copy</source>
@@ -1252,7 +1252,7 @@
       </trans-unit>
       <trans-unit id="admin.system_prompt.help" resname="admin.system_prompt.help">
         <source>admin.system_prompt.help</source>
-        <target>Les consignes que le modèle reçoit avant chaque conversation, dans la langue du compte. Surchargez-les ici pour tous les connecteurs, ou pour un seul plus bas (celui-là l'emporte). Les tours et les séries d'evals retiennent le prompt utilisé.</target>
+        <target>Les consignes que le modèle reçoit avant chaque conversation, dans la langue du compte. Surcharge-les ici pour tous les connecteurs, ou pour un seul plus bas (celui-là l'emporte). Les tours et les séries d'evals retiennent le prompt utilisé.</target>
       </trans-unit>
       <trans-unit id="admin.system_prompt.connector_help" resname="admin.system_prompt.connector_help">
         <source>admin.system_prompt.connector_help</source>
@@ -1284,7 +1284,7 @@
       </trans-unit>
       <trans-unit id="admin.system_prompt.empty" resname="admin.system_prompt.empty">
         <source>admin.system_prompt.empty</source>
-        <target>Écrivez un texte dans une langue au moins, ou décochez « Surcharger ».</target>
+        <target>Écris un texte dans une langue au moins, ou décoche « Surcharger ».</target>
       </trans-unit>
       <trans-unit id="admin.system_prompt.saved" resname="admin.system_prompt.saved">
         <source>admin.system_prompt.saved</source>
@@ -1608,7 +1608,7 @@
       </trans-unit>
       <trans-unit id="admin.connectors.none" resname="admin.connectors.none">
         <source>admin.connectors.none</source>
-        <target>Aucun connecteur : ajoutez-en un pour proposer un modèle.</target>
+        <target>Aucun connecteur : ajoutes-en un pour proposer un modèle.</target>
       </trans-unit>
       <trans-unit id="admin.connectors.type.openrouter" resname="admin.connectors.type.openrouter">
         <source>admin.connectors.type.openrouter</source>
@@ -1640,7 +1640,7 @@
       </trans-unit>
       <trans-unit id="admin.connectors.busy" resname="admin.connectors.busy">
         <source>admin.connectors.busy</source>
-        <target>Ce connecteur sert à une conversation en cours ou à une série d'evals pas finie : réessayez quand le tour sera fini, ou après avoir annulé la série (page Evals).</target>
+        <target>Ce connecteur sert à une conversation en cours ou à une série d'evals pas finie : réessaie quand le tour sera fini, ou après avoir annulé la série (page Evals).</target>
       </trans-unit>
       <trans-unit id="admin.openrouter.for_connector" resname="admin.openrouter.for_connector">
         <source>admin.openrouter.for_connector</source>
@@ -1648,7 +1648,7 @@
       </trans-unit>
       <trans-unit id="admin.openrouter.no_model" resname="admin.openrouter.no_model">
         <source>admin.openrouter.no_model</source>
-        <target>pas encore de modèle : choisissez un fournisseur ci-dessous (dépliez un modèle).</target>
+        <target>pas encore de modèle : choisis un fournisseur ci-dessous (déplie un modèle).</target>
       </trans-unit>
       <trans-unit id="admin.openrouter.back_to_models" resname="admin.openrouter.back_to_models">
         <source>admin.openrouter.back_to_models</source>
@@ -1656,7 +1656,7 @@
       </trans-unit>
       <trans-unit id="admin.openrouter.browsing" resname="admin.openrouter.browsing">
         <source>admin.openrouter.browsing</source>
-        <target>Pour choisir le modèle d’un connecteur, passez par la section Connecteurs.</target>
+        <target>Pour choisir le modèle d’un connecteur, passe par la section Connecteurs.</target>
       </trans-unit>
       <trans-unit id="admin.connectors.add_ollama" resname="admin.connectors.add_ollama">
         <source>admin.connectors.add_ollama</source>
@@ -1668,15 +1668,15 @@
       </trans-unit>
       <trans-unit id="admin.connectors.backend_down.openrouter" resname="admin.connectors.backend_down.openrouter">
         <source>admin.connectors.backend_down.openrouter</source>
-        <target>Aucune clé OpenRouter : les connecteurs OpenRouter ne sont proposés à personne et on ne peut pas en ajouter. Renseignez OPENROUTER_API_KEY dans .env.local, puis recréez les conteneurs.</target>
+        <target>Aucune clé OpenRouter : les connecteurs OpenRouter ne sont proposés à personne et on ne peut pas en ajouter. Renseigne OPENROUTER_API_KEY dans .env.local, puis recrée les conteneurs.</target>
       </trans-unit>
       <trans-unit id="admin.connectors.backend_down.ollama" resname="admin.connectors.backend_down.ollama">
         <source>admin.connectors.backend_down.ollama</source>
-        <target>Ollama ne répond pas : les connecteurs locaux ne sont proposés à personne et on ne peut pas en ajouter. Démarrez le conteneur ollama ; la page le voit en 30 secondes au plus.</target>
+        <target>Ollama ne répond pas : les connecteurs locaux ne sont proposés à personne et on ne peut pas en ajouter. Démarre le conteneur ollama ; la page le voit en 30 secondes au plus.</target>
       </trans-unit>
       <trans-unit id="admin.connectors.choose" resname="admin.connectors.choose">
         <source>admin.connectors.choose</source>
-        <target>Choisissez un connecteur dans la liste pour voir son détail.</target>
+        <target>Choisis un connecteur dans la liste pour voir son détail.</target>
       </trans-unit>
       <trans-unit id="admin.connectors.gb" resname="admin.connectors.gb">
         <source>admin.connectors.gb</source>
@@ -1760,7 +1760,7 @@
       </trans-unit>
       <trans-unit id="admin.connectors.refused.registry_unreachable" resname="admin.connectors.refused.registry_unreachable">
         <source>admin.connectors.refused.registry_unreachable</source>
-        <target>La bibliothèque d'Ollama ne répond pas : sa taille est inconnue, réessayez plus tard.</target>
+        <target>La bibliothèque d'Ollama ne répond pas : sa taille est inconnue, réessaie plus tard.</target>
       </trans-unit>
       <trans-unit id="admin.connectors.refused.too_big" resname="admin.connectors.refused.too_big">
         <source>admin.connectors.refused.too_big</source>
@@ -1856,7 +1856,7 @@
       </trans-unit>
       <trans-unit id="admin.voice.help" resname="admin.voice.help">
         <source>admin.voice.help</source>
-        <target>La synthèse vocale lit les réponses à voix haute, la transcription écrit ce qui est dit au micro. Toujours présentes : désactivez-les plutôt que de les supprimer.</target>
+        <target>La synthèse vocale lit les réponses à voix haute, la transcription écrit ce qui est dit au micro. Toujours présentes : désactive-les plutôt que de les supprimer.</target>
       </trans-unit>
       <trans-unit id="admin.voice.voice" resname="admin.voice.voice">
         <source>admin.voice.voice</source>
@@ -2072,7 +2072,7 @@
       </trans-unit>
       <trans-unit id="chat.speaker.user" resname="chat.speaker.user">
         <source>chat.speaker.user</source>
-        <target>Vous</target>
+        <target>Toi</target>
       </trans-unit>
       <trans-unit id="chat.speaker.agent" resname="chat.speaker.agent">
         <source>chat.speaker.agent</source>
@@ -2212,7 +2212,7 @@
       </trans-unit>
       <trans-unit id="files.zip_too_large" resname="files.zip_too_large">
         <source>files.zip_too_large</source>
-        <target>Plus de {max} Mo : trop gros pour un zip. Téléchargez plutôt un sous-dossier.</target>
+        <target>Plus de {max} Mo : trop gros pour un zip. Télécharge plutôt un sous-dossier.</target>
       </trans-unit>
       <trans-unit id="files.zip_empty" resname="files.zip_empty">
         <source>files.zip_empty</source>
@@ -2228,11 +2228,11 @@
       </trans-unit>
       <trans-unit id="files.turn_running_account" resname="files.turn_running_account">
         <source>files.turn_running_account</source>
-        <target>Ernest travaille dans une de vos conversations : créer, renommer, déplacer et supprimer dans « Mes fichiers » attendent la fin de son tour.</target>
+        <target>Ernest travaille dans une de tes conversations : créer, renommer, déplacer et supprimer dans « Mes fichiers » attendent la fin de son tour.</target>
       </trans-unit>
       <trans-unit id="files.drop_help" resname="files.drop_help">
         <source>files.drop_help</source>
-        <target>Ou déposez-les n’importe où ici : ils vont dans le dossier affiché, {max} au plus par fichier.</target>
+        <target>Ou dépose-les n’importe où ici : ils vont dans le dossier affiché, {max} au plus par fichier.</target>
       </trans-unit>
       <trans-unit id="files.sending" resname="files.sending">
         <source>files.sending</source>
@@ -2276,7 +2276,7 @@
       </trans-unit>
       <trans-unit id="files.name_reserved" resname="files.name_reserved">
         <source>files.name_reserved</source>
-        <target>{name} est réservé ici : choisissez un autre nom.</target>
+        <target>{name} est réservé ici : choisis un autre nom.</target>
       </trans-unit>
       <trans-unit id="files.delete" resname="files.delete">
         <source>files.delete</source>
@@ -2316,7 +2316,7 @@
       </trans-unit>
       <trans-unit id="admin.system_prompt.connectors_help" resname="admin.system_prompt.connectors_help">
         <source>admin.system_prompt.connectors_help</source>
-        <target>Le prompt propre à un connecteur l'emporte sur celui du dessus. Choisissez un connecteur pour voir ou changer le sien.</target>
+        <target>Le prompt propre à un connecteur l'emporte sur celui du dessus. Choisis un connecteur pour voir ou changer le sien.</target>
       </trans-unit>
       <trans-unit id="admin.system_prompt.own" resname="admin.system_prompt.own">
         <source>admin.system_prompt.own</source>
@@ -2428,7 +2428,7 @@
       </trans-unit>
       <trans-unit id="admin.evals.select_running" resname="admin.evals.select_running">
         <source>admin.evals.select_running</source>
-        <target>{label} n'est pas finie : annulez-la depuis sa page pour la supprimer</target>
+        <target>{label} n'est pas finie : annule-la depuis sa page pour la supprimer</target>
       </trans-unit>
       <trans-unit id="admin.evals.select_page" resname="admin.evals.select_page">
         <source>admin.evals.select_page</source>
@@ -2480,7 +2480,7 @@
       </trans-unit>
       <trans-unit id="admin.failure.more" resname="admin.failure.more">
         <source>admin.failure.more</source>
-        <target>Les {shown} plus anciens sont affichés, sur {count} : supprimez-les pour voir les suivants.</target>
+        <target>Les {shown} plus anciens sont affichés, sur {count} : supprime-les pour voir les suivants.</target>
       </trans-unit>
       <trans-unit id="admin.failure.unreadable" resname="admin.failure.unreadable">
         <source>admin.failure.unreadable</source>

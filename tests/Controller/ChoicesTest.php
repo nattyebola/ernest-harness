@@ -6,6 +6,7 @@ namespace App\Tests\Controller;
 
 use App\Chat\ChoiceAnswers;
 use App\Chat\TurnMarker;
+use App\Chat\TurnStopper;
 use App\Entity\Conversation;
 use App\Entity\Turn;
 use App\Entity\User;
@@ -23,6 +24,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Uid\Uuid;
+use Symfony\UX\LiveComponent\LiveComponentHydrator;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
@@ -199,6 +201,44 @@ final class ChoicesTest extends WebTestCase
         // The question is the conversation's last message now: the form is no longer open there.
         $page = $this->page($conversation);
         self::assertCount(2, $page->filter('fieldset.chat-choices[disabled]'));
+    }
+
+    /**
+     * Stopped while queued, the turn never stored its question: the questions still wait, and the form the user sees
+     * (not reloaded) takes their answers again.
+     */
+    public function testAnswersWhoseTurnWasStoppedWhileQueuedCanBeSentAgain(): void
+    {
+        $asked = $this->conversation(self::QUIZ);
+        $form = $this->form($asked)->set('chosen.0', '1')->call('answer');
+        self::assertCount(0, $form->render()->crawler()->filter('.chat-choices-submit'));
+
+        self::assertTrue(self::getContainer()->get(TurnStopper::class)->stop($asked[0]));
+        $crawler = $this->openedByParent($form);
+        self::assertCount(0, $crawler->filter('fieldset.chat-choices[disabled]'));
+        self::assertCount(1, $crawler->filter('.chat-choices-submit'));
+        self::assertCount(0, $crawler->filter('.chat-choices-sent'));
+        self::assertStringContainsString('"chosen":["1",[]]', (string) $crawler->filter('[data-live-props-value]')->attr('data-live-props-value'), 'What was ticked stays.');
+
+        $form->call('answer');
+        self::assertCount(0, $form->render()->crawler()->filter('.chat-choices-submit'));
+        $active = self::getContainer()->get(TurnRepository::class)->active($asked[0]->getId());
+        self::assertSame("1. No\n2. (no answer)", $active?->getQuestion());
+    }
+
+    /**
+     * What the browser sends when ConversationView renders again and opens its form (TestLiveComponent has no way to):
+     * the props the parent may change, signed.
+     */
+    private function openedByParent(TestLiveComponent $form): Crawler
+    {
+        $fromParent = self::getContainer()->get('ux.live_component.component_hydrator')
+            ->addChecksumToData(['open' => true], 'ChoicesForm', LiveComponentHydrator::CHECKSUM_SLOT_PROPS_FROM_PARENT);
+        $props = json_decode((string) $form->render()->crawler()->filter('[data-live-props-value]')->attr('data-live-props-value'), true, flags: \JSON_THROW_ON_ERROR);
+        $this->client->request('POST', '/_components/ChoicesForm', ['data' => json_encode(['props' => $props, 'propsFromParent' => $fromParent], \JSON_THROW_ON_ERROR)]);
+        self::assertResponseIsSuccessful();
+
+        return $form->render()->crawler();
     }
 
     public function testALoneQuestionIsAnsweredByItsButton(): void

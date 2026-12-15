@@ -76,7 +76,10 @@ final class ChoicesForm extends AbstractController
     #[LiveProp(writable: true)]
     public array $others = [];
 
-    /** The answers left this page: frozen until the worker stores them with the message. */
+    /**
+     * The answers left this page: shown as given until the worker stores them with the message. The parent opening the
+     * form again means they never were (a turn stopped or lost while queued): they can be sent again.
+     */
     #[LiveProp]
     public bool $sent = false;
 
@@ -154,12 +157,12 @@ final class ChoicesForm extends AbstractController
             }
         }
 
-        return $given ?? ($this->sent ? $this->submitted() : null);
+        return $given ?? ($this->sent && !$this->open ? $this->submitted() : null);
     }
 
     public function isAnswerable(): bool
     {
-        return $this->open && !$this->sent;
+        return $this->open;
     }
 
     /**
@@ -183,7 +186,7 @@ final class ChoicesForm extends AbstractController
 
     private function send(ChoiceAnswers $answers): void
     {
-        if ($this->sent) {
+        if ($this->sent && !$this->open) {
             return;
         }
         $conversation = $this->conversation();
@@ -214,7 +217,8 @@ final class ChoicesForm extends AbstractController
             return;
         }
         $this->sent = true;
-        // The conversation shows the new turn (and gives this form open: false).
+        // Frozen right away; the conversation then shows the new turn, and opens the form again if it never ran.
+        $this->open = false;
         $this->emitUp(ConversationView::ANSWERED);
     }
 

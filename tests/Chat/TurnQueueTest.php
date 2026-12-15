@@ -76,7 +76,7 @@ final class TurnQueueTest extends KernelTestCase
         self::assertSame(1, $this->queue()->placeOf($this->turn('b')), 'The running turn goes first.');
         self::assertSame(2, $this->queue()->placeOf($this->turn('c')));
         self::assertNull($this->queue()->placeOf('0193d1a0-0000-7000-8000-0000000000ff'));
-        self::assertSame('En attente : 1 demande passe avant la vôtre', self::getContainer()->get(TranslatorInterface::class)->trans('chat.queued', ['ahead' => 1], locale: 'fr'));
+        self::assertSame('En attente : 1 demande passe avant la tienne', self::getContainer()->get(TranslatorInterface::class)->trans('chat.queued', ['ahead' => 1], locale: 'fr'));
     }
 
     /**

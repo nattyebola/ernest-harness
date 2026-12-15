@@ -57,8 +57,8 @@ final readonly class FailedTurn
      * @param string $kind         a TurnFailure kind: FAILED, CONTEXT_FULL or a sharing limit
      *
      * @return bool true if the history now closes the turn; false if there is nothing to close (question never
-     *              stored, or the turn already has its answer) or the write failed: the caller keeps the
-     *              note of TurnProgress::lastFailure() shows instead
+     *              stored, or the turn already has its answer) or the write failed: the note of
+     *              TurnProgress::lastFailure() shows instead
      */
     public function close(UuidV7 $conversationId, ?int $storedBefore, string $kind, string $locale): bool
     {
