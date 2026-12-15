@@ -180,6 +180,8 @@ services:
       - ./sandbox:/srv/sandbox:ro
       - ./src/Workspace:/srv/app/Workspace:ro
       - ./src/Sandbox:/srv/app/Sandbox:ro
+      # The reference documents shipped with Ernest, shown to every jail at /library/ernest (App\Workspace\Library).
+      - ./library:/srv/library:ro
     healthcheck:
       test: ["CMD", "php", "-r", "exit(false === @file_get_contents('http://127.0.0.1:8080/health') ? 1 : 0);"]
       interval: 10s

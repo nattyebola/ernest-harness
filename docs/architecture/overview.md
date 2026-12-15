@@ -178,7 +178,7 @@ would hold a FrankenPHP thread and die with the connection (a phone going to sle
 | `User/` | `UserManager` (accounts) |
 | `Voice/` | Answers read aloud, questions spoken into the microphone ([voice](../voice.md)) |
 | `Wikipedia/` | The `wikipedia "Title"` terminal command ([run-command](../run-command.md)) |
-| `Workspace/` | Account and conversation directories, `PathGuard` (shared with the sandbox), the file manager |
+| `Workspace/` | Account and conversation directories, `PathGuard` (shared with the sandbox), the file manager, the library of reference documents |
 
 ## Three ways to serve Ernest, one Caddyfile
 

@@ -36,7 +36,7 @@ final class EvalFilesTest extends KernelTestCase
         self::assertGreaterThanOrEqual(10, $feature->runs ?? 10, 'At least 10 runs: one run proves nothing.');
         foreach ($feature->scenarios as $scenario) {
             foreach ($scenario->steps as $step) {
-                if ('files_from' === $step->key) {
+                if (\in_array($step->key, ['files_from', 'library_from'], true)) {
                     self::assertDirectoryExists(\dirname(__DIR__, 2).'/evals/'.$step->arguments['directory']);
                 }
                 if ('ask_with_file' === $step->key) {

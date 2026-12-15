@@ -111,6 +111,36 @@ final class SystemPromptOverrideTest extends KernelTestCase
         $connector->overrideSystemPrompt(true, ['fr' => ' ', 'en' => ''], new \DateTimeImmutable(), 'admin@example.test');
     }
 
+    public function testTheAdditionalInstructionsFollowWhicheverPromptApplies(): void
+    {
+        $connector = self::ollama();
+        $default = TestTranslator::create('fr')->trans(SystemPrompts::DEFAULT_KEY, [], 'prompts');
+        $setting = new SystemPromptSetting(new \DateTimeImmutable(), 'admin@example.test');
+        $setting->add(['fr' => " Vérifie le niveau dans les programmes.\n", 'en' => ' '], new \DateTimeImmutable(), 'admin@example.test');
+        $this->entityManager()->persist($setting);
+        $this->entityManager()->flush();
+
+        [$system, $metrics] = $this->turn($connector, 'fr');
+        self::assertSame($default."\n\nVérifie le niveau dans les programmes.", $system, 'The default stays Ernest\'s own.');
+        self::assertSame(SystemPrompt::hashOf($system), $metrics->getSystemPrompt());
+        self::assertSame(TestTranslator::create('en')->trans(SystemPrompts::DEFAULT_KEY, [], 'prompts'), $this->turn($connector, 'en')[0], 'Blank in English: nothing added.');
+
+        $this->global(['fr' => 'Prompt global.']);
+        self::assertSame("Prompt global.\n\nVérifie le niveau dans les programmes.", $this->turn($connector, 'fr')[0]);
+        $this->ofConnector($connector, true, ['fr' => 'Prompt du connecteur.']);
+        self::assertSame("Prompt du connecteur.\n\nVérifie le niveau dans les programmes.", $this->turn($connector, 'fr')[0]);
+
+        // A series' frozen prompt holds them already: never twice.
+        $prompts = self::getContainer()->get(SystemPrompts::class);
+        $choice = self::getContainer()->get(\App\Model\ModelChoice::class);
+        $choice->freezeSystemPrompts($prompts->texts($prompts->freeze($connector)));
+        try {
+            self::assertSame("Prompt du connecteur.\n\nVérifie le niveau dans les programmes.", $prompts->effective($connector, 'fr'));
+        } finally {
+            $choice->reset();
+        }
+    }
+
     /** An eval series' frozen prompts: a language it did not freeze gets the current prompt, not the default. */
     public function testALanguageNotFrozenGetsTheCurrentPrompt(): void
     {

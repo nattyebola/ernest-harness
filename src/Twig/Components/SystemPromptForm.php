@@ -26,7 +26,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * An override of the system prompt: the global one (page "System prompt", which also shows
- * the default) or a connector's (its page, listed in the same section, without the default). The "Override" box shows one
+ * the default and the additional instructions) or a connector's (its page, listed in the same section, without the default). The "Override" box shows one
  * text per language; unticked, the texts are kept but none applies.
  *
  * Usage: <twig:SystemPromptForm /> (global) or <twig:SystemPromptForm connector="3" /> (admin pages only; every Live
@@ -58,9 +58,9 @@ final class SystemPromptForm extends AbstractController
     {
         $this->submitForm();
 
-        /** @var array{overridden: bool, texts: array<string, string|null>} $data */
+        /** @var array{additions?: array<string, string|null>, overridden: bool, texts: array<string, string|null>} $data */
         $data = $this->getForm()->getData();
-        $texts = array_map(static fn (?string $text): string => $text ?? '', $data['texts']);
+        $texts = $this->typed($data['texts']);
         $by = $this->getUser()?->getUserIdentifier() ?? '';
         $now = $this->clock->now();
         $target = $this->target();
@@ -69,6 +69,7 @@ final class SystemPromptForm extends AbstractController
         } else {
             $setting = $target ?? new SystemPromptSetting($now, $by);
             $setting->change($data['overridden'], $texts, $now, $by);
+            $setting->add($this->typed($data['additions'] ?? []), $now, $by);
             $this->entityManager->persist($setting);
         }
         $this->entityManager->flush();
@@ -124,22 +125,34 @@ final class SystemPromptForm extends AbstractController
     }
 
     /**
-     * @return FormInterface<array{overridden: bool, texts: array<string, string|null>}>
+     * @return FormInterface<array{additions?: array<string, string|null>, overridden: bool, texts: array<string, string|null>}>
      */
     protected function instantiateForm(): FormInterface
     {
         $target = $this->target();
         $override = $target?->getSystemPrompt() ?? new SystemPromptOverride();
-        $texts = [];
-        foreach ($this->prompts->locales() as $locale) {
-            $texts[$locale] = $override->getTexts()[$locale] ?? '';
+        $blank = array_fill_keys($this->prompts->locales(), '');
+        $data = ['overridden' => $override->isOverridden(), 'texts' => array_intersect_key($override->getTexts(), $blank) + $blank];
+        if ($this->isGlobal()) {
+            $data['additions'] = array_intersect_key($this->settings->current()?->getAdditions() ?? [], $blank) + $blank;
         }
 
         // Live Components protect their actions themselves (POST with a custom Accept header).
-        return $this->createForm(SystemPromptType::class, ['overridden' => $override->isOverridden(), 'texts' => $texts], [
+        return $this->createForm(SystemPromptType::class, $data, [
+            'additions' => $this->isGlobal(),
             'locales' => $this->prompts->locales(),
             'csrf_protection' => false,
         ]);
+    }
+
+    /**
+     * @param array<string, string|null> $texts
+     *
+     * @return array<string, string>
+     */
+    private function typed(array $texts): array
+    {
+        return array_map(static fn (?string $text): string => $text ?? '', $texts);
     }
 
     /**

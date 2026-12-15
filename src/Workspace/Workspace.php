@@ -22,6 +22,10 @@ final readonly class Workspace
 {
     public const string SHARED = '_shared';
     public const string CONVERSATIONS = PathGuard::CONVERSATIONS;
+    /** The admins' reference documents (Library). */
+    public const string LIBRARY = '_library';
+    /** Ends the folder of an eval trial's own library, next to its work directory: hidden from the jail like it. */
+    public const string TRIAL_LIBRARY_SUFFIX = '-library';
 
     private string $base;
 
@@ -58,6 +62,30 @@ final readonly class Workspace
     }
 
     /**
+     * The admins' reference documents, created on first use.
+     */
+    public function library(): string
+    {
+        return $this->ensureDirectory($this->base.'/'.self::LIBRARY);
+    }
+
+    /**
+     * The library of a conversation without an account (an eval trial's), without creating it.
+     */
+    public function trialLibraryOf(Uuid $conversationId): string
+    {
+        return $this->conversationDirectoryOf(null, $conversationId).self::TRIAL_LIBRARY_SUFFIX;
+    }
+
+    /**
+     * A directory of the workspace relative to its base, as the sandbox receives it.
+     */
+    public function relative(string $directory): string
+    {
+        return substr($directory, \strlen($this->base) + 1);
+    }
+
+    /**
      * Workspace root of the current user, created on first use.
      */
     public function root(): string
@@ -87,7 +115,7 @@ final readonly class Workspace
      */
     public function relativeRoot(): string
     {
-        return substr($this->root(), \strlen($this->base) + 1);
+        return $this->relative($this->root());
     }
 
     /**

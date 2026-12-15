@@ -10,6 +10,7 @@ use App\Sandbox\JailBusy;
 use App\Sandbox\JailRefusal;
 use App\Wikipedia\WikipediaCommand;
 use App\Wikipedia\WikipediaCommandLine;
+use App\Workspace\Library;
 use App\Workspace\Workspace;
 use App\Workspace\WorkspaceScope;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
@@ -45,6 +46,7 @@ final readonly class RunCommand
     public function __construct(
         private Workspace $workspace,
         private WorkspaceScope $scope,
+        private Library $library,
         #[Target('sandbox.client')]
         private HttpClientInterface $sandbox,
         private ContextWindows $windows,
@@ -96,6 +98,8 @@ final readonly class RunCommand
                 'timezone' => $this->scope->user()?->getTimezone() ?? $this->defaultTimezone,
                 // One shell per conversation, kept between commands like a terminal window (cd, variables).
                 'session' => null !== $conversation,
+                // The reference documents, read-only at /library/admin.
+                'library' => $this->library->relativeRoot(),
             ]]);
             if ($conversationId instanceof Uuid) {
                 $this->interruptOnStop($response, $conversationId);

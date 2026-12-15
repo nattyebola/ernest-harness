@@ -2522,6 +2522,50 @@
         <source>admin.failure.deleted_all</source>
         <target>Failed messages deleted.</target>
       </trans-unit>
+      <trans-unit id="nav.admin_library" resname="nav.admin_library">
+        <source>nav.admin_library</source>
+        <target>Library</target>
+      </trans-unit>
+      <trans-unit id="admin.library.title" resname="admin.library.title">
+        <source>admin.library.title</source>
+        <target>Library</target>
+      </trans-unit>
+      <trans-unit id="admin.library.help" resname="admin.library.help">
+        <source>admin.library.help</source>
+        <target>Reference documents Ernest can read in every conversation, to check what it says: curricula, rules, courses. Users have no page for them, but Ernest may quote them: put nothing secret here. Clear names help it choose; a text file reads better than a PDF.</target>
+      </trans-unit>
+      <trans-unit id="files.place.library_admin" resname="files.place.library_admin">
+        <source>files.place.library_admin</source>
+        <target>Added by the admins</target>
+      </trans-unit>
+      <trans-unit id="files.place.library_ernest" resname="files.place.library_ernest">
+        <source>files.place.library_ernest</source>
+        <target>Shipped with Ernest</target>
+      </trans-unit>
+      <trans-unit id="files.library_admin.help" resname="files.library_admin.help">
+        <source>files.library_admin.help</source>
+        <target>Read by Ernest for every account, as soon as they are here.</target>
+      </trans-unit>
+      <trans-unit id="files.library_ernest.help" resname="files.library_ernest.help">
+        <source>files.library_ernest.help</source>
+        <target>Read-only: they change with Ernest's updates.</target>
+      </trans-unit>
+      <trans-unit id="files.read_only" resname="files.read_only">
+        <source>files.read_only</source>
+        <target>These files are read-only.</target>
+      </trans-unit>
+      <trans-unit id="files.zip.library" resname="files.zip.library">
+        <source>files.zip.library</source>
+        <target>library</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.additions" resname="admin.system_prompt.additions">
+        <source>admin.system_prompt.additions</source>
+        <target>Additional instructions</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.additions_help" resname="admin.system_prompt.additions_help">
+        <source>admin.system_prompt.additions_help</source>
+        <target>Added after the prompt that applies, the default one included, for every connector. One text per language: an account gets the one of its language, nothing when it is blank.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -7,6 +7,7 @@ namespace App\Context;
 use App\Clock\LocalizedDate;
 use App\Model\ModelSelection;
 use App\SystemPrompt\SystemPrompts;
+use App\Workspace\Library;
 use App\Workspace\PathGuard;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -18,7 +19,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * What every model call sends besides the conversation: the resolved system prompt,
- * the tool definitions and the context the input processors add to the last question (clock, work directory,
+ * the tool definitions and the context the input processors add to the last question (library, clock, work directory,
  * terminal). The compactor counts it, so that the threshold compares what is really sent.
  *
  * Read outside a turn as well (the composer's "Context"): the system prompt is the one the conversation's model would
@@ -32,6 +33,7 @@ final readonly class PromptOverhead
         private TranslatorInterface $translator,
         private LocaleSwitcher $localeSwitcher,
         private ClockInterface $clock,
+        private Library $library,
         // Both agents share the same tool list (ai.yaml, &assistant_tools).
         #[Autowire(service: 'ai.toolbox.open_router')]
         private ToolboxInterface $toolbox,
@@ -46,11 +48,13 @@ final readonly class PromptOverhead
         $locale = \is_string($locale) && '' !== $locale ? $locale : $this->translator->getLocale();
         $connector = null !== $model ? $this->selection->connectorFor($model) : $this->selection->connector();
         $timezone = ConversationPreferences::timezone($conversation, $this->defaultTimezone);
+        $library = $this->library->outline();
 
         return implode("\n", [
             $this->prompts->effective($connector, $locale),
             // The tool definitions are translated in the current locale (TranslatedToolbox).
             $this->localeSwitcher->runWithLocale($locale, $this->tools(...)),
+            [] === $library ? '' : $this->translator->trans('context.library', ['documents' => implode("\n", $library)], 'prompts', $locale),
             $this->translator->trans('context.clock', [
                 'date' => LocalizedDate::format($this->clock->now()->setTimezone(new \DateTimeZone($timezone)), $locale),
                 'timezone' => $timezone,

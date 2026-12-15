@@ -53,6 +53,7 @@ confines the files panel only (see "PathGuard").
 | `./sandbox` | `/srv/sandbox` | ro |
 | `./src/Workspace` | `/srv/app/Workspace` | ro |
 | `./src/Sandbox` | `/srv/app/Sandbox` | ro |
+| `./library` | `/srv/library` | ro (the documents shipped with Ernest) |
 
 **Directories only, never single files**: a single-file bind mount keeps the inode it was given, and an editor or
 `sed -i` that replaces the file leaves the sandbox on the old version without warning.
@@ -75,7 +76,7 @@ file. The `sandbox.client` scoped client (`config/packages/framework.yaml`, `SAN
 | Route | Body | Answer |
 |---|---|---|
 | `GET /health` | | `{"status": "ok"}` (healthcheck) |
-| `POST /bash` | `root`, `conversation`, `command`, `timezone?`, `timeout?`, `quota_bytes?`, `session?` | the result below |
+| `POST /bash` | `root`, `conversation`, `command`, `timezone?`, `timeout?`, `quota_bytes?`, `session?`, `library?` | the result below |
 | `POST /session/stop` | `conversation`, `interrupt?` | `{"stopped": bool}` |
 | anything else | | 404 |
 
@@ -90,6 +91,7 @@ escape):
 | `timezone` | a known identifier, `UTC` by default (the jail's `TZ`) |
 | `timeout`, `quota_bytes` | optional, may only lower 30 s and 500 MB |
 | `session` | `false` by default; `true` needs a conversation (`Jail::runInSession()`, else `Jail::run()`) |
+| `library` | `_library`, `_shared/conversations/<uuid>-library` or `null` (no `/library/admin`) |
 
 The answer: `exit_code`, `stdout`, `stderr`, `truncated`, `timed_out`, `quota_stopped`, `processes_stopped`,
 `scratch_bytes`, `quota_bytes`, `quota_exceeded`, `writes_blocked`, `session` (`started`, `continued`, `restarted` or
@@ -131,6 +133,8 @@ ends it at once.
 - `/usr`, `/bin`, `/sbin`, `/lib`, `/etc` read-only, a fresh `/proc` and `/dev`, a 64 MB tmpfs on `/tmp`;
 - the **account bound whole** at `/work` (`Jail::HOME`): a file added, removed or replaced in the account shows at once
   without restarting the session; a link inside it stays a link, resolved in the jail where only the account is mounted;
+- the **library** read-only, outside the account: `/library/ernest` (shipped, `/srv/library`) and `/library/admin` (the
+  request's `library`), each folder in one bind, so a document added shows at once; a missing one is left out;
 - an empty read-only 4 KB tmpfs over `/work/conversations` (the other conversations' work directories), mounted before
   `scratch/` so that nothing leads there; the jail therefore sees an empty `conversations/` (tests expect it in `ls -A`);
 - the conversation's work directory bound over `/work/scratch` (the mount point is an empty `scratch` directory that
@@ -265,6 +269,7 @@ workspace/
 │   ├── conversations/<uuid>/   a conversation's work directory, the model's scratch/, deleted with it
 │   ├── scratch/                empty mount point of the alias, hidden by the files panel
 │   └── …                       the user's own files and folders
+├── _library/                   the admins' reference documents (the jail's /library/admin, read-only)
 └── _shared/                    same layout, for a turn without an account (console without --user)
 ```
 
@@ -276,6 +281,26 @@ workspace/
 - **The model never sees the conversation UUID**: its work directory is bound as `scratch/`, and `server.php` rewrites
   ids in the output. Files joined to a message in the composer are stored in `scratch/` too, so the model reaches them
   with its commands (see [run-command.md](../run-command.md)).
+
+## The library
+
+Reference documents the model reads and never writes (`Workspace\Library`, admin section "Library", `/admin/library`):
+
+| Shelf (`LibraryShelf`) | On the disk | In the jail | Changed by |
+|---|---|---|---|
+| `Ernest` | `library/` in the repository (in the production image too) | `/library/ernest` | a commit only |
+| `Admin` | `workspace/_library/` | `/library/admin` | the admins, in the file manager |
+
+- **The model is told the file names only**, with every call (`Context\LibraryContextInputProcessor`, `context.library`):
+  every path, or past `Library::MAX_LINES` (60) the first-level folders with their number of files. An empty library
+  adds nothing. Clear names matter: they are all the model has to decide to open a document.
+- **Not secret**: users have no page for it, but the agent may quote it. Never put a password or personal data there.
+- **The shipped shelf is read-only in `WorkspaceFiles`** (`FileScope::readOnly()`), not only in the page. The admins'
+  shelf may change during a turn (some account is always at work): a command may then find a document gone.
+- **A turn without an account never sees the admins' shelf** (evals, `agent:chat` without `--user`): an eval's result
+  does not depend on the installation. A trial gets its own with the `library_from` phrase, in
+  `_shared/conversations/<uuid>-library`, deleted with it.
+- To ship a document: add it under `library/`, in text (Markdown), with a name that says its subject; run the evals.
 
 ## PathGuard and the files panel
 

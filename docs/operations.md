@@ -81,7 +81,7 @@ What holds data:
 | What | Where | How to back it up |
 |---|---|---|
 | Accounts, conversations and their history, connectors, settings, costs, the Messenger queue | PostgreSQL, volume `postgres_data` | `pg_dump` (below) |
-| The accounts' files and the conversations' work directories | `workspace/` on the host | Copy the directory (no running turn, so no command writes to it) |
+| The accounts' files, the conversations' work directories and the admins' library | `workspace/` on the host | Copy the directory (no running turn, so no command writes to it) |
 | Synthesized speech, eval results, sessions | `var/` on the host | Optional: losing it loses cached audio and eval reports, and logs users out |
 | Secrets | `secrets/`, `.env.local` | Keep a copy somewhere safe: PostgreSQL's passwords must match the volume |
 | Cache pools and locks | Valkey, in memory | Nothing: lost at each restart by design |

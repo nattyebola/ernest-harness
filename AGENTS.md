@@ -104,7 +104,9 @@ things work lives in `docs/`: **read the relevant document before touching its d
   OpenAPI spec against the committed reference for the operations it lists (by hand, never in CI).
 - **Evals are Gherkin files written with a vocabulary of phrases** (en + fr, `translations/evals.*`); a new phrase is a
   small `EvalStep` class. **Every eval file has an English twin** (`<name>.en.feature`, same steps, guarded by
-  `EvalFilesTest`); its questions live in the file, never in translation keys. Every model goes through them. Details:
+  `EvalFilesTest`); its questions live in the file, never in translation keys. Every model goes through them.
+  **After a change, propose a targeted series**: only the files or scenarios concerned, in one language (French by
+  default), and always ask before running it. Details:
   `docs/evals.md`.
 - **Ollama runs in strict context mode** (`truncate`/`shift` false): an overflow is an error, never a silent truncation.
 
@@ -114,6 +116,9 @@ things work lives in `docs/`: **read the relevant document before touching its d
   shown to the user), through the single `run_command` tool; no other tool. Details: `docs/run-command.md`.
 - **Wikipedia is a command of the terminal** (`wikipedia "Title"`, fetched by the worker before the jail), never a
   second tool.
+- **The library (`/library`) is read-only for the model and never secret** (the agent may quote it): admins' documents in
+  `workspace/_library/`, shipped ones in `library/`; evals never see the admins'. Facts go there, behaviour in the
+  system prompt's additional instructions. Details: `docs/architecture/sandbox.md`.
 - **The model never sees the conversation UUID**: its directory is bound as `scratch/` (`Jail`), ids are rewritten in
   the output (`sandbox/server.php`, `PathGuard`).
 - **A new Python package in the sandbox** needs the Dockerfile, the prompt line (en + fr), `PythonPackagesTest` and

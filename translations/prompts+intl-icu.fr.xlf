@@ -107,6 +107,11 @@ Réécris ta réponse en entier avec la scène corrigée, en n'employant que les
         <source>context.clock</source>
         <target>[Contexte : nous sommes le {date}, fuseau {timezone}]</target>
       </trans-unit>
+      <trans-unit id="context.library" resname="context.library">
+        <source>context.library</source>
+        <target>[Bibliothèque : les administrateurs mettent à ta disposition ces documents de référence, en lecture seule. Quand la question porte sur le sujet de l'un d'eux, cherche dedans avec une commande (grep, cat, pdftotext) avant de répondre, et appuie-toi sur ce qu'il dit plutôt que sur ce que tu crois savoir. Un nombre entre parenthèses après un dossier est son nombre de fichiers : liste-le avec ls.
+{documents}]</target>
+      </trans-unit>
       <trans-unit id="context.workdir" resname="context.workdir">
         <source>context.workdir</source>
         <target>[Ton répertoire de travail pour cette conversation : scratch/ (scripts, brouillons, archives extraites, fichiers produits). C'est le seul endroit où tu peux écrire : écris toujours le chemin scratch/… en entier. L'utilisateur y récupère tes fichiers depuis le panneau « Fichiers » ; il est effacé avec la conversation.]</target>

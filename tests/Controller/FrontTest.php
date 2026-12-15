@@ -554,8 +554,8 @@ final class FrontTest extends WebTestCase
         $this->client->request('GET', '/admin');
         self::assertResponseRedirects('/admin/users', 302, 'The first section.');
 
-        $sections = ['/admin/users' => 'Users', '/admin/connectors' => 'Connectors', '/admin/voice' => 'Voice', '/admin/openrouter' => 'OpenRouter', '/admin/quotas' => 'Token quotas', '/admin/system-prompt' => 'System prompt', '/admin/evals' => 'Evals', '/admin/failures' => 'Failures'];
-        $icons = ['bi:people', 'bi:cpu', 'bi:mic-fill', 'bi:cloud', 'bi:pie-chart', 'bi:chat-left-text', 'bi:clipboard-check', 'bi:exclamation-triangle'];
+        $sections = ['/admin/users' => 'Users', '/admin/connectors' => 'Connectors', '/admin/voice' => 'Voice', '/admin/openrouter' => 'OpenRouter', '/admin/quotas' => 'Token quotas', '/admin/system-prompt' => 'System prompt', '/admin/library' => 'Library', '/admin/evals' => 'Evals', '/admin/failures' => 'Failures'];
+        $icons = ['bi:people', 'bi:cpu', 'bi:mic-fill', 'bi:cloud', 'bi:pie-chart', 'bi:chat-left-text', 'bi:book', 'bi:clipboard-check', 'bi:exclamation-triangle'];
         foreach (array_keys($sections) as $page) {
             $crawler = $this->client->request('GET', $page);
             self::assertResponseIsSuccessful($page);

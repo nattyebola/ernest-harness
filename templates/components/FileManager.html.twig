@@ -13,27 +13,28 @@
 {% set place = this.place %}
 {% set listing = this.listing %}
 {% set changeable = this.changeable %}
-{% set conversationId = this.inConversation ? this.conversationId : null %}
+{% set readonly = this.readOnly %}
+{% set place_name = this.placeName|trans %}
 <div{{ attributes.defaults({class: 'file-manager'}) }}>
     {% if this.places|length > 1 %}
-        {# The two places as tabs; underlined, not pills: some themes give the active pill the modal's own background. #}
+        {# The places as tabs; underlined, not pills: some themes give the active pill the modal's own background. #}
         <ul class="nav nav-underline mb-2 file-places">
             {% for one in this.places %}
                 <li class="nav-item">
-                    <button type="button" class="nav-link{{ one == place ? ' active' }}" id="files-place-{{ one ?: 'account' }}"{% if one == place %} aria-current="true"{% endif %}
-                        data-action="live#action" data-live-action-param="open" data-live-path-param="{{ one }}" data-focus-after-render="files-place-{{ one ?: 'account' }}">
-                        {%- set icon = one == 'scratch' ? 'bi:chat-left-text' : 'bi:folder2-open' %}{{ ux_icon(icon, {class: 'bi me-1'}) }}{{ (one == 'scratch' ? 'files.place.scratch' : 'files.place.account')|trans -}}
+                    <button type="button" class="nav-link{{ one.current ? ' active' }}" id="files-place-{{ one.id }}"{% if one.current %} aria-current="true"{% endif %}
+                        data-action="live#action" data-live-action-param="open" data-live-path-param="{{ one.path }}"{% if one.shelf %} data-live-shelf-param="{{ one.shelf }}"{% endif %} data-focus-after-render="files-place-{{ one.id }}">
+                        {%- set icon = one.icon %}{{ ux_icon(icon, {class: 'bi me-1'}) }}{{ one.label|trans -}}
                     </button>
                 </li>
             {% endfor %}
         </ul>
     {% endif %}
-    <p class="small text-body-secondary mb-2">{{ (place == 'scratch' ? 'files.scratch.help' : 'files.account.help')|trans }}</p>
+    <p class="small text-body-secondary mb-2">{{ this.placeHelp|trans }}</p>
 
     <nav aria-label="{{ 'files.breadcrumb'|trans }}">
         <ol class="breadcrumb mb-2 file-breadcrumb">
             {% for crumb in this.crumbs %}
-                {% set label = crumb.name ?? (place == 'scratch' ? 'files.place.scratch' : 'files.place.account')|trans %}
+                {% set label = crumb.name ?? place_name %}
                 {% if loop.last %}
                     <li class="breadcrumb-item active text-break" aria-current="page">{{ label }}</li>
                 {% else %}
@@ -46,6 +47,7 @@
     {# No refresh button: every change re-renders the manager (its own actions, the worker's live_render signals, an
        upload from the composer through files:changed). #}
     <div class="d-flex flex-wrap gap-2 mb-1">
+        {% if not readonly %}
         {# Sent as soon as chosen (the browser fires "input", where Live notes the files, before "change", which runs
            the action); a drop anywhere around the manager lands here too (file_drop_controller.js). A new id after each
            upload: the morphing replaces the input, which empties it. The focus ring of the hidden input shows on its
@@ -57,15 +59,18 @@
             <label class="btn btn-sm btn-quiet btn-quiet-primary d-inline-flex align-items-center" for="files-input-{{ uploads }}">{{ ux_icon('bi:cloud-arrow-up', {class: 'bi me-1'}) }}{{ 'files.upload_action'|trans }}</label>
         </span>
         <button type="button" class="btn btn-sm btn-quiet" id="files-new-folder" data-action="live#action" data-live-action-param="newFolder" data-focus-after-render="files-folder-name"{{ changeable ? '' : ' disabled' }}>{{ ux_icon('bi:folder-plus', {class: 'bi me-1'}) }}{{ 'files.new_folder'|trans }}</button>
+        {% endif %}
         <button type="button" class="btn btn-sm btn-quiet" id="files-zip" data-action="live#action" data-live-action-param="zip" data-loading="addAttribute(disabled)" data-focus-after-render="files-zip files-new-folder"{{ listing.total == 0 ? ' disabled' }}>{{ ux_icon('bi:file-earmark-zip', {class: 'bi me-1'}) }}{{ 'files.zip_all'|trans }}</button>
     </div>
+    {% if not readonly %}
     <p class="small text-body-secondary mb-2" id="files-drop-help">
         {{- 'files.drop_help'|trans({max: constant('App\\Workspace\\WorkspaceFiles::MAX_SIZE')}) -}}
         <span class="ms-1" data-loading="action(upload)|show" hidden>{{ 'files.sending'|trans }}</span>
     </p>
+    {% endif %}
 
     {# A turn may be reading these files: changes wait for its end (WorkspaceFiles refuses them too). #}
-    {% if not changeable %}
+    {% if not changeable and not readonly %}
         <p class="small text-body-secondary mb-2">{{ (place == 'scratch' ? 'files.turn_running' : 'files.turn_running_account')|trans }}</p>
     {% endif %}
 
@@ -103,7 +108,6 @@
                             <select class="form-select form-select-sm" id="files-move-target" data-model="norender|moveTarget" autofocus>
                                 {# Each folder by its whole path from its place ("My files / photos / beach"); past 50
                                    characters the middle goes ("My files / … / beach"): the end tells them apart. #}
-                                {% set place_name = (place == 'scratch' ? 'files.place.scratch' : 'files.place.account')|trans %}
                                 {% for destination in this.destinations %}
                                     {% set inside = place == 'scratch' ? destination[8:] : destination %}
                                     {% set label = ([place_name]|merge(inside ? inside|split('/') : []))|join(' / ') %}
@@ -140,7 +144,7 @@
                                     <button type="button" class="btn btn-link p-0 text-start text-break file-name" data-action="live#action" data-live-action-param="open" data-live-path-param="{{ entry.path }}" data-focus-after-render="files-new-folder files-zip">{{ entry.name }}</button>
                                 {% else %}
                                     {# Always a download (Content-Disposition: attachment), never opened in the page. #}
-                                    <a class="text-break file-name" href="{{ conversationId ? path('chat_file_download', {id: conversationId, path: entry.path}) : path('app_file_download', {path: entry.path}) }}" data-turbo="false" download>{{ entry.name }}</a>
+                                    <a class="text-break file-name" href="{{ this.downloadUrl(entry.path) }}" data-turbo="false" download>{{ entry.name }}</a>
                                 {% endif %}
                                 <div class="small text-body-secondary">
                                     {%- if not entry.directory %}{{ _self.size(entry.size) }} · {% endif -%}
@@ -154,8 +158,9 @@
                                     {% if entry.directory %}
                                         <li><button type="button" class="dropdown-item" data-action="live#action" data-live-action-param="zip" data-live-path-param="{{ entry.path }}" data-focus-after-render="file-menu-{{ key }}">{{ ux_icon('bi:file-earmark-zip', {class: 'bi me-2'}) }}{{ 'files.zip_folder'|trans }}</button></li>
                                     {% else %}
-                                        <li><a class="dropdown-item" href="{{ conversationId ? path('chat_file_download', {id: conversationId, path: entry.path}) : path('app_file_download', {path: entry.path}) }}" data-turbo="false" download>{{ ux_icon('bi:download', {class: 'bi me-2'}) }}{{ 'files.download_action'|trans }}</a></li>
+                                        <li><a class="dropdown-item" href="{{ this.downloadUrl(entry.path) }}" data-turbo="false" download>{{ ux_icon('bi:download', {class: 'bi me-2'}) }}{{ 'files.download_action'|trans }}</a></li>
                                     {% endif %}
+                                    {% if not readonly %}
                                     <li><button type="button" class="dropdown-item" data-action="live#action" data-live-action-param="editName" data-live-path-param="{{ entry.path }}" data-focus-after-render="files-new-name"{{ changeable ? '' : ' disabled' }}>{{ ux_icon('bi:pencil', {class: 'bi me-2'}) }}{{ 'files.rename'|trans }}</button></li>
                                     <li><button type="button" class="dropdown-item" data-action="live#action" data-live-action-param="askMove" data-live-path-param="{{ entry.path }}" data-focus-after-render="files-move-target"{{ changeable ? '' : ' disabled' }}>{{ ux_icon('bi:folder-symlink', {class: 'bi me-2'}) }}{{ 'files.move_action'|trans }}</button></li>
                                     {% if place == 'scratch' and not entry.directory %}
@@ -163,6 +168,7 @@
                                     {% endif %}
                                     <li><hr class="dropdown-divider"></li>
                                     <li><button type="button" class="dropdown-item text-danger-emphasis" data-action="live#action" data-live-action-param="askDelete" data-live-path-param="{{ entry.path }}" data-focus-after-render="files-delete-cancel"{{ changeable ? '' : ' disabled' }}>{{ ux_icon('bi:trash', {class: 'bi me-2'}) }}{{ 'files.delete'|trans }}</button></li>
+                                    {% endif %}
                                 </ul>
                             </div>
                         </div>
@@ -170,7 +176,7 @@
                             {# Closed: the lazy image is not loaded until the user opens it; Live keeps it open across
                                re-renders (matched by its id). Served by a preview route, which reads the type from the
                                content and refuses anything but a raster image. #}
-                            {% set preview = conversationId ? path('chat_file_preview', {id: conversationId, path: entry.path}) : path('app_file_preview', {path: entry.path}) %}
+                            {% set preview = this.previewUrl(entry.path) %}
                             <details class="files-preview mt-1" id="files-preview-{{ key }}">
                                 <summary class="small text-body-secondary">{{ 'files.preview'|trans }}<span class="visually-hidden"> {{ entry.name }}</span></summary>
                                 <a href="{{ preview }}" target="_blank" rel="noopener" data-turbo="false" data-bs-toggle="tooltip" data-bs-title="{{ 'files.preview_open'|trans }}"><img src="{{ preview }}" alt="{{ entry.name }}" loading="lazy" class="rounded"><span class="visually-hidden"> {{ 'link.new_tab'|trans }}</span></a>

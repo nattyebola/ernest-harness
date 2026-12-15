@@ -58,6 +58,15 @@ final class WorkspacePruneCommandTest extends KernelTestCase
         self::assertStringContainsString('Directories deleted: 1', $this->tester->getDisplay());
     }
 
+    public function testATrialsLibraryLeftByACrashGoesToo(): void
+    {
+        $library = $this->directory(Uuid::v7()->toRfc4122().Workspace::TRIAL_LIBRARY_SUFFIX, 40, ['programme.md' => 40]);
+
+        $this->tester->execute([]);
+
+        self::assertDirectoryDoesNotExist($library);
+    }
+
     public function testARecentFileDeepInsideKeepsTheDirectory(): void
     {
         // The directory itself looks old: only its content was touched lately.

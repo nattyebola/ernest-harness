@@ -26,6 +26,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *  4. the translated default, agent.assistant.system, which symfony/ai's own processor adds.
  *
  * A language without text in an override takes the next level. An empty prompt is not offered.
+ *
+ * The admins' additional instructions (page "System prompt") follow the prompt of levels 2 to 4, whichever applies:
+ * they need no copy of the default, which keeps following Ernest's updates. A frozen prompt already holds them.
  */
 final readonly class SystemPrompts
 {
@@ -55,7 +58,8 @@ final readonly class SystemPrompts
     }
 
     /**
-     * The text replacing the default for this connector and language; null: the default applies (levels 1 to 3).
+     * The text sent instead of the default for this connector and language, additional instructions included; null:
+     * the default applies as it is.
      */
     public function override(?string $connector, string $locale): ?string
     {
@@ -65,7 +69,10 @@ final readonly class SystemPrompts
             return $frozen;
         }
 
-        return $this->connectorOverride($connector, $locale) ?? $this->globalOverride($locale);
+        $text = $this->connectorOverride($connector, $locale) ?? $this->globalOverride($locale);
+        $addition = $this->settings->current()?->additionFor($locale);
+
+        return null === $addition ? $text : ($text ?? $this->default($locale))."\n\n".$addition;
     }
 
     /**

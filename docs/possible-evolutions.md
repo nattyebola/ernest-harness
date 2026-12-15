@@ -72,7 +72,8 @@ the difference: the terminal stays the only interface.
 
 ## Long-term memory / RAG
 
-symfony/ai's Store component, configured but empty.
+symfony/ai's Store component, configured but empty. Reference documents chosen by the admins are read as files instead
+([the library](architecture/sandbox.md#the-library)); an account's own files already outlive its conversations.
 
 ## An all-in-one sandbox
 

@@ -11,7 +11,8 @@ use App\Workspace\PathGuard;
  * Plain PHP (runs in the sandbox, under gVisor).
  *
  * What the command sees, at /work: the account's files read-only, its conversation's work directory as scratch/
- * (the only place it can write), nothing of other conversations, other accounts, the network or the harness.
+ * (the only place it can write), nothing of other conversations, other accounts, the network or the harness; and at
+ * /library, outside the account, the reference documents, read-only (App\Workspace\Library).
  * The account is bound whole, an empty tmpfs over its conversations/ and the work directory over an empty scratch/
  * left on the disk as its mount point (bound entry by entry, any change at the top of the account would restart every
  * session).
@@ -27,6 +28,9 @@ use App\Workspace\PathGuard;
 final readonly class Jail
 {
     public const string HOME = '/work';
+    /** The reference documents: those shipped with the harness, and those the caller names (the admins'). */
+    public const string LIBRARY_ERNEST = '/library/ernest';
+    public const string LIBRARY_ADMIN = '/library/admin';
     public const float MAX_TIMEOUT = 30.0;
     public const int MAX_QUOTA = 500 * 1024 * 1024;
     /** Processes of one jail at most, counted in its process tree during each command. */
@@ -110,6 +114,8 @@ final readonly class Jail
         private float $lockWait = self::MAX_TIMEOUT + 10.0,
         // Tests shorten it; the sandbox keeps REQUEST_SECONDS.
         private float $requestSeconds = self::REQUEST_SECONDS,
+        // The documents shipped with the harness (library/ of the repository, mounted by compose.yaml).
+        private string $shippedLibrary = '/srv/library',
     ) {
     }
 
@@ -119,8 +125,9 @@ final readonly class Jail
      * @param string      $root         "users/<id>" or "_shared", relative to the workspace (validated by the caller)
      * @param string|null $conversation conversation id (validated by the caller); null: no scratch/, nothing writable
      * @param string      $timezone     a valid identifier (validated by the caller)
+     * @param string|null $library      the admins' documents, relative to the workspace (validated by the caller)
      */
-    public function run(string $root, ?string $conversation, string $command, string $timezone = 'UTC', float $timeout = self::MAX_TIMEOUT, int $quotaBytes = self::MAX_QUOTA): JailResult
+    public function run(string $root, ?string $conversation, string $command, string $timezone = 'UTC', float $timeout = self::MAX_TIMEOUT, int $quotaBytes = self::MAX_QUOTA, ?string $library = null): JailResult
     {
         $rootDirectory = $this->workspace.'/'.$root;
         if (is_link($rootDirectory) || !is_dir($rootDirectory)) {
@@ -158,7 +165,7 @@ final readonly class Jail
                 // fails with "File too large" instead of killing the shell, so the rest of the command still runs.
                 'bash', '-c', 'trap "" XFSZ; exec bash -c "$1"', 'bash', $command,
             ];
-            $arguments = implode("\0", $this->arguments($rootDirectory, $scratch, $timezone))."\0";
+            $arguments = implode("\0", $this->arguments($rootDirectory, $scratch, $timezone, $library))."\0";
             // Checked during the command too: between two commands only, one archive bomb or `yes > f$i` loop could
             // write gigabytes to the host's disk within the timeout. Overshoot: what the command writes before the next
             // check (archive bomb under gVisor: 88 to 270 MB past the quota), once: the next commands run
@@ -180,7 +187,7 @@ final readonly class Jail
      * output, quota, processes) or bwrap's arguments changed (another timezone, the account's folder itself replaced).
      * The account's files may change freely: it is bound whole, they show at once.
      */
-    public function runInSession(string $root, string $conversation, string $command, string $timezone = 'UTC', float $timeout = self::MAX_TIMEOUT, int $quotaBytes = self::MAX_QUOTA): JailResult
+    public function runInSession(string $root, string $conversation, string $command, string $timezone = 'UTC', float $timeout = self::MAX_TIMEOUT, int $quotaBytes = self::MAX_QUOTA, ?string $library = null): JailResult
     {
         $deadline = microtime(true) + $this->requestSeconds;
         $rootDirectory = $this->workspace.'/'.$root;
@@ -191,7 +198,7 @@ final readonly class Jail
         $timeout = min($timeout, self::MAX_TIMEOUT);
         $quotaBytes = min($quotaBytes, self::MAX_QUOTA);
         $directory = $this->sessions.'/'.$conversation;
-        $list = $this->arguments($rootDirectory, $scratch, $timezone);
+        $list = $this->arguments($rootDirectory, $scratch, $timezone, $library);
         $arguments = implode("\0", $list)."\0";
         $signature = $arguments.$this->boundIdentities($list);
         // Lock waits end in time for a start, the whole command and its stop: past that, JailBusy (503) says at once
@@ -287,13 +294,22 @@ final readonly class Jail
      *
      * @return list<string>
      */
-    public function arguments(string $rootDirectory, ?string $scratch, string $timezone): array
+    public function arguments(string $rootDirectory, ?string $scratch, string $timezone, ?string $library = null): array
     {
         $arguments = ['--unshare-all', '--die-with-parent', '--new-session'];
         foreach (self::SYSTEM as $directory) {
             $arguments = [...$arguments, '--ro-bind', $directory, $directory];
         }
         $arguments = [...$arguments, '--proc', '/proc', '--dev', '/dev', '--size', (string) $this->tmpBytes, '--tmpfs', '/tmp'];
+
+        // The reference documents, each folder in one bind: a document added shows at once. Outside the account, so that
+        // neither the files panel nor a folder of the user's meets them. A missing folder is left out.
+        $shelves = [self::LIBRARY_ERNEST => $this->shippedLibrary, self::LIBRARY_ADMIN => null === $library ? null : $this->workspace.'/'.$library];
+        foreach ($shelves as $destination => $directory) {
+            if (null !== $directory && is_dir($directory) && !is_link($directory)) {
+                $arguments = [...$arguments, '--ro-bind', $directory, $destination];
+            }
+        }
 
         // The account in one bind: a file added, removed or replaced shows at once,
         // without restarting the session. Writable until the --remount-ro below, so that the mounts on top of it find

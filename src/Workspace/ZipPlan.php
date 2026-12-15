@@ -12,9 +12,12 @@ use ZipStream\ZipStream;
  */
 final readonly class ZipPlan
 {
+    /** $place of a shelf of the library. */
+    public const string LIBRARY = 'library';
+
     /**
      * @param ?string                                  $name    the folder's name, null for a whole place
-     * @param string                                   $place   the place it is in: "" (the account's files) or "scratch"
+     * @param string                                   $place   the place it is in: "" (the account's files), "scratch" or "library"
      * @param list<array{name: string, file: ?string}> $entries path in the archive, and the file on disk (null: a directory)
      */
     public function __construct(

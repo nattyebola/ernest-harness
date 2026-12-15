@@ -2522,6 +2522,50 @@
         <source>admin.failure.deleted_all</source>
         <target>Messages en échec supprimés.</target>
       </trans-unit>
+      <trans-unit id="nav.admin_library" resname="nav.admin_library">
+        <source>nav.admin_library</source>
+        <target>Bibliothèque</target>
+      </trans-unit>
+      <trans-unit id="admin.library.title" resname="admin.library.title">
+        <source>admin.library.title</source>
+        <target>Bibliothèque</target>
+      </trans-unit>
+      <trans-unit id="admin.library.help" resname="admin.library.help">
+        <source>admin.library.help</source>
+        <target>Des documents de référence qu'Ernest peut lire dans toutes les conversations, pour vérifier ce qu'il dit : programmes, règlements, cours. Les utilisateurs n'ont pas de page pour les voir, mais Ernest peut les citer : n'y mets rien de secret. Des noms clairs l'aident à choisir ; un fichier texte se lit mieux qu'un PDF.</target>
+      </trans-unit>
+      <trans-unit id="files.place.library_admin" resname="files.place.library_admin">
+        <source>files.place.library_admin</source>
+        <target>Ajoutés par les admins</target>
+      </trans-unit>
+      <trans-unit id="files.place.library_ernest" resname="files.place.library_ernest">
+        <source>files.place.library_ernest</source>
+        <target>Fournis avec Ernest</target>
+      </trans-unit>
+      <trans-unit id="files.library_admin.help" resname="files.library_admin.help">
+        <source>files.library_admin.help</source>
+        <target>Lus par Ernest pour tous les comptes, dès qu'ils sont ici.</target>
+      </trans-unit>
+      <trans-unit id="files.library_ernest.help" resname="files.library_ernest.help">
+        <source>files.library_ernest.help</source>
+        <target>En lecture seule : ils changent avec les mises à jour d'Ernest.</target>
+      </trans-unit>
+      <trans-unit id="files.read_only" resname="files.read_only">
+        <source>files.read_only</source>
+        <target>Ces fichiers sont en lecture seule.</target>
+      </trans-unit>
+      <trans-unit id="files.zip.library" resname="files.zip.library">
+        <source>files.zip.library</source>
+        <target>bibliotheque</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.additions" resname="admin.system_prompt.additions">
+        <source>admin.system_prompt.additions</source>
+        <target>Consignes complémentaires</target>
+      </trans-unit>
+      <trans-unit id="admin.system_prompt.additions_help" resname="admin.system_prompt.additions_help">
+        <source>admin.system_prompt.additions_help</source>
+        <target>Ajoutées après le prompt qui s'applique, celui par défaut compris, pour tous les connecteurs. Un texte par langue : un compte reçoit celui de sa langue, rien s'il est vide.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

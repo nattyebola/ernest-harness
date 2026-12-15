@@ -1,0 +1,13 @@
+{% extends 'admin/layout.html.twig' %}
+{% set section = 'library' %}
+
+{% block title %}{{ 'nav.admin_library'|trans }} · {{ parent() }}{% endblock %}
+
+{% block section_body %}
+<h1 class="h3 mb-2">{{ 'admin.library.title'|trans }}</h1>
+<p class="text-body-secondary">{{ 'admin.library.help'|trans }}</p>
+{# The whole card is the file manager's drop zone, as on "My files". #}
+<div class="card shadow-sm file-drop-target" data-controller="file-drop" data-action="dragenter->file-drop#enter dragover->file-drop#over dragleave->file-drop#leave drop->file-drop#drop"><div class="card-body">
+    <twig:FileManager id="file-manager" :library="true" />
+</div></div>
+{% endblock %}

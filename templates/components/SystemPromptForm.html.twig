@@ -33,6 +33,13 @@
     <div class="card shadow-sm">
         <div class="card-body">
             {{ form_start(form, {attr: {'data-action': 'live#action:prevent', 'data-live-action-param': 'save'}}) }}
+                {% if form.additions is defined %}
+                    <section class="mb-4" aria-labelledby="system-prompt-additions-title">
+                        <h2 class="h5" id="system-prompt-additions-title">{{ 'admin.system_prompt.additions'|trans }}</h2>
+                        <p class="form-text mt-0" id="system-prompt-additions-help">{{ 'admin.system_prompt.additions_help'|trans }}</p>
+                        {{ _self.language_texts(form.additions, 'system-prompt-additions', shown, false) }}
+                    </section>
+                {% endif %}
                 {# Above the tabs, not in the admin forms' label column: the frame of the texts takes the whole width. #}
                 <div class="mb-3">{{ form_widget(form.overridden) }}</div>
                 {# Kept in the page when unticked (hidden): the texts typed stay, ticking again shows them. #}
@@ -46,31 +53,7 @@
                     {# "No text at all" is an error of the texts together: each one is marked and described by it, the
                        focus goes to the first one shown (data-focus-invalid). #}
                     <div id="system-prompt-error"{% if refused %} class="mb-3"{% endif %}>{{ form_errors(form.texts) }}</div>
-                    {# A text refused on its own (too long) opens its tab. #}
-                    {% set erring = locales|filter(locale => form.texts[locale].vars.errors|length > 0) %}
-                    {% set current = erring is empty ? shown : erring|first %}
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <div class="nav nav-tabs card-header-tabs" role="tablist" aria-label="{{ 'admin.system_prompt.languages'|trans }}">
-                                {% for locale in locales %}
-                                    <button type="button" class="nav-link{{ locale == current ? ' active' }}" id="system-prompt-tab-{{ locale }}" data-bs-toggle="tab" data-bs-target="#system-prompt-pane-{{ locale }}" role="tab" aria-selected="{{ locale == current ? 'true' : 'false' }}"{% if locale != current %} tabindex="-1"{% endif %} lang="{{ locale }}">{{ form.texts[locale].vars.label }}</button>
-                                {% endfor %}
-                            </div>
-                        </div>
-                        <div class="tab-content">
-                            {% for locale in locales %}
-                                {% set field = form.texts[locale] %}
-                                <div class="tab-pane{{ locale == current ? ' active show' }}" id="system-prompt-pane-{{ locale }}" role="tabpanel" aria-labelledby="system-prompt-tab-{{ locale }}">
-                                    <div class="card-body">
-                                        {# The tab says the language; the field keeps a label of its own for forms' sake. #}
-                                        {{ form_label(field, null, {label_attr: {class: 'visually-hidden'}}) }}
-                                        {{ form_widget(field, refused ? {attr: {'aria-invalid': 'true', class: 'is-invalid', 'aria-describedby': 'system-prompt-help system-prompt-error'}} : {}) }}
-                                        {{ form_errors(field) }}
-                                    </div>
-                                </div>
-                            {% endfor %}
-                        </div>
-                    </div>
+                    {{ _self.language_texts(form.texts, 'system-prompt', shown, refused) }}
                 </div>
                 {{ form_rest(form) }}
                 <button class="btn btn-primary" data-loading="addAttribute(disabled)">{{ 'action.save'|trans }}</button>
@@ -82,3 +65,33 @@
         {% endif %}
     </div>
 </div>
+
+{# One text per language, in Bootstrap tabs. `refused`: the texts together are in error (#<prefix>-error says why), each
+   one is marked; a text refused on its own (too long) opens its tab. #}
+{% macro language_texts(fields, prefix, shown, refused) %}
+    {% set locales = fields|keys %}
+    {% set erring = locales|filter(locale => fields[locale].vars.errors|length > 0) %}
+    {% set current = erring is empty ? shown : erring|first %}
+    <div class="card mb-3">
+        <div class="card-header">
+            <div class="nav nav-tabs card-header-tabs" role="tablist" aria-label="{{ 'admin.system_prompt.languages'|trans }}">
+                {% for locale in locales %}
+                    <button type="button" class="nav-link{{ locale == current ? ' active' }}" id="{{ prefix }}-tab-{{ locale }}" data-bs-toggle="tab" data-bs-target="#{{ prefix }}-pane-{{ locale }}" role="tab" aria-selected="{{ locale == current ? 'true' : 'false' }}"{% if locale != current %} tabindex="-1"{% endif %} lang="{{ locale }}">{{ fields[locale].vars.label }}</button>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="tab-content">
+            {% for locale in locales %}
+                {% set field = fields[locale] %}
+                <div class="tab-pane{{ locale == current ? ' active show' }}" id="{{ prefix }}-pane-{{ locale }}" role="tabpanel" aria-labelledby="{{ prefix }}-tab-{{ locale }}">
+                    <div class="card-body">
+                        {# The tab says the language; the field keeps a label of its own for forms' sake. #}
+                        {{ form_label(field, null, {label_attr: {class: 'visually-hidden'}}) }}
+                        {{ form_widget(field, refused ? {attr: {'aria-invalid': 'true', class: 'is-invalid', 'aria-describedby': prefix ~ '-help ' ~ prefix ~ '-error'}} : {}) }}
+                        {{ form_errors(field) }}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endmacro %}

@@ -29,7 +29,7 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * Runs one trial of a scenario: a new conversation in the shared workspace (like agent:chat without --user), its
- * steps in order, then the cleanup (history and work directory deleted, whatever happened). The trial's figures
+ * steps in order, then the cleanup (history, work directory and library deleted, whatever happened). The trial's figures
  * stay: its EvalTrial row, the turn_metrics rows of its turns, its transcript in var/evals/<label>/.
  */
 final readonly class EvalRunner
@@ -108,7 +108,7 @@ final readonly class EvalRunner
             // Its shell now, not after 10 minutes idle: a quick series would exhaust the sandbox.
             $this->sessions->stop($id);
             $this->store->delete($id);
-            $filesystem->remove($trial->directory);
+            $filesystem->remove([$trial->directory, $this->workspace->trialLibraryOf($id)]);
             $this->workspaceScope->reset();
         }
         if ($rateLimited instanceof TrialRateLimited) {

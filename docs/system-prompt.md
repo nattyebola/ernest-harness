@@ -39,7 +39,7 @@ Everything else the model reads is in the same domain, in both languages:
 
 | Keys | Used by |
 |---|---|
-| `context.clock`, `context.workdir`, `context.terminal` | The injected context (below) |
+| `context.library`, `context.clock`, `context.workdir`, `context.terminal` | The injected context (below) |
 | `context.summary`, `summary.request`, `agent.summarizer.system` | Compaction: the summary sent in place of old turns, and the summarizer's own prompt |
 | `context.evicted` | The one-line note replacing an old tool result |
 | `agent.retry.*` | The guards' retry prompts ([architecture/worker.md](architecture/worker.md)) |
@@ -59,6 +59,7 @@ message** of the copy sent, never stored:
 |---|---|---|
 | −50 | `Context\SummaryInjectionInputProcessor` | The compaction summary (and the last answer copied verbatim) to the system message, then the uncovered messages |
 | −55 | `Attachment\AttachmentsInputProcessor` | Photos and PDFs joined to the questions, for a model that reads them |
+| −59 | `Context\LibraryContextInputProcessor` | The reference documents the model can read, nothing without any (`context.library`, [sandbox](architecture/sandbox.md#the-library)) |
 | −60 | `Context\ClockContextInputProcessor` | Date and time in the account's time zone (`context.clock`) |
 | −61 | `Context\WorkspaceContextInputProcessor` | The work directory, `scratch/` (`context.workdir`) |
 | −62 | `Terminal\TerminalInstructionsInputProcessor` | How to type commands (`context.terminal`) |
@@ -86,6 +87,12 @@ texts are kept but none applies. **No empty prompt**: ticked without any text is
 4. the translated default.
 
 A language left blank at a level takes the level above.
+
+**Additional instructions** (`SystemPromptSetting::$additions`, one text per language, in the form of `/admin/system-prompt`)
+follow whichever prompt of levels 2 to 4 applies, for every connector. They are the way to set rules ("check the level in
+the curriculum") without copying the default, which keeps following Ernest's updates. `SystemPrompts::override()` adds
+them, so the hashes, the frozen prompts and the context estimate hold them without any other mechanism. A blank language
+gets nothing. The prompt says how to behave; facts go in the [library](architecture/sandbox.md#the-library).
 
 **How it is applied**: `SystemPrompt\SystemPromptOverrideInputProcessor` (priority −20, every agent) adds the override,
 if any, to the sent copy; symfony/ai's own `SystemPromptInputProcessor` (−30) adds the translated default only when the

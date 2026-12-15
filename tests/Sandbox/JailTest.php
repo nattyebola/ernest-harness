@@ -53,6 +53,16 @@ final class JailTest extends TestCase
     }
 
     /**
+     * @param list<string> $arguments
+     *
+     * @return list<array{string, string}>
+     */
+    private function libraryBinds(array $arguments): array
+    {
+        return array_values(array_filter($this->binds($arguments, '--ro-bind'), static fn (array $bind): bool => str_starts_with($bind[1], '/library')));
+    }
+
+    /**
      * The account in one bind, so that its files may change without restarting the session; the
      * other conversations' work directories under an empty tmpfs mounted before scratch/.
      */
@@ -102,6 +112,27 @@ final class JailTest extends TestCase
         $this->fs->remove($this->root.'/conversations');
 
         self::assertNotContains('/work/conversations', new Jail()->arguments($this->root, null, 'UTC'));
+    }
+
+    /**
+     * The reference documents, read-only and outside the account; a folder that does not exist (or is a link) is left
+     * out, the jail still starts.
+     */
+    public function testTheLibraryIsBoundReadOnlyOutsideTheAccount(): void
+    {
+        $workspace = \dirname($this->root, 2);
+        $this->fs->mkdir([$workspace.'/_library', $workspace.'/shipped']);
+        $jail = new Jail($workspace, shippedLibrary: $workspace.'/shipped');
+
+        self::assertSame(
+            [[$workspace.'/shipped', '/library/ernest'], [$workspace.'/_library', '/library/admin']],
+            $this->libraryBinds($jail->arguments($this->root, null, 'UTC', '_library')),
+        );
+        self::assertSame([[$workspace.'/shipped', '/library/ernest']], $this->libraryBinds($jail->arguments($this->root, null, 'UTC')), 'None named.');
+
+        $this->fs->symlink('/etc', $workspace.'/lien');
+        $arguments = new Jail($workspace, shippedLibrary: $workspace.'/absent')->arguments($this->root, null, 'UTC', 'lien');
+        self::assertSame([], $this->libraryBinds($arguments));
     }
 
     public function testTheEnvironmentIsAnOrdinaryAccount(): void

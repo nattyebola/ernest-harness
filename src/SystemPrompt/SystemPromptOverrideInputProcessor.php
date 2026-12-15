@@ -12,9 +12,10 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Puts an overridden system prompt (SystemPrompts::override()) in the sent copy, just before symfony/ai's own
+ * Puts an overridden system prompt, or the default followed by the additional instructions (SystemPrompts::override()),
+ * in the sent copy, just before symfony/ai's own
  * processor (priority −30), which adds the translated default only when the bag has no system message yet. Without
- * an override, it does nothing: the default stays symfony/ai's (its processor is not replaced).
+ * either, it does nothing: the default stays symfony/ai's (its processor is not replaced).
  *
  * The stored history never holds a system message (the agent saves the conversation before the processors run), so
  * each call starts without one. After the compaction step 1 (priority 10), before the summary is added to the system

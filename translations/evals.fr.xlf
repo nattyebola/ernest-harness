@@ -12,6 +12,10 @@
         <source>step.files_from</source>
         <target>les fichiers de "{directory}"</target>
       </trans-unit>
+      <trans-unit id="step.library_from" resname="step.library_from">
+        <source>step.library_from</source>
+        <target>la bibliothèque de "{directory}"</target>
+      </trans-unit>
       <trans-unit id="step.archived" resname="step.archived">
         <source>step.archived</source>
         <target>le dossier "{directory}" est archivé dans "{archive}"</target>

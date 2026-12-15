@@ -31,6 +31,7 @@ What tells the model all this:
 | Text | Where | Sent |
 |---|---|---|
 | `context.terminal` | `prompts` domain (en + fr) | appended to the last user message by `Terminal\TerminalInstructionsInputProcessor` (priority −62), copy only |
+| `context.library` | `prompts` domain | appended by `Context\LibraryContextInputProcessor` (−59): the documents at `/library`, when there are some |
 | `context.workdir` | `prompts` domain | appended by `Context\WorkspaceContextInputProcessor` (−61): `scratch/` is the only writable place, the user gets the files from the "Files" panel |
 | The tools and Python packages available, the `wikipedia` command, no `pip` | system prompt `agent.assistant.system` (`prompts`) | see [system-prompt.md](system-prompt.md) |
 | The `run_command` description and parameter | `#[AsTool]` and the docblock of `Tool\RunCommand` | the tool definition of every call |

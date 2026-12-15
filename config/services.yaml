@@ -12,6 +12,8 @@ parameters:
     # URL); VALKEY_ADDRESS (host:port/database) in .env. default:: the prod image is built without secrets and its cache
     # warmer reads this URL: a missing file only means an empty password (no connection), like Doctrine's.
     app.valkey_url: 'valkey://%env(default::trim:file:VALKEY_PASSWORD_FILE)%@%env(VALKEY_ADDRESS)%'
+    # The reference documents shipped with Ernest (App\Workspace\Library).
+    app.library_dir: '%kernel.project_dir%/library'
 
     # The "i" button of each stored bubble and tool call: the id of its stored message (tooltip, copied on click), to
     # find it in the message store while debugging. Off by default; Twig global
@@ -122,6 +124,7 @@ when@test:
         # TEST_FILES_DIR: a directory in RAM per test, set by App\Tests\Isolation\TestFiles (like
         # WORKSPACE_DIR), so that tests run in parallel without sharing files.
         app.evals_dir: '%env(resolve:TEST_FILES_DIR)%/evals'
+        app.library_dir: '%env(resolve:TEST_FILES_DIR)%/library'
         app.worker_heartbeat: '%env(resolve:TEST_FILES_DIR)%/worker-heartbeat'
         app.voice_samples_dir: '%env(resolve:TEST_FILES_DIR)%/voice/samples'
         app.speech_dir: '%env(resolve:TEST_FILES_DIR)%/voice/speech'

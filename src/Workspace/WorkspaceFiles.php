@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Workspace;
 
 use App\Entity\Conversation;
+use App\Entity\User;
 use App\Repository\TurnRepository;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -26,7 +27,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  *
  * Every path goes through PathGuard, like the model's: no "../", no link out, no other conversation, and an entry
  * that is changed is reached without any link. Changing what is there (create, rename, move, delete, keep) is refused
- * while a turn may be reading it: a turn of the conversation for scratch/, a turn of any of the account's
+ * in the documents shipped with Ernest (FileScope::readOnly()), and while a turn may be reading it: a turn of the conversation for scratch/, a turn of any of the account's
  * conversations for the account's files (each one sees them).
  *
  * Files through symfony/filesystem and symfony/finder; the zip through ZipStream-PHP.
@@ -61,6 +62,7 @@ final readonly class WorkspaceFiles
         private SluggerInterface $slugger,
         private Filesystem $filesystem,
         private TurnRepository $turns,
+        private Library $library,
     ) {
     }
 
@@ -124,7 +126,7 @@ final readonly class WorkspaceFiles
     {
         try {
             $file = $this->guard($scope)->resolve($path);
-        } catch (PathRefused) {
+        } catch (PathRefused|FileRefused) {
             return null;
         }
 
@@ -147,12 +149,13 @@ final readonly class WorkspaceFiles
 
     /**
      * Stores a file sent by the user in a directory of the scope and returns its path as the model sees it
-     * ("scratch/notes.txt"). Allowed during a turn: it never replaces anything.
+     * ("scratch/notes.txt"). Allowed during a turn: it never replaces anything. Never in a read-only scope.
      *
      * @throws FileRefused
      */
     public function store(FileScope $scope, UploadedFile $upload, string $directory): string
     {
+        $this->assertWritable($scope);
         $this->check($upload);
 
         $guard = $this->guard($scope);
@@ -399,19 +402,25 @@ final readonly class WorkspaceFiles
             throw new FileRefused('files.zip_empty', ['name' => $guard->relative($folder)]);
         }
 
-        return new ZipPlan($name, $guard->placeOf($folder) === $guard->workDirectory() ? PathGuard::SCRATCH : '', $entries, $bytes);
+        $place = $guard->placeOf($folder) === $guard->workDirectory() ? PathGuard::SCRATCH : '';
+
+        return new ZipPlan($name, $scope->shelf instanceof LibraryShelf ? ZipPlan::LIBRARY : $place, $entries, $bytes);
     }
 
     /**
-     * Whether the user may change a place now ("" or "scratch"): not while a turn may be reading it.
+     * Whether the user may change a place now ("" or "scratch"): not while a turn may be reading it. The library has no
+     * such wait: every account reads it, and one of them is often at work; a command then finds the document gone.
      */
     public function changeableNow(FileScope $scope, string $place): bool
     {
+        if ($scope->shelf instanceof LibraryShelf) {
+            return !$scope->readOnly();
+        }
         if ($scope->conversation instanceof Conversation && PathGuard::SCRATCH === $place) {
             return !$this->turns->hasActiveIn($scope->conversation);
         }
 
-        return !$this->turns->hasActiveOf($scope->owner);
+        return !$this->turns->hasActiveOf($this->ownerOf($scope));
     }
 
     /**
@@ -419,9 +428,20 @@ final readonly class WorkspaceFiles
      */
     private function assertChangeable(FileScope $scope, PathGuard $guard, string $absolute): void
     {
+        $this->assertWritable($scope);
         $place = $guard->placeOf($absolute) === $guard->workDirectory() ? PathGuard::SCRATCH : '';
         if (!$this->changeableNow($scope, $place)) {
             throw new FileRefused('files.turn_running');
+        }
+    }
+
+    /**
+     * @throws FileRefused
+     */
+    private function assertWritable(FileScope $scope): void
+    {
+        if ($scope->readOnly()) {
+            throw new FileRefused('files.read_only');
         }
     }
 
@@ -480,11 +500,24 @@ final readonly class WorkspaceFiles
         }
     }
 
+    /**
+     * @throws FileRefused the shelf has no folder
+     */
     private function guard(FileScope $scope): PathGuard
     {
+        if ($scope->shelf instanceof LibraryShelf) {
+            return new PathGuard($this->library->directoryOf($scope->shelf) ?? throw new FileRefused('files.folder_not_found', ['name' => $scope->shelf->value]), null);
+        }
+        $owner = $this->ownerOf($scope);
+
         return $scope->conversation instanceof Conversation
-            ? $this->workspace->guardFor($scope->owner, $scope->conversation->getId())
-            : $this->workspace->accountGuard($scope->owner);
+            ? $this->workspace->guardFor($owner, $scope->conversation->getId())
+            : $this->workspace->accountGuard($owner);
+    }
+
+    private function ownerOf(FileScope $scope): User
+    {
+        return $scope->owner ?? throw new \LogicException('Only the library has no owner.');
     }
 
     /**

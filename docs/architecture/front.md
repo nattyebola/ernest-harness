@@ -42,7 +42,7 @@ even though their props are signed.
 | `ChoicesForm` | `choices-<message id>` | A final answer holding ```choices blocks (see `../rendering.md`) | `answer`, `choose` (refused as `send` is, the answers kept; emits `choices:answered`) |
 | `ContextButton` | `context-status` | The composer's "Context" dropup: context gauge, the conversation's cost, the owner's monthly share | — |
 | `FilesButton` | `files-button` | "Files" at the end of the header, with the count of `scratch/` (`WorkspaceFiles::countOf()`, no badge at 0) | listens to `files:changed` |
-| `FileManager` | `file-manager` | A file manager in the conversation's modal (`#file-manager-modal`) and on `/files`: tabs "My files" / "This conversation", breadcrumb, upload, new folder, zip, per-entry "⋮" menu (download, rename, move, keep, delete in the row), folded image previews | `open`, `upload`, `newFolder`, `createFolder`, `editName`, `rename`, `askMove`, `move`, `askDelete`, `delete`, `keepFile`, `zip`, `cancel`; listens to `files:changed`. No refresh button: its actions, the worker's signals and the composer's upload re-render it. Changing buttons are disabled while a turn may read the place shown (`getChangeable()`) and the server refuses too |
+| `FileManager` | `file-manager` | A file manager in the conversation's modal (`#file-manager-modal`) on `/files` and on `/admin/library` (prop `library`, admins only, checked in `scope()`; tabs per shelf, the shipped one read-only): tabs "My files" / "This conversation", breadcrumb, upload, new folder, zip, per-entry "⋮" menu (download, rename, move, keep, delete in the row), folded image previews | `open`, `upload`, `newFolder`, `createFolder`, `editName`, `rename`, `askMove`, `move`, `askDelete`, `delete`, `keepFile`, `zip`, `cancel`; listens to `files:changed`. No refresh button: its actions, the worker's signals and the composer's upload re-render it. Changing buttons are disabled while a turn may read the place shown (`getChangeable()`) and the server refuses too |
 | `ConversationList` | `conversation-list` | The account's conversations (rows `conversation-row-<uuid>`), or the full-text search's results (`search-hit-<uuid>`) while the writable prop `query` holds text | `clear`; listens to `conversation:renamed` (an empty listener: being called re-renders it) |
 
 Live skips a child whose props did not change: re-rendering `ConversationView` does not re-render its `Turn` children.
@@ -64,7 +64,7 @@ the `storedBefore` of the first running turn, each running turn renders from its
 | `VoiceConnectorList` | `/admin/voice` | Speech and transcription connectors as cards, never deleted; details in `../voice.md` |
 | `OpenRouterCatalog` | `/admin/openrouter` | Model comparison table, filters in a `<search>`, sortable headers; details in `../connectors.md` |
 | `SharingForm` | `/admin/quotas` | Token envelope, turn budget, dollar net, each account's share; details in `../users.md` |
-| `SystemPromptForm` | `/admin/system-prompt`, `/admin/system-prompt/{id}` | One Bootstrap tab per language; details in `../system-prompt.md` |
+| `SystemPromptForm` | `/admin/system-prompt`, `/admin/system-prompt/{id}` | Additional instructions (global page only) and the override, one Bootstrap tab per language (macro `language_texts`); details in `../system-prompt.md` |
 | `EvalLauncher`, `EvalSeriesList`, `EvalSeriesView` | `/admin/evals` | Details in `../evals.md` |
 
 `Twig\Components\Table\SortedPages` (trait) and the macros of `templates/components/_table.html.twig` (`sort_header`,
@@ -119,7 +119,7 @@ A hand-written controller exists only where no Live, Turbo or Bootstrap mechanis
 | `submit_shortcut_controller.js` | Ctrl/Cmd+Enter submits the message form (wired in `App\Form\MessageType`), nothing while the send button is disabled (a request, a turn) nor for a held key; focuses an `autofocus` text area a re-render put back |
 | `stop_shortcut_controller.js` | Escape anywhere clicks the composer's Stop, except while a drawer, dialog or dropdown is open (`body.modal-open`, `[aria-modal="true"]`, `.show`) or the key was already handled |
 | `attachments_controller.js` | Shows the files chosen in the composer's hidden input as chips, an eye on those the model will see; takes the input back from Live once a request carries its files (Live would send them again with every later request and empty the input), so they stay chosen until a send succeeds or one of them is refused (`keep`); on a `data-skip-morph` element |
-| `file_drop_controller.js` | Makes the file manager's modal and `/files` card a drop zone; a drop fills `input.file-pick-input` and fires `input` then `change`, as a choice does |
+| `file_drop_controller.js` | Makes the file manager's modal and the `/files` and `/admin/library` cards a drop zone; a drop fills `input.file-pick-input` and fires `input` then `change`, as a choice does |
 | `clipboard_controller.js` | Copies a value (Clipboard API, secure context only), shows `copied` / `copy-failed` for 1.5 s with its tooltip and a `role="status"`; without a secure context sets `html[data-clipboard="none"]` and CSS hides the copy buttons |
 | `microphone_controller.js` | Records a question and the wake word; see [`../voice.md`](../voice.md) |
 | `speech_controller.js` | Reads an answer aloud in chunks; see [`../voice.md`](../voice.md) |
@@ -427,6 +427,7 @@ Both use `templates/layout/sections.html.twig`: a sections menu, its drawer and 
 | OpenRouter | `/admin/openrouter` | `bi:cloud` |
 | Token quotas | `/admin/quotas` | `bi:pie-chart` |
 | System prompt | `/admin/system-prompt` | `bi:chat-left-text` |
+| Library | `/admin/library` | `bi:book` |
 | Evals | `/admin/evals` | `bi:clipboard-check` |
 | Failures | `/admin/failures` | `bi:exclamation-triangle` |
 

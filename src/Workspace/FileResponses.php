@@ -12,8 +12,8 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The responses that hand a workspace file to the browser, the same for a conversation's files and the "My files"
- * page: nothing the browser could run on this site, with the user's session.
+ * The responses that hand a workspace file to the browser, the same for a conversation's files, the "My files"
+ * page and the library: nothing the browser could run on this site, with the user's session.
  */
 final readonly class FileResponses
 {
@@ -53,7 +53,11 @@ final readonly class FileResponses
      */
     public function zip(ZipPlan $plan): StreamedResponse
     {
-        $name = $plan->name ?? $this->translator->trans(PathGuard::SCRATCH === $plan->place ? 'files.zip.scratch' : 'files.zip.account');
+        $name = $plan->name ?? $this->translator->trans(match ($plan->place) {
+            PathGuard::SCRATCH => 'files.zip.scratch',
+            ZipPlan::LIBRARY => 'files.zip.library',
+            default => 'files.zip.account',
+        });
         $response = new StreamedResponse($plan->stream(...));
         $response->headers->set('Content-Type', 'application/zip');
         $this->harden($response->headers);

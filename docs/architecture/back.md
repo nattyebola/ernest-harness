@@ -39,7 +39,7 @@ statement until the rollback, so read the first error (see AGENTS.md, Traps).
 | `ModelCall` | `model_call` | One row per billed model call (below) |
 | `TurnMetrics` | `turn_metrics` | One row per turn, no text (below) |
 | `SharingSetting` | `sharing_setting` | Token quotas ([users](../users.md)) |
-| `SystemPromptSetting`, `SystemPrompt` | `system_prompt_setting`, `system_prompt` | Global override; prompt texts by SHA-256 ([system prompt](../system-prompt.md)) |
+| `SystemPromptSetting`, `SystemPrompt` | `system_prompt_setting`, `system_prompt` | Global override and additional instructions; prompt texts by SHA-256 ([system prompt](../system-prompt.md)) |
 | `EvalSeries`, `EvalTrial`, `EvalAbandonedTrial` | `eval_series`, `eval_trial`, `eval_abandoned_trial` | Evals queued from the admin and their verdicts ([evals](../evals.md)) |
 | `BankImage` | `bank_image` | Photos of a subject found at Wikimedia ([rendering](../rendering.md)) |
 
@@ -183,7 +183,7 @@ What a model call carries is kept under the model's window; the history in the s
 | `PromptOverhead` | What every call sends besides the history: resolved system prompt, tool definitions, injected context |
 | `SentSize` | The size of an OpenRouter chat call as sent (characters of messages and tool definitions, attachment estimate), recorded in `model_call.sent_chars` / `attachment_tokens` |
 | `TokenCalibration` → `Calibration` | Learns each model's characters per token from `model_call` (30 days of chat calls without attachments, at least 20 calls, bounded 1.5–5, cached an hour in `openrouter.cache`, 5 min while still at the default), and the correction: real − estimated tokens of the conversation's last call to that model. The count is the last real figure plus an estimate of what changed since. A local model is estimated only (3.5) |
-| `ClockContextInputProcessor` (−60), `WorkspaceContextInputProcessor` (−61) | Date and time in the owner's time zone, and the work directory, appended to the **last user message**, never the system prompt (the provider's prefix cache) |
+| `LibraryContextInputProcessor` (−59), `ClockContextInputProcessor` (−60), `WorkspaceContextInputProcessor` (−61) | The library's documents, date and time in the owner's time zone, and the work directory, appended to the **last user message**, never the system prompt (the provider's prefix cache) |
 | `OllamaGenerationLimitInputProcessor` | `num_predict` 4096 for the `ollama` agent |
 | `ContextOverflow` | Recognizes an overflow (symfony/ai's `ExceedContextSizeException`, Ollama's 400): the turn ends `context_full` instead of failing |
 

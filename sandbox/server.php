@@ -12,8 +12,10 @@ declare(strict_types=1);
  * Every route but /health asks for the shared token (Authorization: Bearer <secrets/sandbox_token>): 401 without it.
  *
  * POST /bash {"root": "users/10", "conversation": "<uuid>|null", "command": "grep -rn TODO | head",
- *             "timezone"?: "Europe/Paris", "timeout"?: 30, "quota_bytes"?: 524288000, "session"?: false}
+ *             "timezone"?: "Europe/Paris", "timeout"?: 30, "quota_bytes"?: 524288000, "session"?: false,
+ *             "library"?: "_library|_shared/conversations/<uuid>-library|null"}
  *
+ * "library": the folder shown read-only at /library/admin (the admins' documents, or an eval trial's own ones).
  * "session": true keeps a shell per conversation across commands (terminal protocol: one bash session per conversation, Jail::runInSession).
  *
  * POST /session/stop {"conversation": "<uuid>", "interrupt"?: false} stops that conversation's shell now (eval trial
@@ -117,12 +119,16 @@ try {
     $timeout = $request['timeout'] ?? Jail::MAX_TIMEOUT;
     $quota = $request['quota_bytes'] ?? Jail::MAX_QUOTA;
     $session = $request['session'] ?? false;
+    $library = $request['library'] ?? null;
 
     if (!\is_string($root) || 1 !== preg_match('#^(users/[0-9]{1,10}|_shared)$#', $root)) {
         throw new InvalidArgumentException('Invalid root.');
     }
     if (null !== $conversation && (!\is_string($conversation) || 1 !== preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $conversation))) {
         throw new InvalidArgumentException('Invalid conversation.');
+    }
+    if (null !== $library && (!\is_string($library) || 1 !== preg_match('#^(_library|_shared/conversations/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}-library)\z#', $library))) {
+        throw new InvalidArgumentException('Invalid library.');
     }
     if (!\is_string($command) || '' === trim($command) || \strlen($command) > 10_000 || str_contains($command, "\0")) {
         throw JailRefusal::invalidCommand();
@@ -143,14 +149,18 @@ try {
 
     $jail = new Jail(WORKSPACE);
     $result = $session
-        ? $jail->runInSession($root, $conversation, $command, $timezone, (float) $timeout, $quota)
-        : $jail->run($root, $conversation, $command, $timezone, (float) $timeout, $quota);
+        ? $jail->runInSession($root, $conversation, $command, $timezone, (float) $timeout, $quota, $library)
+        : $jail->run($root, $conversation, $command, $timezone, (float) $timeout, $quota, $library);
 
     $directory = WORKSPACE.'/'.$root;
     // No host path, and no conversation id, may reach the model (bwrap's errors, /proc/self/mountinfo).
     // No NUL byte either (a binary file read with cat, find -print0): PostgreSQL refuses it in the history (text and
     // jsonb). It becomes U+FFFD, like the invalid UTF-8 that respond() substitutes.
-    $clean = static function (string $output) use ($directory, $conversation): string {
+    $clean = static function (string $output) use ($directory, $conversation, $library): string {
+        if (null !== $library) {
+            $output = str_replace(WORKSPACE.'/'.$library, Jail::LIBRARY_ADMIN, $output);
+        }
+        $output = str_replace('/srv/library', Jail::LIBRARY_ERNEST, $output);
         $output = str_replace([$directory.'/', $directory, "\0"], ['', '.', "\u{FFFD}"], $output);
 
         return null === $conversation ? $output : str_replace(PathGuard::CONVERSATIONS.'/'.$conversation, PathGuard::SCRATCH, $output);

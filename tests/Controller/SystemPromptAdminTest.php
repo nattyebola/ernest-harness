@@ -83,6 +83,25 @@ final class SystemPromptAdminTest extends WebTestCase
         self::assertSame('admin@example.test', $setting->getUpdatedBy());
     }
 
+    public function testAnAdminAddsInstructionsWithoutOverridingThePrompt(): void
+    {
+        $this->client->loginUser($this->user('admin@example.test', admin: true));
+
+        $this->createLiveComponent('SystemPromptForm', [], $this->client)
+            ->submitForm(['system_prompt' => ['additions' => ['en' => '', 'fr' => 'Vérifie le niveau.'], 'texts' => ['en' => '', 'fr' => '']]], 'save');
+
+        self::assertResponseRedirects('/admin/system-prompt');
+        $setting = self::getContainer()->get(SystemPromptSettingRepository::class)->current();
+        self::assertNotNull($setting);
+        self::assertFalse($setting->getSystemPrompt()->isOverridden());
+        self::assertSame('Vérifie le niveau.', $setting->additionFor('fr'));
+        self::assertNull($setting->additionFor('en'));
+
+        $page = $this->client->request('GET', '/admin/system-prompt');
+        self::assertSame('Vérifie le niveau.', $page->filter('#system-prompt-additions-pane-fr[role="tabpanel"] textarea[aria-describedby="system-prompt-additions-help"]')->text());
+        self::assertCount(0, $this->client->request('GET', '/admin/system-prompt/'.self::ollama())->filter('#system-prompt-additions-title'), 'For every connector: not on a connector\'s page.');
+    }
+
     public function testTickedWithoutAnyTextIsRefused(): void
     {
         $this->client->loginUser($this->user('admin@example.test', admin: true));

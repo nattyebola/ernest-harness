@@ -174,11 +174,12 @@ processors apply to every agent; targeted ones name the agent service.
 | 10 | `Context\CompactionInputProcessor` | all | Summarizes old turns above the threshold, saves the bag |
 | 0 | `Context\OllamaGenerationLimitInputProcessor` | `ollama` | `num_predict` 4096 |
 | 0 | `OpenRouter\PromptCacheInputProcessor` | `open_router` | `cache_control: {type: ephemeral}`; the system prompt gets its own cache point (`CachedSystemMessageNormalizer`) |
-| −20 | `SystemPrompt\SystemPromptOverrideInputProcessor` | all | The overridden system prompt, if any |
+| −20 | `SystemPrompt\SystemPromptOverrideInputProcessor` | all | The overridden system prompt, or the default with the additional instructions, if any |
 | −30 | symfony/ai's `SystemPromptInputProcessor` | all | The translated default, unless the bag already has a system prompt |
 | −40 | `SystemPrompt\SentSystemPromptInputProcessor` | all | Notes the system prompt sent, for `turn_metrics` |
 | −50 | `Context\SummaryInjectionInputProcessor` | all | System + summary (+ last answer) + uncovered messages (a copy) |
 | −55 | `Attachment\AttachmentsInputProcessor` | `open_router` | Photos and PDFs joined to the questions, for a model that reads them (at most the 4 latest) |
+| −59 | `Context\LibraryContextInputProcessor` | all | The names of the library's documents, same place; nothing when it is empty |
 | −60 | `Context\ClockContextInputProcessor` | all | Date and time, appended to the last user message |
 | −61 | `Context\WorkspaceContextInputProcessor` | all | The work directory, same place |
 | −62 | `Terminal\TerminalInstructionsInputProcessor` | all | How to type commands, same place |

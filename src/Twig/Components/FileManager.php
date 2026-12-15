@@ -10,6 +10,7 @@ use App\Security\ConversationAccess;
 use App\Workspace\FileListing;
 use App\Workspace\FileRefused;
 use App\Workspace\FileScope;
+use App\Workspace\LibraryShelf;
 use App\Workspace\PathGuard;
 use App\Workspace\WorkspaceFiles;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -31,10 +32,12 @@ use Symfony\UX\LiveComponent\LiveResponse;
  * breadcrumb, folders to open, per entry a menu (download, rename, move, keep, zip, delete), a new folder, a drop zone
  * that sends as soon as files are chosen, and a zip of the current folder.
  *
- * Two uses:
+ * Three uses:
  * - in a conversation (modal of the conversation page): "This conversation" (scratch/) and "My files";
  *   <twig:FileManager id="file-manager" :conversationId="conversation.id.toRfc4122" />
  * - on the "My files" page (/files): the account's files only; <twig:FileManager id="file-manager" />
+ * - in the admin section "Library": the admins' documents, and those shipped with Ernest, read-only;
+ *   <twig:FileManager id="file-manager" library />
  *
  * Every change is a Live action, confirmed in its row when it deletes (the page's Bootstrap modal cannot open over
  * this one). Re-rendered by the worker's signals (live_render) and after an upload from the composer (files:changed).
@@ -50,6 +53,14 @@ final class FileManager
     /** Signed by Live Components: the browser cannot point the manager at another conversation. "" on /files. */
     #[LiveProp]
     public string $conversationId = '';
+
+    /** The library instead of the account's files: admins only (scope()). Signed, like the conversation. */
+    #[LiveProp]
+    public bool $library = false;
+
+    /** The shelf of the library shown. Set by open(). */
+    #[LiveProp]
+    public LibraryShelf $shelf = LibraryShelf::Admin;
 
     /** The folder shown: "" (my files), "scratch", or a folder inside one ("scratch/out", "photos"). Set by the actions. */
     #[LiveProp]
@@ -116,12 +127,15 @@ final class FileManager
     }
 
     /**
-     * Opens a place or a folder (breadcrumb, a folder's row); whatever was being edited closes.
+     * Opens a place or a folder (breadcrumb, a folder's row), in another shelf of the library when one is named (its
+     * tab); whatever was being edited closes.
      */
     #[LiveAction]
-    public function open(#[LiveArg] string $path): void
+    public function open(#[LiveArg] string $path, #[LiveArg] string $shelf = ''): void
     {
         $this->close();
+        $this->shelf = LibraryShelf::tryFrom($shelf) ?? $this->shelf;
+        $this->scope = null;
         try {
             $this->files->browse($this->scope(), $path);
             $this->directory = $path;
@@ -276,11 +290,18 @@ final class FileManager
 
             return null;
         }
-        $conversation = $this->scope()->conversation;
 
-        return LiveResponse::downloadUrl($conversation instanceof Conversation
-            ? $this->urls->generate('chat_file_zip', ['id' => $conversation->getId()->toRfc4122(), 'path' => $path])
-            : $this->urls->generate('app_file_zip', ['path' => $path]));
+        return LiveResponse::downloadUrl($this->url('zip', $path));
+    }
+
+    public function downloadUrl(string $path): string
+    {
+        return $this->url('download', $path);
+    }
+
+    public function previewUrl(string $path): string
+    {
+        return $this->url('preview', $path);
     }
 
     /**
@@ -328,13 +349,63 @@ final class FileManager
     }
 
     /**
-     * The places offered: both in a conversation, my files alone on /files.
+     * The places offered as tabs: both in a conversation, my files alone on /files, the shelves of the library (the
+     * shipped one only when it holds something).
      *
-     * @return list<string>
+     * @return list<array{id: string, path: string, shelf: string, label: string, icon: string, current: bool}>
      */
     public function getPlaces(): array
     {
-        return $this->scope()->conversation instanceof Conversation ? ['', PathGuard::SCRATCH] : [''];
+        if ($this->library) {
+            $shelves = array_values(array_filter([LibraryShelf::Admin, LibraryShelf::Ernest], $this->isOffered(...)));
+
+            return array_map(fn (LibraryShelf $shelf): array => [
+                'id' => $shelf->value,
+                'path' => '',
+                'shelf' => $shelf->value,
+                'label' => $this->placeLabel('', $shelf),
+                'icon' => LibraryShelf::Ernest === $shelf ? 'bi:shield-lock' : 'bi:folder2-open',
+                'current' => $shelf === $this->shelf,
+            ], $shelves);
+        }
+
+        return array_map(fn (string $place): array => [
+            'id' => '' === $place ? 'account' : $place,
+            'path' => $place,
+            'shelf' => '',
+            'label' => $this->placeLabel($place),
+            'icon' => PathGuard::SCRATCH === $place ? 'bi:chat-left-text' : 'bi:folder2-open',
+            'current' => $place === $this->getPlace(),
+        ], $this->scope()->conversation instanceof Conversation ? ['', PathGuard::SCRATCH] : ['']);
+    }
+
+    /**
+     * The name of the place shown (translation key).
+     */
+    public function getPlaceName(): string
+    {
+        return $this->placeLabel($this->getPlace(), $this->scope()->shelf);
+    }
+
+    /**
+     * What the place shown is for (translation key).
+     */
+    public function getPlaceHelp(): string
+    {
+        $shelf = $this->scope()->shelf;
+        if ($shelf instanceof LibraryShelf) {
+            return 'files.library_'.$shelf->value.'.help';
+        }
+
+        return PathGuard::SCRATCH === $this->getPlace() ? 'files.scratch.help' : 'files.account.help';
+    }
+
+    /**
+     * Nothing can be sent nor changed in the place shown, ever (not only during a turn: getChangeable()).
+     */
+    public function isReadOnly(): bool
+    {
+        return $this->scope()->readOnly();
     }
 
     /**
@@ -381,11 +452,6 @@ final class FileManager
     public function getChangeable(): bool
     {
         return $this->files->changeableNow($this->scope(), $this->getPlace());
-    }
-
-    public function isInConversation(): bool
-    {
-        return $this->scope()->conversation instanceof Conversation;
     }
 
     /**
@@ -441,10 +507,49 @@ final class FileManager
         $this->close();
     }
 
+    private function isOffered(LibraryShelf $shelf): bool
+    {
+        try {
+            return $shelf === $this->shelf || LibraryShelf::Admin === $shelf || $this->files->browse(FileScope::library($shelf), '')->total > 0;
+        } catch (FileRefused) {
+            return false;
+        }
+    }
+
+    private function placeLabel(string $place, ?LibraryShelf $shelf = null): string
+    {
+        return 'files.place.'.($shelf instanceof LibraryShelf ? 'library_'.$shelf->value : (PathGuard::SCRATCH === $place ? 'scratch' : 'account'));
+    }
+
+    /**
+     * The route of the scope that hands a file, or the zip of a folder, to the browser.
+     *
+     * @param 'download'|'preview'|'zip' $action
+     */
+    private function url(string $action, string $path): string
+    {
+        $scope = $this->scope();
+
+        return match (true) {
+            $scope->shelf instanceof LibraryShelf => $this->urls->generate('admin_library_'.$action, ['shelf' => $scope->shelf->value, 'path' => $path]),
+            $scope->conversation instanceof Conversation => $this->urls->generate('chat_file_'.$action, ['id' => $scope->conversation->getId()->toRfc4122(), 'path' => $path]),
+            default => $this->urls->generate('app_file_'.$action, ['path' => $path]),
+        };
+    }
+
     private function scope(): FileScope
     {
         if ($this->scope instanceof FileScope) {
             return $this->scope;
+        }
+        if ($this->library) {
+            // Live requests go to /_components, outside the /admin access rule; #[IsGranted] on the class would close
+            // the manager to every user.
+            if (!$this->security->isGranted('ROLE_ADMIN')) {
+                throw new AccessDeniedException();
+            }
+
+            return $this->scope = FileScope::library($this->shelf);
         }
         if ('' !== $this->conversationId) {
             return $this->scope = FileScope::of($this->conversation());

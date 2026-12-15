@@ -19,9 +19,10 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 /**
  * An override of the system prompt (pages "System prompt" and a connector's): the "Override" box, then one text per
  * language. Ticked, one text at least (an empty system prompt is not offered); a language left
- * blank takes the level above.
+ * blank takes the level above. The page "System prompt" also has the additional instructions, one text per language, all
+ * optional (option "additions").
  *
- * @extends AbstractType<array{overridden: bool, texts: array<string, string|null>}>
+ * @extends AbstractType<array{additions?: array<string, string|null>, overridden: bool, texts: array<string, string|null>}>
  */
 final class SystemPromptType extends AbstractType
 {
@@ -32,6 +33,13 @@ final class SystemPromptType extends AbstractType
     {
         /** @var list<string> $locales */
         $locales = $options['locales'];
+        if (true === $options['additions']) {
+            $additions = $builder->create('additions', FormType::class, ['label' => false]);
+            foreach ($locales as $locale) {
+                $additions->add($locale, TextareaType::class, $this->textOptions($locale, 6, 'system-prompt-additions-help'));
+            }
+            $builder->add($additions);
+        }
         $builder->add('overridden', CheckboxType::class, [
             'label' => 'admin.system_prompt.override',
             'required' => false,
@@ -43,16 +51,7 @@ final class SystemPromptType extends AbstractType
         // error_bubbling: a compound form passes its errors up by default; this one is shown with the texts.
         $texts = $builder->create('texts', FormType::class, ['label' => false, 'error_bubbling' => false, 'constraints' => [new Callback(self::oneTextWhenOverridden(...))]]);
         foreach ($locales as $locale) {
-            $texts->add($locale, TextareaType::class, [
-                // A language's name is not translated; the help common to every text is in the template.
-                'label' => self::NAMES[$locale] ?? $locale,
-                'translation_domain' => false,
-                'label_attr' => ['lang' => $locale],
-                'required' => false,
-                'empty_data' => '',
-                'attr' => ['rows' => 12, 'lang' => $locale, 'maxlength' => SystemPromptOverride::MAX_LENGTH, 'aria-describedby' => 'system-prompt-help'],
-                'constraints' => [new Length(max: SystemPromptOverride::MAX_LENGTH)],
-            ]);
+            $texts->add($locale, TextareaType::class, $this->textOptions($locale, 12, 'system-prompt-help'));
         }
         $builder->add($texts);
     }
@@ -61,6 +60,27 @@ final class SystemPromptType extends AbstractType
     {
         $resolver->setRequired('locales');
         $resolver->setAllowedTypes('locales', 'string[]');
+        $resolver->setDefault('additions', false);
+        $resolver->setAllowedTypes('additions', 'bool');
+    }
+
+    /**
+     * @param string $help id of the help common to every text, in the template
+     *
+     * @return array<string, mixed>
+     */
+    private function textOptions(string $locale, int $rows, string $help): array
+    {
+        return [
+            // A language's name is not translated.
+            'label' => self::NAMES[$locale] ?? $locale,
+            'translation_domain' => false,
+            'label_attr' => ['lang' => $locale],
+            'required' => false,
+            'empty_data' => '',
+            'attr' => ['rows' => $rows, 'lang' => $locale, 'maxlength' => SystemPromptOverride::MAX_LENGTH, 'aria-describedby' => $help],
+            'constraints' => [new Length(max: SystemPromptOverride::MAX_LENGTH)],
+        ];
     }
 
     /**

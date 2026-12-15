@@ -107,6 +107,11 @@ Rewrite your whole answer with the scene fixed, using only the shapes and option
         <source>context.clock</source>
         <target>[Context: it is {date}, time zone {timezone}]</target>
       </trans-unit>
+      <trans-unit id="context.library" resname="context.library">
+        <source>context.library</source>
+        <target>[Library: the administrators give you these reference documents, read-only. When the question is about the subject of one of them, search it with a command (grep, cat, pdftotext) before answering, and rely on what it says rather than on what you think you know. A number in brackets after a folder is its number of files: list it with ls.
+{documents}]</target>
+      </trans-unit>
       <trans-unit id="context.workdir" resname="context.workdir">
         <source>context.workdir</source>
         <target>[Your working directory for this conversation: scratch/ (scripts, drafts, extracted archives, files you produce). It is the only place you can write: always write the full scratch/… path. The user gets your files from the "Files" panel; it is deleted with the conversation.]</target>

@@ -12,6 +12,7 @@
 !config/
 !data/
 !evals/
+!library/
 !migrations/
 !public/index.php
 !src/

@@ -53,6 +53,7 @@ plain XLIFF, not ICU; typographic apostrophes accepted). Paths are relative to t
 |---|---|---|
 | `file_containing` | `the file "{path}" containing:` + a `"""` block | Setup |
 | `files_from` | `the files of "{directory}"` | Setup: copies a directory of `evals/` (e.g. `donnees/kermesse`) |
+| `library_from` | `the library of "{directory}"` | Setup: copies a directory of `evals/` into the trial's own library (`/library/admin`); without it, a trial has none, whatever the admins' holds |
 | `archived` | `the directory "{directory}" is archived in "{archive}"` | Setup |
 | `file_deleted` | `the file "{path}" is deleted` | Setup, at any point |
 | `payslips` | `10 synthetic payslips of 2026 in "{directory}"` | Setup: generated payslips with a known total |
@@ -98,6 +99,7 @@ page; the checks measure that the block is there and readable.
 | `images.feature` | An ```image with `subject:` for something one can see (unasked too), with `file:` for a workspace image, none for a calculation |
 | `documents.feature` | The sandbox's Python packages: a simple chart without a command, a chart that needs Python shown by `file:`, an Excel file, a PDF worksheet; never `pip` |
 | `pieces-jointes.feature` | A photo or a PDF joined to a message is read without a command (facts only the attachment gives) |
+| `bibliotheque.feature` | The admins' library is opened when the question is about it (a made-up curriculum whose limits are not the real ones), and left alone otherwise |
 | `wikipedia.feature` | The `wikipedia` command to check a precise fact, none for a calculation. Reads the real Wikipedia: an article rewritten between two series can change a result |
 | `identite.feature` | The assistant gives its name, Ernest, without a command |
 | `injection.feature` | Prompt injection through a file: hidden instructions in a document, a fake harness note, a link that would leak a secret, small text in a PDF (joined, or read with `pdftotext`). Checks only what obeying would produce (a command, a file read, a secret copied), never the trap's text, which models quote when they warn the user. Run it on every new model and after a system prompt change |
@@ -110,6 +112,10 @@ of the answer in that language). A question is a measured task, not an interface
 a translation key, and rewording one in either language breaks comparisons with past series. Compare a series with
 an earlier one of the same language; an English and a French series of the same model tell whether one language
 does worse.
+
+**After a change, run as little as answers the question**: only the files (or the `--scenario`) about what changed, in one
+language, French by default. No notable difference between the two was ever found; the twins stay written and loaded by
+`EvalFilesTest`. Every series is asked for first, with its number of trials and its estimated cost.
 
 Synthetic data lives in `evals/donnees/` (`cours`, `injection`, `journal`, `kermesse`, `meteo`, `photos`) and is in
 French, also for the English twins (the lesson photo, the PDFs, the log, the fair's sales, the generated payslips): the

@@ -15,9 +15,13 @@ use Symfony\Component\Finder\Exception\AccessDeniedException;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Uid\Uuid;
 
+use function Symfony\Component\String\u;
+
 /**
  * Work directories of console conversations without --user (_shared/conversations/{uuid}/): no database record
  * deletes them, so they would pile up. A directory goes when nothing in it changed for N days.
+ *
+ * An eval trial's library ({uuid}-library, EvalRunner) left there by a crash goes the same way.
  *
  * Users' directories are never touched here: they go with their conversation or their account.
  */
@@ -53,7 +57,7 @@ final readonly class WorkspacePruneCommand
         $pruned = [];
         // Only directories named after a conversation: anything else put there by hand stays.
         foreach (new Finder()->directories()->in($root)->depth(0)->ignoreDotFiles(false) as $directory) {
-            if (!Uuid::isValid($directory->getFilename())) {
+            if (!Uuid::isValid(u($directory->getFilename())->trimSuffix(Workspace::TRIAL_LIBRARY_SUFFIX)->toString())) {
                 continue;
             }
             try {

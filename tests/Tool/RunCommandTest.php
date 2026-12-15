@@ -21,6 +21,7 @@ use App\Tool\SandboxSessions;
 use App\Tool\ToolException;
 use App\Wikipedia\WikipediaArticles;
 use App\Wikipedia\WikipediaCommand;
+use App\Workspace\Library;
 use App\Workspace\Workspace;
 use App\Workspace\WorkspaceScope;
 use PHPUnit\Framework\TestCase;
@@ -72,7 +73,7 @@ final class RunCommandTest extends TestCase
 
         $output = $this->runCommand($client)("grep -rn 'absent' . | head");
 
-        self::assertSame(['POST', 'http://sandbox:8080/bash', ['root' => 'users/7', 'conversation' => $conversation->toRfc4122(), 'command' => "grep -rn 'absent' . | head", 'timezone' => $user->getTimezone(), 'session' => true]], $sent);
+        self::assertSame(['POST', 'http://sandbox:8080/bash', ['root' => 'users/7', 'conversation' => $conversation->toRfc4122(), 'command' => "grep -rn 'absent' . | head", 'timezone' => $user->getTimezone(), 'session' => true, 'library' => '_library']], $sent);
         self::assertSame("(aucune sortie)\n[code de sortie 1]", $output);
         self::assertDirectoryExists($this->base.'/users/7/conversations/'.$conversation->toRfc4122(), 'The working directory exists before the call.');
     }
@@ -87,7 +88,7 @@ final class RunCommandTest extends TestCase
         $translator = TestTranslator::create('fr');
         $wikipedia = new WikipediaCommand(new WikipediaArticles(new MockHttpClient($wikimedia)), $workspace, $this->scope, $translator, new MockClock('2026-12-08 10:00'), new Filesystem());
 
-        return new RunCommand($workspace, $this->scope, $client, $windows, $stop, new SandboxSessions($client, new NullLogger()), $wikipedia, $translator, 'UTC');
+        return new RunCommand($workspace, $this->scope, new Library($workspace, $this->scope, $this->base.'/shipped'), $client, $windows, $stop, new SandboxSessions($client, new NullLogger()), $wikipedia, $translator, 'UTC');
     }
 
     /**
