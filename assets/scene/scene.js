@@ -16,6 +16,10 @@ const THEME_COLORS = ['primary', 'secondary', 'success', 'danger', 'warning', 'i
 // Lights of `glow` objects at most: each one adds uniforms to every shader, and 80 of them can exceed what a phone's GPU
 // compiles (a black scene). Further glowing objects still shine, without lighting the others.
 const MAX_LIGHTS = 8;
+// The instants the framing looks at: the first 12 seconds of motion
+const INSTANTS = Array.from({ length: 49 }, (_, k) => k * 0.25);
+// How long an object takes to appear and to vanish (`during`), in seconds, a quarter of a short window at most
+const FADE = 0.15;
 
 /** The theme's colours as computed in the element (its colour mode), for three.js. */
 export function themeColors(element) {
@@ -61,7 +65,8 @@ function opaque(css) {
  */
 export function buildScene(data, colors) {
     const scene = new THREE.Scene();
-    const glowing = data.objects.some((object) => object.glow);
+    // Lit by its glowing objects alone only when one always shines: between two flashes the scene would be dark
+    const glowing = data.objects.some((object) => object.glow && shines(object));
     scene.add(new THREE.AmbientLight(0xffffff, glowing ? 0.35 : 0.9));
     if (!glowing) {
         const light = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -81,6 +86,11 @@ export function buildScene(data, colors) {
         }
     });
     spreadSharedOrbits(data.objects, items);
+    data.objects.forEach((object, index) => {
+        if (fades(data.objects, index)) {
+            prepareFade(items[index]);
+        }
+    });
 
     const place = (t) => {
         const placed = new Set();
@@ -96,6 +106,15 @@ export function buildScene(data, colors) {
             }
             for (const update of entry.updates) {
                 update(t);
+            }
+            // What a vanished object carries vanishes with it
+            entry.presence = presence(object, t) * (items[object.on]?.presence ?? 1);
+            if (entry.faded) {
+                fade(entry, entry.presence * entry.opacity(t) * (entry.shrunk ? 0 : 1));
+            }
+            if ('tube' !== object.shape) {
+                // It swells as it appears; a tube would grow from the origin of its points, not from where it is
+                entry.solid.scale.copy(entry.dimensions).multiplyScalar(0.6 + 0.4 * presence(object, t));
             }
             if (undefined !== object.orbit) {
                 // The object it turns around is placed first (the server refused loops), maybe carried by another:
@@ -118,11 +137,13 @@ export function buildScene(data, colors) {
     // What the scene shows over a few seconds of motion: the corners of each shape's own box, at each instant (tighter
     // than the corners of one box around everything, which a view from the side makes much wider)
     const corners = [];
-    for (const t of data.animated ? Array.from({ length: 25 }, (_, k) => k * 0.5) : [0]) {
+    // A brief object is framed where it appears: the regular instants could all miss it
+    const windows = data.objects.flatMap(({ during }) => during ? [0.25, 0.5, 0.75].map((part) => during[0] + (during[1] - during[0]) * part) : []);
+    for (const t of data.animated ? new Set([...INSTANTS, ...windows]) : [0]) {
         place(t);
         scene.updateMatrixWorld(true);
         scene.traverse((node) => {
-            if (node.isMesh || node.isLine) {
+            if ((node.isMesh || node.isLine) && node.visible) {
                 node.geometry.computeBoundingBox();
                 const { min, max } = node.geometry.boundingBox;
                 for (let k = 0; k < 8; k++) {
@@ -171,23 +192,109 @@ export function buildScene(data, colors) {
     };
 }
 
-// One object: group (position) > axis (tilt, rotation) > body (spin)
+// How much of an object is there at that time, 0 to 1: its window (`during`), appearing and vanishing smoothly. Whole at
+// once when it is there from the start: the still picture is the scene at t = 0.
+function presence({ during }, t) {
+    if (!during) {
+        return 1;
+    }
+    const [start, end, repetition] = during;
+    const since = t - start;
+    const elapsed = repetition && since > 0 ? since % repetition : since;
+    const length = end - start;
+    if (elapsed < 0 || elapsed >= length) {
+        return 0;
+    }
+    const edge = Math.min(FADE, length / 4);
+    const appeared = 0 === start && t < edge ? 1 : elapsed / edge;
+
+    return THREE.MathUtils.smoothstep(Math.min(appeared, (length - elapsed) / edge), 0, 1);
+}
+
+// Whether a glowing object is there all along
+function shines(object) {
+    const opacity = number(object.opacity ?? '1');
+    const size = (object.size ?? ['1']).map(number);
+
+    return INSTANTS.every((t) => presence(object, t) > 0 && opacity.at(t) > 0 && size.some((part) => part.at(t) > 0));
+}
+
+// Whether something makes it vanish: its window, its opacity, its size, or its carrier's window
+function fades(objects, index) {
+    const { during, opacity, size, on } = objects[index];
+
+    return Boolean(during) || [opacity ?? '1', ...(size ?? [])].some((text) => number(text).moves) || carriedByBrief(objects, on);
+}
+
+function carriedByBrief(objects, index) {
+    return undefined !== index && (Boolean(objects[index].during) || carriedByBrief(objects, objects[index].on));
+}
+
+// Keeps what fades in an object, with the opacity it has when whole. Called before anything is faded, its carried
+// objects left out (they fade by themselves).
+function prepareFade(entry) {
+    entry.faded = entry.parts.filter(Boolean).flatMap((part) => {
+        const nodes = [];
+        part.traverse((node) => (node.isMesh || node.isLine) && nodes.push(node));
+
+        return nodes;
+    }).map((node) => {
+        const whole = node.material.opacity;
+        if (1 === whole) {
+            // Drawn before the translucent shapes, like the opaque ones: a flash inside a glass cylinder is seen
+            node.renderOrder = -1;
+        }
+        // Set once for all: three.js compiles it into the shader
+        node.material.transparent = true;
+
+        return { node, whole };
+    });
+}
+
+function fade(entry, amount) {
+    for (const { node, whole } of entry.faded) {
+        node.visible = amount > 0.001;
+        node.material.opacity = whole * amount;
+    }
+    if (entry.tag) {
+        entry.tag.visible = amount > 0.001;
+        entry.tag.element.style.opacity = amount;
+    }
+    if (entry.light) {
+        // Never `visible`: the number of lights is compiled into every shader
+        entry.light.intensity = entry.light.userData.whole * amount;
+    }
+}
+
+// One object: group (position) > axis (tilt, rotation) > body (spin) > solid (size)
 function item(object, colors, glowing, lit) {
     const group = new THREE.Group();
     const axis = new THREE.Group();
     const body = new THREE.Group();
     group.add(axis);
     axis.add(body);
-    const entry = { group, axis, body, updates: [], phase: 0, circle: null };
-    const size = object.size ?? [];
-    let top = 1;
+    const solid = new THREE.Group();
+    body.add(solid);
+    const opacity = number(object.opacity ?? '1');
+    // parts: what is drawn of it, for prepareFade(); opacity: the one that moves (a still one is in the surface)
+    const entry = {
+        group, axis, body, solid, updates: [], phase: 0, circle: null, tag: null, light: null, parts: [],
+        dimensions: new THREE.Vector3(1, 1, 1), shrunk: false, presence: 1,
+        opacity: opacity.moves ? (t) => THREE.MathUtils.clamp(opacity.at(t), 0, 1) : () => 1,
+    };
 
     const shape = mesh(object, colors);
     if (shape) {
-        body.add(shape.mesh);
-        top = shape.top;
+        solid.add(shape.mesh);
         if (shape.edges) {
-            body.add(new THREE.LineSegments(new THREE.EdgesGeometry(shape.mesh.geometry), new THREE.LineBasicMaterial({ color: colors.body })));
+            solid.add(new THREE.LineSegments(new THREE.EdgesGeometry(shape.mesh.geometry), new THREE.LineBasicMaterial({ color: colors.body })));
+        }
+        if (shape.dimensions) {
+            entry.updates.push((t) => {
+                entry.dimensions.copy(shape.dimensions(t));
+                entry.shrunk = Math.max(...entry.dimensions.toArray()) < 0.001;
+            });
+            entry.updates[0](0);
         }
     }
 
@@ -202,6 +309,7 @@ function item(object, colors, glowing, lit) {
         );
         ring.rotation.x = -Math.PI / 2;
         axis.add(ring);
+        entry.parts.push(ring);
     }
     if (object.at) {
         const at = vector(object.at);
@@ -225,22 +333,31 @@ function item(object, colors, glowing, lit) {
         axis.rotation.z = THREE.MathUtils.degToRad(object.tilt);
         if ('sphere' === object.shape) {
             // A tilted sphere's axis is drawn: the tilt is what the scene shows (the seasons, for instance)
-            const length = Math.max(...(size.length ? size : [1])) * 1.6;
-            axis.add(line([new THREE.Vector3(0, -length, 0), new THREE.Vector3(0, length, 0)], colors.body));
+            const pole = line([new THREE.Vector3(0, -1.6, 0), new THREE.Vector3(0, 1.6, 0)], colors.body);
+            axis.add(pole);
+            entry.parts.push(pole);
+            const stretch = () => pole.scale.setScalar(Math.max(...entry.dimensions.toArray()));
+            stretch();
+            entry.updates.push(stretch);
         }
     }
     if (lit) {
-        group.add(new THREE.PointLight(0xfff4e0, 3, 0, 0));
+        entry.light = new THREE.PointLight(0xfff4e0, 3, 0, 0);
+        entry.light.userData.whole = entry.light.intensity;
+        group.add(entry.light);
     }
     if (object.name && 'line' !== object.shape && 'arrow' !== object.shape) {
         const tag = label(object.name);
         if ('tube' === object.shape) {
             tag.position.set(...object.through.at(-1));
-            tag.position.y += (size[0] ?? 0.2) + 0.3;
+            tag.position.y += number(object.size?.[0] ?? '0.2').at(0) + 0.3;
         } else {
-            tag.position.set(0, top + 0.3, 0);
+            const raise = () => tag.position.set(0, entry.dimensions.y * shape.top + 0.3, 0);
+            raise();
+            entry.updates.push(raise);
         }
         group.add(tag);
+        entry.tag = tag;
     }
     if (undefined !== object.orbit) {
         const circle = new THREE.LineLoop(
@@ -249,49 +366,53 @@ function item(object, colors, glowing, lit) {
         );
         entry.circle = circle;
     }
+    entry.parts.push(solid, entry.segment, entry.circle);
 
     return entry;
 }
 
+// The shape at size 1, with its dimensions at a time (its scale), and where its top is for a height of 1. A tube is built
+// at its size: its thickness is no scale.
 function mesh(object, colors) {
-    const size = object.size ?? [];
+    const size = (object.size ?? []).map(number);
     const material = surface(object, colors);
+    // A size that goes below 0 is nothing, not a shape turned inside out
+    const at = (index, t, fallback) => (size[index] ? Math.max(0, size[index].at(t)) : fallback);
+    const threeSizes = (t) => new THREE.Vector3(at(0, t, 1), at(1, t, at(0, t, 1)), at(2, t, at(0, t, 1)));
     switch (object.shape) {
-        case 'sphere': {
-            const radii = 3 === size.length ? size : [size[0] ?? 1, size[0] ?? 1, size[0] ?? 1];
-            const shape = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), material);
-            shape.scale.set(...radii);
-
-            return { mesh: shape, top: radii[1], edges: false };
-        }
-        case 'box': {
-            const [w, h, d] = 3 === size.length ? size : [size[0] ?? 1, size[0] ?? 1, size[0] ?? 1];
-
-            return { mesh: new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material), top: h / 2, edges: true };
-        }
+        case 'sphere':
+            return { mesh: new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), material), dimensions: threeSizes, top: 1, edges: false };
+        case 'box':
+            return { mesh: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material), dimensions: threeSizes, top: 0.5, edges: true };
         case 'cylinder':
         case 'cone': {
-            const radius = size[0] ?? 1;
-            const height = size[1] ?? radius * 2;
             const sides = object.sides ?? 48;
             const geometry = 'cone' === object.shape
-                ? new THREE.ConeGeometry(radius, height, sides)
-                : new THREE.CylinderGeometry(radius, radius, height, sides);
+                ? new THREE.ConeGeometry(1, 1, sides)
+                : new THREE.CylinderGeometry(1, 1, 1, sides);
             if (4 === sides) {
                 // A square base faces the viewer, not a corner
                 geometry.rotateY(Math.PI / 4);
             }
+            const dimensions = (t) => {
+                const radius = at(0, t, 1);
 
-            return { mesh: new THREE.Mesh(geometry, material), top: height / 2, edges: sides <= 12 };
+                return new THREE.Vector3(radius, at(1, t, radius * 2), radius);
+            };
+
+            return { mesh: new THREE.Mesh(geometry, material), dimensions, top: 0.5, edges: sides <= 12 };
         }
         case 'tube': {
             const points = object.through.map((point) => new THREE.Vector3(...point));
-            const geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 16 * points.length, size[0] ?? 0.2, 16);
+            const geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 16 * points.length, at(0, 0, 0.2), 16);
 
-            return { mesh: new THREE.Mesh(geometry, material), top: 0, edges: false };
+            return { mesh: new THREE.Mesh(geometry, material), dimensions: null, top: 0, edges: false };
         }
-        case 'point':
-            return { mesh: new THREE.Mesh(new THREE.SphereGeometry(size[0] ?? 0.08, 16, 8), material), top: size[0] ?? 0.08, edges: false };
+        case 'point': {
+            const dimensions = (t) => new THREE.Vector3().setScalar(at(0, t, 0.08));
+
+            return { mesh: new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8), material), dimensions, top: 1, edges: false };
+        }
         default:
             return null;
     }
@@ -305,11 +426,13 @@ function segment(object, colors, entry) {
     const tag = object.name ? label(object.name) : null;
     if (tag) {
         entry.group.add(tag);
+        entry.tag = tag;
     }
     let draw;
     if ('arrow' === object.shape) {
         const arrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, color);
         entry.body.add(arrow);
+        entry.segment = arrow;
         draw = (a, b) => {
             const direction = b.clone().sub(a);
             const length = Math.max(direction.length(), 1e-6);
@@ -320,6 +443,7 @@ function segment(object, colors, entry) {
     } else {
         const shape = line([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)], color);
         entry.body.add(shape);
+        entry.segment = shape;
         draw = (a, b) => {
             shape.geometry.setFromPoints([a, b]);
             shape.geometry.computeBoundingSphere();
@@ -337,7 +461,10 @@ function segment(object, colors, entry) {
 }
 
 function surface(object, colors) {
-    const { color, opacity } = tint(object, colors);
+    const { color } = tint(object, colors);
+    // An opacity that moves is applied at each frame (fade())
+    const still = number(object.opacity ?? '1');
+    const opacity = still.moves ? 1 : THREE.MathUtils.clamp(still.at(0), 0, 1);
     const options = { color, transparent: opacity < 1, opacity };
     if (object.glow) {
         return new THREE.MeshBasicMaterial(options);
@@ -361,17 +488,28 @@ function tint(object, colors, fallback = colors.shape) {
         }
     }
 
-    return { color, opacity: object.opacity ?? 1 };
+    return { color };
 }
 
 function vector(formulas) {
-    const parts = formulas.map(formula);
-    const moves = formulas.some((text) => /\bt\b/i.test(text));
+    const parts = formulas.map(number);
 
-    // 1/0, sqrt(-1): a value that is no number is 0, otherwise one object leaves the whole scene without a size to frame
-    const finite = (value) => (Number.isFinite(value) ? value : 0);
+    return { at: (t) => new THREE.Vector3(...parts.map((part) => part.at(t))), moves: parts.some((part) => part.moves) };
+}
 
-    return { at: (t) => new THREE.Vector3(...parts.map((part) => finite(part(t)))), moves };
+// One formula: its value at a time, and whether it depends on the time
+function number(text) {
+    const value = formula(text);
+
+    return {
+        // 1/0, sqrt(-1): a value that is no number is 0, otherwise one object leaves the whole scene without a size to frame
+        at(t) {
+            const result = value(t);
+
+            return Number.isFinite(result) ? result : 0;
+        },
+        moves: /\bt\b/i.test(text),
+    };
 }
 
 function line(points, color) {

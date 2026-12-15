@@ -14,6 +14,7 @@ namespace App\Scene;
  *     sphere: Moon | size 0.5 | color lightgray | orbit Earth 6 | period 12
  *     box: Piston | size 1, 0.8, 1 | at 0, 3 + sin(t), 0
  *     sphere: Ball | size 0.3 | on Shaft | at 0.9 * sin(t), 2, 0
+ *     sphere: Flash | size 0.5 | at 0, 4, 0 | glow | during 2, 2.5, 6
  *
  * Anything else (an unknown shape or option, a value of the wrong kind, an orbit around nobody, too many objects)
  * makes the block unreadable: the page shows its code, so the mistake is seen, never half-drawn; problems() says why,
@@ -40,7 +41,10 @@ final readonly class SceneRequest implements \JsonSerializable
      */
     public const float MAX_NUMBER = 10_000.0;
 
-    public const array OPTIONS = ['at', 'size', 'sides', 'color', 'opacity', 'rotate', 'tilt', 'orbit', 'plane', 'period', 'spin', 'ring', 'glow', 'from', 'to', 'through', 'on'];
+    public const array OPTIONS = ['at', 'size', 'sides', 'color', 'opacity', 'rotate', 'tilt', 'orbit', 'plane', 'period', 'spin', 'ring', 'glow', 'from', 'to', 'through', 'on', 'during'];
+
+    /** The shortest `during` repetition, in seconds: more than three flashes a second can trigger a seizure (WCAG 2.3.1). */
+    public const float MIN_REPETITION = 0.34;
 
     /** The planes an orbit may turn in. */
     public const array PLANES = ['xz', 'xy', 'yz'];
@@ -223,7 +227,7 @@ final readonly class SceneRequest implements \JsonSerializable
         $parts = array_map(trim(...), explode('|', $rest));
         $name = array_shift($parts);
         $name = '' === $name || '-' === $name ? null : mb_substr($name, 0, self::MAX_NAME);
-        /** @var array{at?: list<string>, rotate?: list<string>, from?: list<string>, to?: list<string>, size?: list<float>, sides?: int, color?: string, opacity?: float, tilt?: float, period?: float, spin?: float, radius?: float, plane?: string, ring?: list<float>, glow?: bool, through?: list<list<float>>} $values */
+        /** @var array{at?: list<string>, rotate?: list<string>, from?: list<string>, to?: list<string>, size?: list<string>, sides?: int, color?: string, opacity?: string, tilt?: float, period?: float, spin?: float, radius?: float, plane?: string, ring?: list<float>, glow?: bool, through?: list<list<float>>, during?: list<float>} $values */
         $values = [];
         $through = [];
         $orbit = null;
@@ -255,11 +259,16 @@ final readonly class SceneRequest implements \JsonSerializable
                     $moves = $moves || $time;
                     break;
                 case 'size':
-                    $numbers = self::numbers($value);
-                    if (null === $numbers || ([] !== $shape->sizes() && !\in_array(\count($numbers), $shape->sizes(), true)) || min($numbers) <= 0) {
+                    $sizes = self::formulas($value);
+                    if (null === $sizes || ([] !== $shape->sizes() && !\in_array(\count($sizes[0]), $shape->sizes(), true))) {
                         return SceneFault::BadValue;
                     }
-                    $values['size'] = $numbers;
+                    [$values['size'], $time] = $sizes;
+                    // A tube's radius is in its geometry, too heavy to build again at every frame
+                    if (($time && SceneShape::Tube === $shape) || array_any($values['size'], static fn (string $size): bool => is_numeric($size) && (float) $size <= 0)) {
+                        return SceneFault::BadValue;
+                    }
+                    $moves = $moves || $time;
                     break;
                 case 'sides':
                     if (1 !== preg_match('/^\d+$/', $value) || (int) $value < 3 || (int) $value > 64) {
@@ -274,11 +283,20 @@ final readonly class SceneRequest implements \JsonSerializable
                     $values['color'] = strtolower($value);
                     break;
                 case 'opacity':
-                    $number = self::number($value);
-                    if (null === $number || $number < 0 || $number > 1) {
+                    $reading = Formula::read($value);
+                    if (!$reading instanceof FormulaReading || (is_numeric($value) && ((float) $value < 0 || (float) $value > 1))) {
                         return SceneFault::BadValue;
                     }
-                    $values['opacity'] = $number;
+                    $values['opacity'] = $value;
+                    $moves = $moves || $reading->dependsOnTime;
+                    break;
+                case 'during':
+                    $numbers = self::numbers($value);
+                    if (null === $numbers || !self::isWindow($numbers)) {
+                        return SceneFault::BadValue;
+                    }
+                    $values['during'] = $numbers;
+                    $moves = true;
                     break;
                 case 'tilt':
                 case 'period':
@@ -360,13 +378,21 @@ final readonly class SceneRequest implements \JsonSerializable
      */
     private static function vector(string $value): ?array
     {
-        $parts = self::splitOutsideParentheses($value);
-        if (3 !== \count($parts)) {
-            return null;
-        }
+        $vector = self::formulas($value);
+
+        return null !== $vector && 3 === \count($vector[0]) ? $vector : null;
+    }
+
+    /**
+     * Formulas separated by commas, as many as written.
+     *
+     * @return array{non-empty-list<string>, bool}|null the formulas, whether one depends on the time
+     */
+    private static function formulas(string $value): ?array
+    {
         $formulas = [];
         $time = false;
-        foreach ($parts as $part) {
+        foreach (self::splitOutsideParentheses($value) as $part) {
             $reading = Formula::read($part);
             if (!$reading instanceof FormulaReading) {
                 return null;
@@ -401,6 +427,23 @@ final readonly class SceneRequest implements \JsonSerializable
         }
 
         return $parts;
+    }
+
+    /**
+     * Whether the numbers of a `during` say when an object exists: start, end after it, then a repetition no shorter
+     * than that window.
+     *
+     * @param non-empty-list<float> $numbers
+     */
+    private static function isWindow(array $numbers): bool
+    {
+        if (!\in_array(\count($numbers), [2, 3], true)) {
+            return false;
+        }
+        [$start, $end] = $numbers;
+        $repetition = $numbers[2] ?? null;
+
+        return $start >= 0 && $end > $start && (null === $repetition || $repetition >= max(self::MIN_REPETITION, $end - $start));
     }
 
     /** @return non-empty-list<float>|null */

@@ -12,8 +12,8 @@ use App\Scene\SceneRequest;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
 /**
- * Check: the last answer holds a 3D scene that moves (a readable ```scene block with a formula of t, a spin or an orbit
- * with a period: SceneRequest::$animated). Whether it moves as it should is only seen by a person.
+ * Check: the last answer holds a 3D scene that moves (a readable ```scene block with a formula of t, a spin, an orbit
+ * with a period or a brief object: SceneRequest::$animated). Whether it moves as it should is only seen by a person.
  */
 #[AsTaggedItem('answer_moving_scene')]
 final readonly class AnswerMovingScene implements EvalStep

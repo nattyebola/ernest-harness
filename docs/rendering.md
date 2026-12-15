@@ -217,14 +217,21 @@ box: Piston | size 1, 0.8, 1 | at 0, 3 + sin(t), 0
   (`through x, y, z; …`), `line`, `arrow` (`from` / `to`), `point`.
 - **Options** (`SceneRequest::OPTIONS`): `at`, `size`, `sides`, `color` (a theme colour such as `primary`, else a CSS
   name or `#rrggbb`), `opacity`, `rotate` (degrees), `tilt`, `orbit name radius`, `plane` (`xz`, `xy`, `yz`), `period`,
-  `spin`, `ring inner, outer`, `glow`, `from`, `to`, `through`, `on name`. An option a shape has no use for is ignored.
-- **Formulas of `t`**: every number of `at`, `rotate`, `from`, `to` may be a formula of the time in seconds
+  `spin`, `ring inner, outer`, `glow`, `from`, `to`, `through`, `on name`, `during start, end, repetition`. An option a shape has no use for is ignored.
+- **Formulas of `t`**: every number of `at`, `rotate`, `from`, `to`, `size` (not a tube's: its
+  radius is in its geometry) and `opacity` may be a formula of the time in seconds
   (`App\Scene\Formula`: `+ - * / ^`, parentheses, `pi`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sqrt`, `abs`,
   `min`, `max`; 200 characters). The same grammar is computed in the browser by `assets/scene/formula.js`, parsed into
   closures, **never `eval`**.
 - **Orbits and carriers**: `orbit` turns around a named object; `on` hangs the object on a carrier (its `at`, `rotate`,
   `from`, `to` read in the carrier's frame, following its motion and spin: jointed arms, parts on a shaft). Never
   itself, never a loop, never both on one object.
+- **Brief objects**: `during 2, 2.5, 6` makes an object exist from 2 s to 2.5 s, then again every 6 s (once without the
+  third number). It fades and swells in and out by itself (`FADE` in `assets/scene/scene.js`), with its label, its light
+  and what it carries. A repetition under 0.34 s is refused (`MIN_REPETITION`: three flashes a second at most, WCAG
+  2.3.1). An `opacity` or a `size` formula hides the object, its label and its light at 0, not what it carries; the
+  browser keeps an opacity between 0 and 1 and a size above 0. A scene whose glowing objects all vanish at times keeps
+  its daylight.
 - Limits (`SceneRequest`): 16 KB, 80 objects, 50 tube points, 80-character names (a name cited by `orbit` or `on` is
   cut the same way), numbers up to 10 000 in absolute value, formulas' literals included (`MAX_NUMBER`: past it, INF
   could not be carried as JSON). In the browser, a formula that gives no number (`1/0`, `sqrt(-1)`) counts as 0.
@@ -235,7 +242,7 @@ JSON, never from the model's text. In the bubble the scene is **a still picture*
 WebGL context given back: a thread may hold many scenes). "Play" (only when something moves, `SceneRequest::$animated`)
 animates it until "Pause"; it never moves by itself. The stage is the button that opens it **full screen**: one live
 drawing that turns and zooms (OrbitControls, arrow keys, + and −, on-screen buttons); gestures work only there. The
-camera is placed by `assets/scene/scene.js` (every shape fits over 12 s of motion), never by the model. Colours follow
+camera is placed by `assets/scene/scene.js` (every shape fits over 12 s of motion, while it exists), never by the model. Colours follow
 the theme; labels are HTML. Text alternative: the title, the labels as a list, "Show the code". Without WebGL, a note.
 
 **Guard.** An unreadable scene is sent back once by `UndrawableScenes`, every line at fault at once. The system prompt
@@ -244,6 +251,8 @@ states general rules only, never a rule about one subject.
 **Limits.**
 - Labels do not avoid each other (the list under the scene gives them all).
 - The framing covers the first 12 seconds of motion: a slower motion may leave the frame.
+- The flash limit covers `during` only: a fast `opacity` or `size` formula (`sin(40*t)`) can still flicker, once "Play" is
+  pressed.
 - No 3D models: general shapes only (an animal stays an assembly of shapes).
 - WebGL is required (without it, a note and the code).
 - Only the first 8 `glow` objects light the scene (`MAX_LIGHTS` in `assets/scene/scene.js`): each light weighs on every

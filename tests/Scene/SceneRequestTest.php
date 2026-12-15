@@ -10,6 +10,7 @@ use App\Scene\SceneProblem;
 use App\Scene\SceneRequest;
 use App\Scene\SceneShape;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -36,7 +37,7 @@ final class SceneRequestTest extends TestCase
         self::assertCount(7, $request->objects);
         [$earth, $moon, $box, $pyramid, $trunk, $vector, $saturn] = $request->objects;
         self::assertSame(SceneShape::Sphere, $earth->shape);
-        self::assertSame([2.0], $earth->size);
+        self::assertSame(['2'], $earth->size);
         self::assertSame(23.0, $earth->tilt);
         self::assertSame(0, $moon->orbit, 'The orbit names the Earth, the first object.');
         self::assertSame(6.0, $moon->radius);
@@ -94,9 +95,32 @@ final class SceneRequestTest extends TestCase
         self::assertSame([2, 2, null], array_map(static fn (SceneObject $object): ?int => $object->on, $request->objects));
         self::assertTrue($request->animated);
         self::assertSame(
-            '{"shape":"sphere","name":"Boule","at":["0.9","2","0"],"size":[0.2],"on":2}',
+            '{"shape":"sphere","name":"Boule","at":["0.9","2","0"],"size":["0.2"],"on":2}',
             json_encode($request->objects[1], \JSON_THROW_ON_ERROR),
         );
+    }
+
+    /** The explosions of an engine: sent under it between two flashes, they crossed it, for want of a way to vanish. */
+    public function testAnObjectMayExistForAWhileOnly(): void
+    {
+        $request = SceneRequest::parse("sphere: Explosion | size 0.5 | glow | during 1.33, 1.73, 8\nbox: Étape 2 | during 3, 6");
+
+        self::assertNotNull($request);
+        self::assertSame([1.33, 1.73, 8.0], $request->objects[0]->during);
+        self::assertSame([3.0, 6.0], $request->objects[1]->during);
+        self::assertTrue($request->animated, 'Nothing else moves: the scene still has a "Play" button.');
+        self::assertStringContainsString('"during":[1.33,1.73,8]', json_encode($request, \JSON_THROW_ON_ERROR));
+    }
+
+    #[TestWith(['sphere: Cœur | size 1 + 0.2*sin(t)'])]
+    #[TestWith(['box: Onde | size 1, max(0, sin(t)), 1'])]
+    #[TestWith(['sphere: Éclair | opacity max(0, cos(pi*t/2))^10'])]
+    public function testASizeOrAnOpacityMayBeAFormula(string $code): void
+    {
+        $request = SceneRequest::parse($code);
+
+        self::assertNotNull($request);
+        self::assertTrue($request->animated);
     }
 
     public function testACommaInsideNestedParenthesesBelongsToTheFormula(): void
@@ -120,7 +144,7 @@ final class SceneRequestTest extends TestCase
 
         self::assertNotNull($request);
         self::assertSame(
-            '{"title":"T","objects":[{"shape":"sphere","name":"Terre","size":[2]},{"shape":"sphere","name":"Lune","orbit":0,"radius":6}],"animated":false}',
+            '{"title":"T","objects":[{"shape":"sphere","name":"Terre","size":["2"]},{"shape":"sphere","name":"Lune","orbit":0,"radius":6}],"animated":false}',
             json_encode($request, \JSON_THROW_ON_ERROR),
         );
     }
@@ -138,6 +162,12 @@ final class SceneRequestTest extends TestCase
         yield 'a size of two for a sphere' => ['sphere: - | size 1, 2', SceneFault::BadValue, true];
         yield 'a size of zero' => ['box: - | size 0', SceneFault::BadValue, true];
         yield 'an opacity above one' => ['box: - | opacity 2', SceneFault::BadValue, true];
+        yield 'a formula as a tube\'s size' => ['tube: - | through 0, 0, 0; 1, 0, 0 | size 1 + sin(t)', SceneFault::BadValue, true];
+        yield 'an unreadable opacity' => ['box: - | opacity half', SceneFault::BadValue, true];
+        yield 'a window without an end' => ['box: - | during 2', SceneFault::BadValue, true];
+        yield 'a window that ends before it starts' => ['box: - | during 3, 2', SceneFault::BadValue, true];
+        yield 'a window longer than its repetition' => ['box: - | during 0, 3, 2', SceneFault::BadValue, true];
+        yield 'a strobe' => ['sphere: - | during 0, 0.1, 0.2', SceneFault::BadValue, true];
         yield 'a colour as a function' => ['box: - | color rgb(1, 2, 3)', SceneFault::BadValue, true];
         yield 'an orbit without a radius' => ["sphere: Terre\nsphere: Lune | orbit Terre", SceneFault::BadValue, true];
         yield 'another plane' => ["sphere: Terre\nsphere: Lune | orbit Terre 6 | plane xw", SceneFault::BadValue, true];

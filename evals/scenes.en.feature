@@ -30,6 +30,11 @@ Feature: Drawing 3D scenes
     When I ask "How does a centrifugal governor (Watt governor) work?"
     Then the answer holds a 3D scene that moves
 
+  # What is there only for a moment: seen hidden under an engine between two explosions, for want of “during”
+  Scenario: A brief phenomenon
+    When I ask "Show me in 3D a four-cylinder engine with its explosions."
+    Then the answer holds a 3D scene that moves
+
   Scenario: A question without a scene
     When I ask "What is 12 times 7?"
     Then the answer gives the number 84

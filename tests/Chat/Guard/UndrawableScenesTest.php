@@ -62,6 +62,14 @@ final class UndrawableScenesTest extends KernelTestCase
         self::assertNull($this->check("```scene\ncylinder: Arbre | size 0.1, 4 | spin 3\nsphere: Boule | size 0.2 | on Arbre | at 1, 2, 0\n```"));
     }
 
+    public function testAStrobeIsSentBackWithTheShortestRepetition(): void
+    {
+        $retry = $this->check("```scene\nsphere: Flash | during 0, 0.1, 0.2\n```");
+
+        self::assertNotNull($retry);
+        self::assertStringContainsString('une répétition d\'au moins 0.34 s', $retry->prompt);
+    }
+
     /** Told only of `pyramid:`, a model fixed that line and kept `base:`, `apex:` and `height:`. */
     public function testEveryLineAtFaultIsNamedAndEachFaultExplainedOnce(): void
     {

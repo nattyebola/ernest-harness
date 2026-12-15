@@ -47,6 +47,7 @@ final readonly class UndrawableScenes implements AnswerGuard
                     'lines' => implode(', ', $lines),
                     'count' => \count($lines),
                     'max_objects' => SceneRequest::MAX_OBJECTS,
+                    'min_repetition' => SceneRequest::MIN_REPETITION,
                 ], 'prompts');
             }
         }
