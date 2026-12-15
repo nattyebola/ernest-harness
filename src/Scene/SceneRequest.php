@@ -19,8 +19,8 @@ namespace App\Scene;
  * Anything else (an unknown shape or option, a value of the wrong kind, an orbit around nobody, too many objects)
  * makes the block unreadable: the page shows its code, so the mistake is seen, never half-drawn; problems() says why,
  * for the model (Chat\Guard\UndrawableScenes), every line at fault at once: told only of the first, the model fixed
- * that one and kept the others (a pyramid of four invented shapes). An option a shape has no use for (`ring` on a
- * box) is ignored.
+ * that one and kept the others (a pyramid of four invented shapes). An option a shape has no use for (`sides` on a
+ * sphere) is ignored.
  *
  * Text from the model: read with preg_*, never u() (see AGENTS.md, "Symfony conventions").
  */
@@ -227,7 +227,7 @@ final readonly class SceneRequest implements \JsonSerializable
         $parts = array_map(trim(...), explode('|', $rest));
         $name = array_shift($parts);
         $name = '' === $name || '-' === $name ? null : mb_substr($name, 0, self::MAX_NAME);
-        /** @var array{at?: list<string>, rotate?: list<string>, from?: list<string>, to?: list<string>, size?: list<string>, sides?: int, color?: string, opacity?: string, tilt?: float, period?: float, spin?: float, radius?: float, plane?: string, ring?: list<float>, glow?: bool, through?: list<list<float>>, during?: list<float>} $values */
+        /** @var array{at?: list<string>, rotate?: list<string>, from?: list<string>, to?: list<string>, size?: list<string>, sides?: int, color?: string, opacity?: string, tilt?: float, period?: float, spin?: float, radius?: float, plane?: string, ring?: non-empty-list<float>, glow?: bool, through?: list<list<float>>, during?: list<float>} $values */
         $values = [];
         $through = [];
         $orbit = null;
@@ -360,6 +360,9 @@ final readonly class SceneRequest implements \JsonSerializable
         if (null !== $on && null !== $orbit) {
             return SceneFault::CarriedOrbit;
         }
+        if (SceneShape::Sphere === $shape && self::hidesRing($values['ring'] ?? null, $values['size'] ?? ['1'], $values['opacity'] ?? '1')) {
+            return SceneFault::HiddenRing;
+        }
         $hasPeriod = isset($values['period']) && null !== $orbit;
         if ($shape->isSegment() && (!isset($values['from']) || !isset($values['to']))) {
             return SceneFault::MissingPoints;
@@ -369,6 +372,23 @@ final readonly class SceneRequest implements \JsonSerializable
         }
 
         return [new SceneObject($shape, $name, ...$values), $orbit, $on, $moves || $hasPeriod];
+    }
+
+    /**
+     * Whether a sphere swallows its own ring: a real answer wrote Saturn's ring as a second sphere, as large as the
+     * ring, and only a grey ball showed. A size or an opacity that moves may show it at times: left alone.
+     *
+     * @param non-empty-list<float>|null $ring
+     * @param list<string>               $size one radius, or three (x, y, z)
+     */
+    private static function hidesRing(?array $ring, array $size, string $opacity): bool
+    {
+        if (null === $ring || !is_numeric($opacity) || (float) $opacity < 1 || !array_all($size, static fn (string $radius): bool => is_numeric($radius))) {
+            return false;
+        }
+
+        // The ring lies flat in the sphere's xz plane: y, the height, hides nothing
+        return max($ring) <= min((float) $size[0], (float) ($size[2] ?? $size[0]));
     }
 
     /**

@@ -35,6 +35,11 @@ Feature: Drawing 3D scenes
     When I ask "Show me in 3D a four-cylinder engine with its explosions."
     Then the answer holds a 3D scene that moves
 
+  # A ring around an object: seen written as one more sphere, which hid it (refused since, SceneFault::HiddenRing)
+  Scenario: An object surrounded by a ring
+    When I ask "Show me Saturn and its rings in 3D."
+    Then the answer holds a 3D scene
+
   Scenario: A question without a scene
     When I ask "What is 12 times 7?"
     Then the answer gives the number 84

@@ -123,6 +123,17 @@ final class SceneRequestTest extends TestCase
         self::assertTrue($request->animated);
     }
 
+    #[TestWith(['sphere: Saturne | size 1 | ring 1.3, 2.2'], 'around the sphere')]
+    #[TestWith(['sphere: Saturne | size 1 | ring 0.8, 2.2'], 'starting inside it')]
+    #[TestWith(['sphere: Saturne | size 1, 3, 1 | ring 1.3, 2.2'], 'around a tall sphere')]
+    #[TestWith(['sphere: Saturne | size 3, 1, 1 | ring 1.3, 2.2'], 'out of its narrow side')]
+    #[TestWith(['sphere: Bulle | size 3 | opacity 0.3 | ring 1, 2'], 'seen through it')]
+    #[TestWith(['sphere: Saturne | size 2 + sin(t) | ring 1, 2'], 'hidden at times')]
+    public function testARingThatShowsIsDrawn(string $code): void
+    {
+        self::assertSame([], SceneRequest::problems($code));
+    }
+
     public function testACommaInsideNestedParenthesesBelongsToTheFormula(): void
     {
         $request = SceneRequest::parse('sphere: A | at max(0, sin(t)), max(1, (2)), 0');
@@ -181,6 +192,9 @@ final class SceneRequestTest extends TestCase
         yield 'carried by each other' => ["box: A | on B\nbox: B | on A", SceneFault::UnknownName, false];
         yield 'carried by what it orbits' => ["sphere: A | on B\nsphere: B | orbit A 2", SceneFault::UnknownName, false];
         yield 'carried and orbiting' => ["sphere: A\nsphere: B\nsphere: C | on A | orbit B 2", SceneFault::CarriedOrbit, true];
+        yield 'a ring inside its own sphere' => ["sphere: Saturne | size 1\nsphere: Anneau | on Saturne | size 2.2 | ring 1.3, 2.2", SceneFault::HiddenRing, true];
+        yield 'a ring inside a sphere of the default size' => ['sphere: Saturne | ring 0.5, 0.9', SceneFault::HiddenRing, true];
+        yield 'a ring inside a stretched sphere' => ['sphere: Saturne | size 3, 1, 3 | ring 2, 2.5', SceneFault::HiddenRing, true];
         yield 'nothing but a title' => ['title: Rien', SceneFault::Nothing, false];
         yield 'a size too large for JSON' => ['box: - | size 1'.str_repeat('0', 400), SceneFault::BadValue, true];
         yield 'a point too far' => ['box: - | at 20000, 0, 0', SceneFault::BadValue, true];

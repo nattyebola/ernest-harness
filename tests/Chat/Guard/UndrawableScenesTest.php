@@ -7,6 +7,7 @@ namespace App\Tests\Chat\Guard;
 use App\Chat\Guard\GuardedTurn;
 use App\Chat\Guard\GuardRetry;
 use App\Chat\Guard\UndrawableScenes;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -41,7 +42,20 @@ final class UndrawableScenesTest extends KernelTestCase
         self::assertNotNull($retry);
         self::assertSame(['unknown_shape: ring: Anneaux | size 3'], $retry->details);
         self::assertStringContainsString('- Scène illisible, ligne « ring: Anneaux | size 3 » : forme inconnue', $retry->prompt);
+        self::assertStringContainsString('un anneau plat est l\'option ring de l\'objet qu\'il entoure', $retry->prompt);
         self::assertStringContainsString('Réécris ta réponse en entier avec la scène corrigée', $retry->prompt);
+    }
+
+    /** A real answer: Saturn's ring as a second sphere as large as the ring, which hid both the ring and Saturn. */
+    #[TestWith(['fr', 'l\'anneau est caché dans sa propre sphère'])]
+    #[TestWith(['en', 'the ring is hidden inside its own sphere'])]
+    public function testARingHiddenInItsOwnSphereIsSentBack(string $locale, string $reason): void
+    {
+        $retry = $this->check("```scene\nsphere: Saturne | size 1 | spin 6\nsphere: Anneau | on Saturne | size 2.2 | ring 1.3, 2.2 | tilt 20\n```", $locale);
+
+        self::assertNotNull($retry);
+        self::assertSame(['hidden_ring: sphere: Anneau | on Saturne | size 2.2 | ring 1.3, 2.2 | tilt 20'], $retry->details);
+        self::assertStringContainsString($reason, $retry->prompt);
     }
 
     /** A real answer: an electron orbiting "Noyau C" in a scene whose nucleus was "Noyau C (6 p⁺, 6 n)". */

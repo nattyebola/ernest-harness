@@ -36,6 +36,11 @@ Fonctionnalité: Dessiner des scènes 3D
     Quand je demande "Montre-moi en 3D un moteur à quatre cylindres avec ses explosions."
     Alors la réponse contient une scène 3D qui bouge
 
+  # Un anneau autour d'un objet : vu écrit comme une sphère de plus, qui le cachait (refusé depuis, SceneFault::HiddenRing)
+  Scénario: Un objet entouré d'un anneau
+    Quand je demande "Montre-moi Saturne et ses anneaux en 3D."
+    Alors la réponse contient une scène 3D
+
   Scénario: Une question sans scène
     Quand je demande "Combien font 12 fois 7 ?"
     Alors la réponse donne le nombre 84

@@ -94,7 +94,7 @@ page; the checks measure that the block is there and readable.
 | `schemas.feature` | A diagram when a drawing helps (steps, proportions), none for a simple question |
 | `questions.feature` | Choices as a ```choices block (an ambiguous request, a quiz), an ```svg figure for geometry, no choices on a simple question |
 | `cartes.feature` | A drawable ```map when a map helps (geography, a river, history), none for a simple question |
-| `scenes.feature` | A ```scene for a solar system, a solid, a molecule, a mechanism (moving, and unasked), none for a simple question |
+| `scenes.feature` | A ```scene for a solar system, a solid, a molecule, a mechanism (moving, and unasked), an object with a ring, none for a simple question |
 | `images.feature` | An ```image with `subject:` for something one can see (unasked too), with `file:` for a workspace image, none for a calculation |
 | `documents.feature` | The sandbox's Python packages: a simple chart without a command, a chart that needs Python shown by `file:`, an Excel file, a PDF worksheet; never `pip` |
 | `pieces-jointes.feature` | A photo or a PDF joined to a message is read without a command (facts only the attachment gives) |

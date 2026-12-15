@@ -28,6 +28,8 @@ enum SceneFault: string
     case UnknownName = 'unknown_name';
     /** An object both carried (`on`) and orbiting: the carrier is what turns around. */
     case CarriedOrbit = 'carried_orbit';
+    /** A `ring` that stays inside its own opaque sphere: nothing of it would show. */
+    case HiddenRing = 'hidden_ring';
     /** No object at all. */
     case Nothing = 'nothing';
     /** More than SceneRequest::MAX_OBJECTS objects. */

@@ -245,7 +245,8 @@ drawing that turns and zooms (OrbitControls, arrow keys, + and −, on-screen bu
 camera is placed by `assets/scene/scene.js` (every shape fits over 12 s of motion, while it exists), never by the model. Colours follow
 the theme; labels are HTML. Text alternative: the title, the labels as a list, "Show the code". Without WebGL, a note.
 
-**Guard.** An unreadable scene is sent back once by `UndrawableScenes`, every line at fault at once. The system prompt
+**Guard.** An unreadable scene is sent back once by `UndrawableScenes`, every line at fault at once. So is a `ring` that
+stays inside its own opaque sphere of fixed size (`SceneFault::HiddenRing`): it would be drawn but never seen. The system prompt
 states general rules only, never a rule about one subject.
 
 **Limits.**
