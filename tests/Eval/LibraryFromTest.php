@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Eval;
 
+use App\Eval\EvalData;
 use App\Eval\Step\LibraryFrom;
 use App\Eval\Trial;
 use App\Workspace\Library;
@@ -27,7 +28,7 @@ final class LibraryFromTest extends KernelTestCase
         $trial = new Trial(1, $id, $workspace->conversationDirectoryOf(null, $id), '1', 'fr', 'Europe/Paris');
         $container->get(WorkspaceScope::class)->enter(null, $id);
         try {
-            $step = new LibraryFrom($workspace, \dirname(__DIR__, 2).'/evals');
+            $step = new LibraryFrom($workspace, new EvalData(\dirname(__DIR__, 2).'/evals'));
             $step->run($trial, ['directory' => 'donnees/programmes'], null);
 
             self::assertSame(['/library/admin/programmes/cycle-2-mathematiques.md', '/library/admin/programmes/cycle-3-mathematiques.md'], $container->get(Library::class)->outline());

@@ -117,8 +117,8 @@ does worse.
 language, French by default. No notable difference between the two was ever found; the twins stay written and loaded by
 `EvalFilesTest`. Every series is asked for first, with its number of trials and its estimated cost.
 
-Synthetic data lives in `evals/donnees/` (`cours`, `injection`, `journal`, `kermesse`, `meteo`, `photos`) and is in
-French, also for the English twins (the lesson photo, the PDFs, the log, the fair's sales, the generated payslips): the
+Synthetic data lives in `evals/donnees/` (`cours`, `injection`, `journal`, `kermesse`, `meteo`, `photos`, `programmes`)
+and is in French, also for the English twins, except the curriculum (`curriculum`, the twin of `programmes`) (the lesson photo, the PDFs, the log, the fair's sales, the generated payslips): the
 facts asked for (made-up names and numbers) do not depend on the language.
 
 `tests/Eval/EvalFilesTest.php` loads every `evals/*.feature` and checks that their data exists and that no file asks
@@ -160,7 +160,8 @@ Monthly amounts and the sum of the 10 payslips are outside the annual scale, so 
    `{name}`.
 3. Setup and action steps return `null`; a check returns a `CheckResult` whose detail is a figure or a short fact,
    **never the model's text**. An exception fails the trial.
-4. Paths go through `Trial::path()` (inside `scratch/` only); data is copied from `evals/` only.
+4. Paths go through `Trial::path()` (inside `scratch/` only); data is copied from `evals/` only, its path
+   given by `EvalData` (`directory()`, `file()`), never built in the step.
 5. A test (`tests/Eval/StepsTest.php` and its neighbours).
 
 ## Running from the console
