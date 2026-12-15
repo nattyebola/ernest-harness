@@ -171,6 +171,24 @@ final readonly class WorkspaceFiles
     }
 
     /**
+     * Removes what store() just wrote for a message that was not sent after all. Allowed during a turn, unlike
+     * delete(): no turn knows these files.
+     *
+     * @param list<string> $paths as returned by store()
+     */
+    public function discard(FileScope $scope, array $paths): void
+    {
+        $guard = $this->guard($scope);
+        foreach ($paths as $path) {
+            try {
+                $this->filesystem->remove($guard->resolveEntry($path));
+            } catch (PathRefused|IOException) {
+                // Gone meanwhile, or not removable: the send's own error matters more.
+            }
+        }
+    }
+
+    /**
      * Refuses an upload store() would refuse, without writing anything: lets a caller check every file before
      * creating what they belong to (NewConversation).
      *

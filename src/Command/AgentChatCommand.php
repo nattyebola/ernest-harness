@@ -9,7 +9,6 @@ use App\Chat\TurnFailure;
 use App\Chat\TurnRequest;
 use App\Chat\TurnRunner;
 use App\Chat\Usage;
-use App\Context\ContextOverflow;
 use App\Context\ContextStatus;
 use App\Context\ConversationCompactor;
 use App\Entity\Conversation;
@@ -21,7 +20,6 @@ use App\Model\ModelChoice;
 use App\Model\ModelSelection;
 use App\Repository\ConversationRepository;
 use App\Repository\UserRepository;
-use App\Sharing\LimitReached;
 use App\Workspace\WorkspaceScope;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\AI\Agent\AgentInterface;
@@ -83,7 +81,7 @@ final readonly class AgentChatCommand
     ): int {
         $owner = null;
         if (null !== $user) {
-            $owner = $this->users->findOneByEmail($user) ?? throw new InvalidOptionException(\sprintf('Compte "%s" introuvable.', $user));
+            $owner = $this->users->findOneByEmail($user) ?? throw new InvalidOptionException(\sprintf('Account "%s" not found.', $user));
             $locale = $owner->getLocale();
         }
         $timezone = $owner?->getTimezone() ?? $this->defaultTimezone;
@@ -157,7 +155,7 @@ final readonly class AgentChatCommand
                     $result = $this->runner->run($assistant, new TurnRequest($connector, $id, Message::ofUser($text), $turnStart, $locale, $timezone), new ConsoleTurnObserver($io));
                 } catch (\Throwable $e) {
                     // Same as the worker: a resumed conversation does not show the model a turn without an answer.
-                    $this->failedTurn->close($id, $turnStart, LimitReached::in($e)->kind ?? (ContextOverflow::isCausedBy($e) ? TurnFailure::CONTEXT_FULL : TurnFailure::FAILED), $locale);
+                    $this->failedTurn->close($id, $turnStart, TurnFailure::kindOf($e), $locale);
 
                     throw $e;
                 }

@@ -17,3 +17,5 @@ import './bootstrap/dropdowns.js';
 import './bootstrap/enlarge.js';
 // The focus put back after a Live re-render or a Turbo visit took it away (data-focus-after-render, data-focus-invalid).
 import './live/focus.js';
+// A Live request that failed, told to the controllers inside the component.
+import './live/request_error.js';

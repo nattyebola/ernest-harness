@@ -70,7 +70,7 @@ shown in dollars. Three limits, set in the admin section "Token quotas" (`/admin
   (`TurnFailure::SHARE_SPENT`, `TURN_BUDGET`, `HARNESS_BUDGET`): a note in the thread (`chat.*`) and a note for the model
   in the history (`agent.turn_failed.<kind>`, `prompts` domain). `ConversationCompactor` lets `LimitReached` through
   instead of carrying on uncompacted.
-- **Before queuing**: `MessageSender::limitFor()` (`Sharing::refusal()`) refuses a new message at once when the dollars
+- **Before queuing**: `MessageSender::refusal()` (`Sharing::refusal()`) refuses a new message at once when the dollars
   or the account's share are spent (the turn budget is not checked: a new turn has used nothing), before the rate limit
   is consumed.
 
@@ -111,8 +111,9 @@ the login form.
 ## Rate limit on new turns
 
 `framework.rate_limiter.chat_turns` (`config/packages/rate_limiter.yaml`): 10 turns a minute per account, sliding
-window, one budget consumed by `MessageSender::withinBudget()` for the first message (`NewConversation`) and the next
-ones (`ConversationView`). The `transcriptions` limiter does the same for the microphone (10 a minute).
+window, one budget consumed by `MessageSender::refusal()` for every message (`NewConversation`, `ConversationView`,
+`ChoicesForm`), once nothing else refuses it. The `transcriptions` limiter does the same for the microphone (10 a
+minute).
 
 ## How to verify
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Chat;
 
+use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Platform\Message\AssistantMessage;
@@ -18,8 +19,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * Without it, the history kept the question and the tool rounds already made, with no answer: the model read, on the
  * next turn, a task it seemed to have dropped. The message tells it the turn stopped; the thread shows it as the
- * failure note, which now survives the next message (TurnProgress only keeps the note of a turn whose question was
- * never stored).
+ * failure note, which survives the next message (TurnProgress::lastFailure() only shows the note of a turn the history
+ * does not close).
  */
 final readonly class FailedTurn
 {
@@ -28,6 +29,7 @@ final readonly class FailedTurn
     public function __construct(
         private MessageStoreInterface $store,
         private TranslatorInterface $translator,
+        private Connection $connection,
         #[Target('agent')]
         private LoggerInterface $logger,
     ) {
@@ -56,7 +58,7 @@ final readonly class FailedTurn
      *
      * @return bool true if the history now closes the turn; false if there is nothing to close (question never
      *              stored, or the turn already has its answer) or the write failed: the caller keeps the
-     *              TurnProgress note instead
+     *              note of TurnProgress::lastFailure() shows instead
      */
     public function close(UuidV7 $conversationId, ?int $storedBefore, string $kind, string $locale): bool
     {
@@ -74,11 +76,12 @@ final readonly class FailedTurn
 
             $closing = Message::ofAssistant($this->translator->trans('agent.turn_failed.'.$kind, domain: 'prompts', locale: $locale));
             $closing->getMetadata()->add(self::METADATA_KEY, $kind);
-            $this->store->save($bag->with($closing));
+            // Apart (a savepoint inside TurnCloser's transaction): a refused write must not take the turn's end with it.
+            $this->connection->transactional(fn () => $this->store->save($bag->with($closing)));
 
             return true;
         } catch (\Throwable $e) {
-            // Never hides the turn's own failure: the caller falls back to the TurnProgress note.
+            // Never hides the turn's own failure: the note of TurnProgress::lastFailure() shows instead.
             $this->logger->error('Could not close the failed turn in the history: '.$e->getMessage());
 
             return false;

@@ -45,7 +45,7 @@ To settle:
 ## Steering the agent during its turn
 
 A message sent during a turn would be read by the model at its next round, right after its commands' results, instead
-of waiting for the end of the turn (today it is queued as a new turn). **Blocked upstream**: symfony/ai does not let a
+of waiting for the end of the turn (today the composer refuses it until then, and keeps the text). **Blocked upstream**: symfony/ai does not let a
 message be added between two rounds (`Execution\Runner` keeps its own copy of the messages). Requested in
 [symfony/ai#2869](https://github.com/symfony/ai/issues/2869), pull request
 [symfony/ai#3014](https://github.com/symfony/ai/pull/3014) (event `BeforeToolRoundContinuation`, also useful to compact

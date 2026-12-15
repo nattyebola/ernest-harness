@@ -10,7 +10,7 @@ use App\Entity\Conversation;
  * Signals the queue's moves to the waiting turns: each Turn component re-renders its place (TurnQueue).
  *
  * Called when the queue moves: a turn taken by a worker (AgentTurnHandler, once its row says so), stopped while queued
- * (TurnStopper), or found orphaned (OrphanTurnReaper).
+ * or found orphaned (TurnCloser), deleted with its conversation (ConversationDeleter).
  */
 final readonly class TurnQueuePublisher
 {
@@ -34,7 +34,7 @@ final readonly class TurnQueuePublisher
      */
     public function waiting(): void
     {
-        foreach ($this->queue->waiting() as ['turn' => $turn]) {
+        foreach ($this->queue->waiting() as $turn) {
             $this->live->refresh($turn->getConversation(), LivePublisher::turn($turn->getId()));
         }
     }

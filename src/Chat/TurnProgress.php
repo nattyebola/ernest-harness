@@ -4,25 +4,23 @@ declare(strict_types=1);
 
 namespace App\Chat;
 
-use App\Entity\Conversation;
 use App\Entity\Turn;
 use App\Repository\TurnRepository;
 use Psr\Cache\CacheItemPoolInterface;
+use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Uid\UuidV7;
 
 /**
- * The turns of the conversations, shared between the site and the worker: what the page's Live Components
- * (ConversationView, Turn, TurnAnswer) render from, with the message store. The worker only writes here, then signals
- * "this changed" through Mercure (LivePublisher). One source of truth, the same templates live and on reload.
+ * What a turn shows while it runs, shared between the site and the worker: the text being written and the calls
+ * announced, in turns.cache (up to five writes a second, deleted at the end; their loss costs nothing, the next tick
+ * writes them again), and what combines them with the turn's row (TurnRepository) and the history for the page's Live
+ * Components (ConversationView, Turn, TurnAnswer). What only concerns the row goes through TurnRepository.
  *
- * Two supports, each for a reason (docs/architecture/worker.md):
- * - the turn table (TurnRepository): status, question, where the turn starts in the history, a stop asked, the failure
- *   to show, the worker's heartbeat; every change a conditional UPDATE, so the site and the workers never overwrite
- *   each other;
- * - turns.cache: the text being written and the calls announced, written up to five times a second and thrown away at
- *   the end, whose loss costs nothing (the next tick writes them again).
+ * The worker only writes here, then signals "this changed" through Mercure (LivePublisher): one source of truth, the
+ * same templates live and on reload.
  */
 final readonly class TurnProgress
 {
@@ -30,34 +28,8 @@ final readonly class TurnProgress
         private TurnRepository $turns,
         #[Target('turns.cache')]
         private CacheItemPoolInterface $cache,
+        private MessageStoreInterface $store,
     ) {
-    }
-
-    /**
-     * Site side, before dispatching the turn: the question shows up right away, with its place in the queue. A newer
-     * turn also closes the previous failure note (lastFailure()).
-     */
-    public function start(Conversation $conversation, string $turnId, string $question): void
-    {
-        $this->turns->add($conversation, $turnId, $question);
-        $this->save($this->textKey($turnId), ['text' => '', 'tools' => []]);
-    }
-
-    /**
-     * Worker side: takes the turn. False when it is no longer queued (stopped meanwhile, taken by another worker, or
-     * handed out again by Messenger after its worker died): the message is skipped.
-     */
-    public function claim(string $turnId): bool
-    {
-        return $this->turns->claim($turnId);
-    }
-
-    /**
-     * Worker side, when the turn starts: from here on, stored messages belong to this turn.
-     */
-    public function begin(string $turnId, int $storedBefore): void
-    {
-        $this->turns->begin($turnId, $storedBefore);
     }
 
     public function text(string $turnId, string $text): void
@@ -88,46 +60,14 @@ final readonly class TurnProgress
     }
 
     /**
-     * Site side: the user asked to stop the turn, or an admin turned its connector off. The
-     * worker reads it (stopRequested(), stopKind()) and ends the turn. The first stop's kind is kept: the turn ends for
-     * the reason that came first.
+     * The turn ends (TurnRepository::finish()), its text with it.
      *
-     * @param string $kind TurnFailure::STOPPED or TurnFailure::MODEL_OFF
-     */
-    public function requestStop(string $turnId, string $kind = TurnFailure::STOPPED): void
-    {
-        $this->turns->requestStop($turnId, $kind);
-    }
-
-    public function stopRequested(string $turnId): bool
-    {
-        return null !== $this->stopKind($turnId);
-    }
-
-    /**
-     * TurnFailure::STOPPED or MODEL_OFF once a stop was asked, null before. FAILED once the turn ended without its
-     * worker, or is gone: OrphanTurnReaper took a worker frozen for too long for a dead one and wrote its verdict, so
-     * the worker stops rather than call the model again for a turn already over.
-     */
-    public function stopKind(string $turnId): ?string
-    {
-        $turn = $this->turns->get($turnId);
-        if (!$turn instanceof Turn || !\in_array($turn->getStatus(), TurnStatus::active(), true)) {
-            return TurnFailure::FAILED;
-        }
-
-        return $turn->getStopRequested();
-    }
-
-    /**
-     * The turn ends, if it is still in one of these statuses (running, by default: the worker's turn). False when it
-     * had already ended: the reaper took a late worker's turn for an orphan, a stop and a pickup raced.
-     *
+     * @param ?string          $failure a TurnFailure kind, null when it answered
      * @param list<TurnStatus> $from
      */
-    public function finish(string $turnId, TurnStatus $status, ?TurnFailure $failure = null, array $from = [TurnStatus::Running]): bool
+    public function finish(string $turnId, TurnStatus $status, ?string $failure = null, array $from = [TurnStatus::Running], ?\DateTimeImmutable $silentSince = null): bool
     {
-        $finished = $this->turns->finish($turnId, $status, $failure, $from);
+        $finished = $this->turns->finish($turnId, $status, $failure, $from, $silentSince);
         if ($finished) {
             $this->cache->deleteItem($this->textKey($turnId));
         }
@@ -136,13 +76,13 @@ final readonly class TurnProgress
     }
 
     /**
-     * Queued or running, oldest first.
-     *
-     * @return list<TurnState>
+     * The conversation's turn queued or running, if any.
      */
-    public function active(Uuid $conversationId): array
+    public function active(Uuid $conversationId): ?TurnState
     {
-        return array_map($this->stateOf(...), $this->turns->active($conversationId));
+        $turn = $this->turns->active($conversationId);
+
+        return $turn instanceof Turn ? $this->stateOf($turn) : null;
     }
 
     /**
@@ -151,8 +91,7 @@ final readonly class TurnProgress
     public function state(string $turnId, ?Uuid $conversationId = null): ?TurnState
     {
         $turn = $this->turns->get($turnId);
-        if (!$turn instanceof Turn || !\in_array($turn->getStatus(), TurnStatus::active(), true)
-            || ($conversationId instanceof Uuid && !$turn->getConversation()->getId()->equals($conversationId))) {
+        if (!$turn?->getStatus()->isActive() || ($conversationId instanceof Uuid && !$turn->getConversation()->getId()->equals($conversationId))) {
             return null;
         }
 
@@ -170,14 +109,21 @@ final readonly class TurnProgress
     }
 
     /**
-     * The failure note shown under the thread: the conversation's latest turn's, once it ended without the history
-     * holding it. A newer message hides it.
+     * The failure note shown under the thread: the conversation's latest turn's, unless the history closes that turn
+     * itself (FailedTurn, shown in the thread), with its question when the history does not hold it. A newer message
+     * hides it.
      */
-    public function lastFailure(Uuid $conversationId): ?TurnFailure
+    public function lastFailure(UuidV7 $conversationId): ?TurnFailure
     {
-        $latest = $this->turns->latest($conversationId);
+        $turn = $this->turns->latest($conversationId);
+        $kind = $turn?->getFailure();
+        // Stopped by the user before it started: nothing to say, they asked.
+        if (null === $kind || (TurnFailure::STOPPED === $kind && null === $turn->getStoredBefore())) {
+            return null;
+        }
+        $stored = null === $turn->getStoredBefore() ? [] : \array_slice($this->store->load($conversationId)->getMessages(), $turn->getStoredBefore());
 
-        return !$latest instanceof Turn || \in_array($latest->getStatus(), TurnStatus::active(), true) ? null : $latest->getFailure();
+        return array_any($stored, FailedTurn::is(...)) ? null : new TurnFailure($kind, [] === $stored ? $turn->getQuestion() : null);
     }
 
     private function stateOf(Turn $turn): TurnState
@@ -209,16 +155,7 @@ final readonly class TurnProgress
     {
         $item = $this->cache->getItem($this->textKey($turnId));
         $state = $item->get();
-        // Finished or expired (or a turn started outside the site, by agent:chat): nothing to show.
-        if (!\is_array($state)) {
-            return;
-        }
-        $this->cache->save($item->set($change($state)));
-    }
-
-    private function save(string $key, mixed $value): void
-    {
-        $this->cache->save($this->cache->getItem($key)->set($value));
+        $this->cache->save($item->set($change(\is_array($state) ? $state : [])));
     }
 
     private function textKey(string $turnId): string

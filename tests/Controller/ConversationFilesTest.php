@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
-use App\Chat\TurnProgress;
 use App\Entity\Conversation;
 use App\Entity\User;
+use App\Repository\TurnRepository;
 use App\Tests\Isolation\TestFiles;
 use App\Tests\UsesConnectors;
 use App\Twig\Components\FileManager;
@@ -504,7 +504,7 @@ final class ConversationFilesTest extends WebTestCase
         $this->write($owner, $this->scratchOf($conversation).'brouillon.txt', 'b');
         $this->write($owner, 'notes.txt', 'n');
         // Before the first request: it reboots the kernel, which detaches the entities created here.
-        self::getContainer()->get(TurnProgress::class)->start($other, '0193d1a0-0000-7000-8000-000000000001', 'Question');
+        self::getContainer()->get(TurnRepository::class)->add($other, '0193d1a0-0000-7000-8000-000000000001', 'Question');
         $manager = $this->manager($owner, $conversation);
 
         // My files: any of the account's turns may be reading them.
@@ -524,7 +524,7 @@ final class ConversationFilesTest extends WebTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $current = $entityManager->find(Conversation::class, $conversation->getId());
         self::assertNotNull($current);
-        self::getContainer()->get(TurnProgress::class)->start($current, '0193d1a0-0000-7000-8000-000000000002', 'Question');
+        self::getContainer()->get(TurnRepository::class)->add($current, '0193d1a0-0000-7000-8000-000000000002', 'Question');
         $manager->call('editName', ['path' => 'scratch/brouillon.txt']);
         $manager->set('newName', 'final.txt');
         $manager->call('rename');

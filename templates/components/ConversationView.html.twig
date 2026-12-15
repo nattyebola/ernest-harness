@@ -20,10 +20,11 @@
             {% set tone = {failed: 'text-danger-emphasis', stopped: 'chat-note small text-body-secondary fst-italic'}[failure.kind] ?? 'text-warning-emphasis' %}
             <div class="chat-msg chat-assistant {{ tone }}">{% include 'chat/_speaker.html.twig' with {speaker: 'agent'} %}{{ ('chat.' ~ failure.kind)|trans }}</div>
         {% endif %}
-        {# Sent and not finished: each turn re-renders alone when the worker signals it. #}
-        {% for turn in this.active %}
+        {# Sent and not finished: the turn re-renders alone when the worker signals it. #}
+        {% set turn = this.active %}
+        {% if turn %}
             <twig:Turn :id="'turn-' ~ turn.turnId" :key="turn.turnId" :conversationId="conversationId" :turnId="turn.turnId" />
-        {% endfor %}
+        {% endif %}
     </div>
     {# Floats at the bottom of the column (sticky): the thread scrolls under it. #}
     <div id="message-form" class="composer-dock">
@@ -33,7 +34,7 @@
         {% set closing = (entries|filter(entry => entry.kind == 'bubble')|last).parts|default([])|last %}
         {% set ending = failure ? failure.kind : (closing and closing.kind == 'failure' ? closing.text : (entries is not empty ? 'answered' : null)) %}
         {% include 'chat/_message_form.html.twig' with {
-            busy: this.active is not empty,
+            busy: turn is not null,
             context: conversationId,
             stopping: this.stopping,
             microphone: this.microphone,

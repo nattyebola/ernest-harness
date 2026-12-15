@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Chat;
 
 use App\Entity\Conversation;
+use App\Repository\TurnRepository;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -21,15 +22,16 @@ final class LiveTurnObserver implements TurnObserver
     private string $published = '';
     // Stop requests are read from the database at most once per PUBLISH_INTERVAL while the model writes.
     private float $lastStopCheck = 0.0;
-    private bool $stopped = false;
+    private ?string $stopKind = null;
 
     /**
-     * @param \Closure(): void $beat beats for the turn (TurnHeartbeat), which refreshes its conversation's lock
+     * @param \Closure(): void $beat beats for the turn (TurnHeartbeat)
      */
     public function __construct(
         private readonly Conversation $conversation,
         private readonly string $turnId,
         private readonly TurnProgress $progress,
+        private readonly TurnRepository $turns,
         private readonly LivePublisher $live,
         private readonly \Closure $beat,
         private readonly ClockInterface $clock,
@@ -42,7 +44,7 @@ final class LiveTurnObserver implements TurnObserver
      */
     public function beforeModelCall(): void
     {
-        // A fresh read of the stop request right after (stopRequested()): the model call may start a long wait.
+        // A fresh read of the stop request right after (stopKind()): the model call may start a long wait.
         $this->lastStopCheck = 0.0;
         // This call's text starts from nothing: its first tick re-renders the whole turn again (publish()).
         $this->published = '';
@@ -87,19 +89,14 @@ final class LiveTurnObserver implements TurnObserver
         // Nothing to signal: the retry message is stored before the next model call, which signals the turn.
     }
 
-    public function stopRequested(): bool
+    public function stopKind(): ?string
     {
-        if (!$this->stopped && $this->seconds() - $this->lastStopCheck >= self::PUBLISH_INTERVAL) {
+        if (null === $this->stopKind && $this->seconds() - $this->lastStopCheck >= self::PUBLISH_INTERVAL) {
             $this->lastStopCheck = $this->seconds();
-            $this->stopped = $this->progress->stopRequested($this->turnId);
+            $this->stopKind = $this->turns->stopKind($this->turnId);
         }
 
-        return $this->stopped;
-    }
-
-    public function stopKind(): string
-    {
-        return $this->progress->stopKind($this->turnId) ?? TurnFailure::STOPPED;
+        return $this->stopKind;
     }
 
     private function seconds(): float

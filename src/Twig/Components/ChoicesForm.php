@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace App\Twig\Components;
 
 use App\Chat\ChoiceAnswers;
+use App\Chat\ConversationBusyException;
 use App\Chat\MessageSender;
 use App\Chat\OpenChoices;
 use App\Entity\Conversation;
-use App\Entity\User;
 use App\Markdown\Block\Choices;
 use App\Markdown\TextSegment;
 use App\Markdown\TextSegments;
 use App\Security\ConversationAccess;
-use Psr\Log\LoggerInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -96,7 +95,6 @@ final class ChoicesForm extends AbstractController
         private readonly MessageSender $sender,
         private readonly MessageStoreInterface $store,
         private readonly TranslatorInterface $translator,
-        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -202,24 +200,19 @@ final class ChoicesForm extends AbstractController
             return;
         }
 
-        $user = $this->getUser();
-        // The composer's checks (ConversationView::send()): sharing limits first, so that a refused turn does not use
-        // up the account's budget of turns.
-        $limit = $user instanceof User ? $this->sender->limitFor($user, $conversation->getConnector()) : null;
-        if (null !== $limit) {
-            $this->logger->info('Choice answers refused by a sharing limit.', ['conversation' => $this->conversationId, 'limit' => $limit]);
-            $this->error = 'chat.'.$limit;
+        $refusal = $this->sender->refusal($conversation->getOwner(), $conversation->getConnector(), $conversation);
+        if (null === $refusal) {
+            try {
+                $this->sender->send($conversation, $answers->text($this->getQuestions(), $this->translator), answers: $answers);
+            } catch (ConversationBusyException) {
+                $refusal = MessageSender::BUSY;
+            }
+        }
+        if (null !== $refusal) {
+            $this->error = 'chat.'.$refusal;
 
             return;
         }
-        if (!$user instanceof User || !$this->sender->withinBudget($user)) {
-            $this->logger->info('Choice answers refused by the rate limiter.', ['conversation' => $this->conversationId]);
-            $this->error = 'chat.rate_limited';
-
-            return;
-        }
-
-        $this->sender->send($conversation, $answers->text($this->getQuestions(), $this->translator), answers: $answers);
         $this->sent = true;
         // The conversation shows the new turn (and gives this form open: false).
         $this->emitUp(ConversationView::ANSWERED);

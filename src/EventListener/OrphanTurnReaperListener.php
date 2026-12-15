@@ -19,7 +19,7 @@ use Symfony\Component\Messenger\Worker;
  */
 final class OrphanTurnReaperListener
 {
-    private const int INTERVAL = 60;
+    private const int INTERVAL = 10;
 
     private ?int $lastRun = null;
 

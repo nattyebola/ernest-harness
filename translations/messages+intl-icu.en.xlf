@@ -124,7 +124,11 @@
       </trans-unit>
       <trans-unit id="chat.queued" resname="chat.queued">
         <source>chat.queued</source>
-        <target>{own, plural, =0 {{ahead, plural, =0 {Queued: your request is next} one {Queued: # request ahead of yours} other {Queued: # requests ahead of yours}}} one {{others, plural, =0 {Waiting for your previous question to finish} one {Waiting for your previous question and one other request to finish} other {Waiting for your previous question and # other requests to finish}}} other {{others, plural, =0 {Waiting for your {own, number} previous questions to finish} one {Waiting for your {own, number} previous questions and one other request to finish} other {Waiting for your {own, number} previous questions and # other requests to finish}}}}</target>
+        <target>{ahead, plural, =0 {Queued: your request is next} one {Queued: # request ahead of yours} other {Queued: # requests ahead of yours}}</target>
+      </trans-unit>
+      <trans-unit id="chat.busy" resname="chat.busy">
+        <source>chat.busy</source>
+        <target>Ernest has not finished answering: wait for the answer, or stop it, before sending.</target>
       </trans-unit>
       <trans-unit id="chat.panel.conversations" resname="chat.panel.conversations">
         <source>chat.panel.conversations</source>

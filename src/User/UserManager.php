@@ -8,12 +8,8 @@ use App\Chat\ConversationBusyException;
 use App\Chat\ConversationDeleter;
 use App\Entity\User;
 use App\Repository\UserRepository;
-use App\Voice\TurnSpeech;
-use App\Workspace\Workspace;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Lock\LockFactory;
-use Symfony\Component\Lock\SharedLockInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
@@ -28,9 +24,6 @@ final readonly class UserManager
         private UserPasswordHasherInterface $hasher,
         private UserRepository $users,
         private ConversationDeleter $conversations,
-        private Workspace $workspace,
-        private Filesystem $filesystem,
-        private TurnSpeech $speech,
         private LockFactory $locks,
     ) {
     }
@@ -84,18 +77,7 @@ final readonly class UserManager
                 throw new UserDeletionRefusedException(UserDeletionRefusedException::LAST_ADMIN);
             }
 
-            // Histories are not linked to the account by a foreign key: delete them explicitly.
-            $locks = $this->conversations->removeAllOf($user);
-            // Computed before the deletion: Doctrine resets the id to null after the flush.
-            $directories = [$this->workspace->directoryOf($user), $this->speech->accountDirectory($user)];
-            try {
-                $this->entityManager->remove($user);
-                $this->entityManager->flush();
-                // After the flush: if the database refuses, the files stay. Filesystem::remove does not follow links.
-                $this->filesystem->remove($directories);
-            } finally {
-                array_walk($locks, static fn (SharedLockInterface $lock) => $lock->release());
-            }
+            $this->conversations->deleteAccount($user);
         });
     }
 

@@ -5,22 +5,21 @@ declare(strict_types=1);
 namespace App\Chat;
 
 use App\Entity\Conversation;
+use App\Entity\Turn;
 use App\Repository\TurnRepository;
 
 /**
- * Stops the turns of a conversation, running or queued: the composer's Stop button and an admin turning a connector
- * off. A queued turn ends at once and leaves the queue (a worker that picks its message up skips
- * it); the running one ends on the worker's side, at its next check (TurnRunner: its model call cut, its command
- * interrupted).
+ * Stops a conversation's turn, running or queued: the composer's Stop button and an admin turning a connector off. A
+ * queued turn ends at once and leaves the queue (a worker that picks its message up skips it); a running one ends on
+ * the worker's side, at its next check (TurnRunner: its model call cut, its command interrupted).
  */
 final readonly class TurnStopper
 {
     public function __construct(
-        private TurnProgress $progress,
         private TurnRepository $turns,
+        private TurnCloser $closer,
+        private OrphanTurnReaper $reaper,
         private LivePublisher $live,
-        private TurnQueuePublisher $queue,
-        private TurnMetricsRecorder $metrics,
     ) {
     }
 
@@ -31,56 +30,31 @@ final readonly class TurnStopper
      */
     public function stop(Conversation $conversation, string $kind = TurnFailure::STOPPED): bool
     {
-        $turns = $this->turns->active($conversation->getId());
-        $leftTheQueue = false;
-        foreach ($turns as $turn) {
-            $this->progress->requestStop($turn->getId(), $kind);
-            // Still queued: ended here. Taken by a worker meanwhile (the update finds it running): the worker reads the
-            // stop request and ends it.
-            if ($this->endUnrun($conversation, $turn->getId(), $turn->getQuestion(), $turn->getQueuedAt(), $kind, [TurnStatus::Queued])) {
-                $leftTheQueue = true;
-            }
+        // A dead worker would never read the request: its turn ends here, rather than at the reaper's next run.
+        if ($this->reaper->reapSilent($conversation) > 0) {
+            return true;
         }
-        if ($leftTheQueue) {
-            $this->queue->waiting();
+        $turn = $this->turns->active($conversation->getId());
+        if (!$turn instanceof Turn) {
+            return false;
         }
+        $this->turns->requestStop($turn->getId(), $kind);
+        // Still queued: ended here. Taken by a worker meanwhile (the update finds it running): the worker reads the
+        // stop request and ends it.
+        $this->closer->endUnrun($turn, $kind, [TurnStatus::Queued]);
 
-        return [] !== $turns;
+        return true;
     }
 
     /**
      * An admin turned the connector off: every turn on it stops, and the pages of their conversations are
      * told (the running turns end later, signalled by the worker).
-     *
-     * @return int conversations whose turns were stopped
      */
-    public function stopTurnsOn(string $connector): int
+    public function stopTurnsOn(string $connector): void
     {
-        $stopped = 0;
         foreach ($this->turns->conversationsActiveOn($connector) as $conversation) {
-            if ($this->stop($conversation, TurnFailure::MODEL_OFF)) {
-                $this->live->refresh($conversation, LivePublisher::CONVERSATION);
-                ++$stopped;
-            }
+            $this->stop($conversation, TurnFailure::MODEL_OFF);
+            $this->live->refresh($conversation, LivePublisher::CONVERSATION);
         }
-
-        return $stopped;
-    }
-
-    /**
-     * Ends a turn that never ran because a stop came first (here, or in the worker when it took the turn before the
-     * stop could end it). Stopped by the user: nothing to say, they asked. Otherwise the note says why, under the
-     * question (never stored: the history has no trace of a turn that never started). One turn_metrics row.
-     *
-     * @param list<TurnStatus> $from
-     */
-    public function endUnrun(Conversation $conversation, string $turnId, string $question, \DateTimeImmutable $queuedAt, string $kind, array $from): bool
-    {
-        if (!$this->progress->finish($turnId, TurnStatus::Stopped, TurnFailure::STOPPED === $kind ? null : new TurnFailure($kind, $question), $from)) {
-            return false;
-        }
-        $this->metrics->recordUnrun($conversation, $turnId, $queuedAt, $kind);
-
-        return true;
     }
 }

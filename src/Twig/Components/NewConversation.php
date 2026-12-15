@@ -13,7 +13,6 @@ use App\Model\ModelCatalog;
 use App\Voice\AccountTranscription;
 use App\Voice\TranscriptionAction;
 use App\Workspace\FileRefused;
-use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,11 +36,8 @@ final class NewConversation extends AbstractController
     use ComponentWithFormTrait;
     use DefaultActionTrait;
 
-    /** Set by send() when the account's turn budget is spent (this render only). */
-    public bool $rateLimited = false;
-
-    /** Set by send() when a sharing limit refuses the turn (TurnFailure kind, this render only). */
-    public ?string $limitReached = null;
+    /** Why the last send sent nothing (MessageSender::refusal(), this render only): chat.<refusal> is shown. */
+    public ?string $refusal = null;
 
     /** @var list<FileRefused> Attachments refused by the last send, which then sent nothing (this render only). */
     public array $refused = [];
@@ -51,7 +47,6 @@ final class NewConversation extends AbstractController
         private readonly ModelCatalog $catalog,
         private readonly MessageSender $sender,
         private readonly AccountTranscription $transcription,
-        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -70,7 +65,7 @@ final class NewConversation extends AbstractController
 
     /**
      * Creates the conversation with its first turn, then opens it. Nothing is created when the form is invalid,
-     * the budget spent or an attachment refused: the text stays in the form.
+     * the message or an attachment refused: the text stays in the form.
      */
     #[LiveAction]
     public function send(Request $request): ?Response
@@ -80,17 +75,8 @@ final class NewConversation extends AbstractController
         $user = $this->user();
         /** @var array{text: string, connector: string, transcriptions?: ?string} $data */
         $data = $this->getForm()->getData();
-        // Before the rate limit: a refused turn must not use up the account's budget of turns.
-        $this->limitReached = $this->sender->limitFor($user, $data['connector']);
-        if (null !== $this->limitReached) {
-            $this->logger->info('Chat turn refused by a sharing limit.', ['user' => $user->getId(), 'limit' => $this->limitReached]);
-
-            return null;
-        }
-        if (!$this->sender->withinBudget($user)) {
-            $this->logger->info('Chat turn refused by the rate limiter.', ['user' => $user->getId()]);
-            $this->rateLimited = true;
-
+        $this->refusal = $this->sender->refusal($user, $data['connector']);
+        if (null !== $this->refusal) {
             return null;
         }
 

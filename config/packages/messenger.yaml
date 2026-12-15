@@ -16,6 +16,11 @@ framework:
             # The agentic loop is consumed from it by the "worker" service of compose.yaml.
             async:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    # An idle worker wakes up at least this often (ms; a new message wakes it at once): what runs
+                    # between two messages then does, such as the search for lost turns. Less than
+                    # OrphanTurnReaper::LOST_AFTER. The first transport consumed sets it for the worker.
+                    get_notify_timeout: 10000
                 retry_strategy:
                     # An agent turn costs tokens and is not idempotent (the user message would be duplicated):
                     # no automatic retry, the failure goes to the "failed" transport for inspection.

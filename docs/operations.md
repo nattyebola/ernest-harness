@@ -33,10 +33,11 @@ In the interface, a running turn shows "Ernest is thinking…" above the compose
 the section Connectors. A download cut by a restart is handed out again by Messenger an hour later.
 
 What a restart in the middle of a turn does: stopping the worker (`stop`, `restart`, `up -d`, a host reboot) waits for
-the message in progress, up to `stop_grace_period: 6m` (`pcntl` lets `messenger:consume` end on SIGTERM).
-`docker compose stop -t 0 worker` cuts at once and leaves an orphan turn: once its heartbeat is 90 s old,
-`OrphanTurnReaper` (at the worker's start, then every minute) marks it failed. It is never run again: when Messenger
-hands its message out an hour later, the claim skips it. See [architecture/worker.md](architecture/worker.md).
+the message in progress, up to `stop_grace_period: 6m` (`pcntl` lets `messenger:consume` end on SIGTERM). `docker
+compose stop -t 0 worker` cuts at once and leaves an orphan turn: once its heartbeat is 90 s old, `OrphanTurnReaper` (at
+the worker's start, then every 10 s) marks it failed, as does a new message, a stop or a deletion in its conversation.
+It is never run again: when Messenger hands its message out an hour later, the claim skips it. See
+[architecture/worker.md](architecture/worker.md).
 
 ## After a code change
 

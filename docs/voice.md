@@ -66,7 +66,7 @@ Every other model goes to the bridge's platform unchanged, with the same events.
 | Button | `microphone_controller.js` (MediaRecorder; `chat/_microphone.html.twig`), left of "Send": one touch starts, one stops; stops by itself after 60 s (`MAX_SECONDS`), recorded at 64 kbit/s (`BITS_PER_SECOND`: about 480 KB a minute, where a browser's own default can go over the endpoint's 1 MB); Escape cancels. The audio is sent as recorded (webm/opus, mp4, ogg), never converted |
 | Endpoint | `TranscriptionController`, route `chat_transcription` (`POST /transcription`): multipart `audio` plus `conversation` or, before the conversation exists, `connector`; header `X-Microphone` required (a cross-site page cannot send it without a refused preflight). 403 without the microphone or for another account's conversation, 415 not audio, 422 missing or over 1 MB (`MAX_BYTES`), 429 rate limit (`transcriptions`, 10 a minute) or sharing limit, 502 when OpenRouter fails; JSON `{text, call}` or `{error}` |
 | Text | `Voice\Transcriber`: the account's language, hesitations removed by `Voice\Fillers` (interjections that are never a word of a question, French and English, prudent on purpose) |
-| Then | `User::$transcriptionAction`: `send` right away (default) or `edit` (placed in the text area) |
+| Then | `User::$transcriptionAction`: `send` right away (default; once a running turn ends, by hand: the text waits in the text area) or `edit` (placed in the text area) |
 | Privacy | The audio lives in the request only, never kept |
 
 The transcription's `ModelCall` id travels in the composer's hidden field `transcriptions`; `MessageSender::send()`

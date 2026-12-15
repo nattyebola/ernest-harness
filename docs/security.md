@@ -30,7 +30,7 @@ rewritten in command output).
   signed.
 - `ConversationVoter`: `ACCESS` (read and send) is the owner's only; `DELETE` the owner or an admin. An admin sees the
   titles of an account's conversations, never their content. Failed Messenger messages are shown without their payload
-  (a turn carries its question).
+  (a turn carries only its id).
 - **Paid models are granted per account**: `ModelAvailability::isAllowedFor()` reads the account's exceptions
   (`User::$modelAccess`, set in the account's admin form), else the default rule: local models allowed, online models
   refused. A connector can also be turned off for everyone. An account's share of tokens (`User::$tokenShares`, 0 = no
@@ -95,7 +95,7 @@ Endpoints that would cost money if a third-party page could trigger them:
 | Limiter | Limit | Applies to |
 |---|---|---|
 | `login_throttling` | 5 attempts a minute | Login, per username and IP |
-| `chat_turns` | 10 a minute, sliding window | New turns of one account (`MessageSender::withinBudget()`: first message and the next ones) |
+| `chat_turns` | 10 a minute, sliding window | New turns of one account (`MessageSender::refusal()`: first message and the next ones) |
 | `transcriptions` | 10 a minute | Questions spoken into the microphone, per account |
 | `csp_reports` | 30 a minute | CSP violation reports, per client |
 | `wikimedia` | token bucket, burst 5, 2 a second | Outgoing requests to Wikipedia and Wikidata, shared by the whole application |

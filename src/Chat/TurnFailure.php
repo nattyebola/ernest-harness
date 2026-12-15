@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Chat;
 
+use App\Context\ContextOverflow;
+use App\Sharing\LimitReached;
+
 /**
- * The last turn of a conversation that ended without an answer (TurnProgress::lastFailure()).
- * Shown at the end of the thread until the next message: the store has no trace of it.
+ * Why a turn ended without an answer: the kinds, and the note shown at the end of the thread until the next message
+ * when the history does not hold it (TurnProgress::lastFailure()).
  */
 final readonly class TurnFailure
 {
@@ -27,5 +30,18 @@ final readonly class TurnFailure
         // Shown above the failure when the store does not hold it (the turn failed before saving it).
         public ?string $question,
     ) {
+    }
+
+    /**
+     * The kind of failure an exception is: the one place that tells them apart (worker, console, metrics).
+     */
+    public static function kindOf(\Throwable $error): string
+    {
+        return match (true) {
+            $error instanceof TurnStopped => $error->kind,
+            ($limit = LimitReached::in($error)) instanceof LimitReached => $limit->kind,
+            ContextOverflow::isCausedBy($error) => self::CONTEXT_FULL,
+            default => self::FAILED,
+        };
     }
 }

@@ -4,32 +4,61 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
-use App\Chat\TurnFailure;
+use App\Chat\ChoiceAnswers;
 use App\Chat\TurnStatus;
 use App\Repository\TurnRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-use function Symfony\Component\Clock\now;
-
 /**
  * A turn sent from the site, from the moment it is queued until a day after it ended (docs/architecture/worker.md):
- * its status, its question until the history holds it, where it starts in the
- * history, a stop asked, the failure to show, the worker's heartbeat.
+ * its status, its question and what goes with it, where it starts in the history, a stop asked, how it failed, the
+ * worker's heartbeat.
  *
- * The one place a turn's state lives: written by the site (MessageSender, TurnStopper) and the worker
- * (AgentTurnHandler, OrphanTurnReaper) through TurnRepository's conditional updates, read through TurnProgress. Only
- * the text being written and the calls announced stay in turns.cache (a few writes a second, thrown away at the end).
- * Not to be confused with App\Twig\Components\Turn, the bubble that shows it.
+ * Read only: created by TurnRepository::add() and changed by its conditional updates. Only the text being written and
+ * the calls announced live elsewhere (turns.cache, TurnProgress). At most one turn of a conversation is queued or
+ * running: the partial unique index decides between two sends at the same moment. Not to be confused with
+ * App\Twig\Components\Turn, the bubble that shows it.
  */
-#[ORM\Entity(repositoryClass: TurnRepository::class)]
+#[ORM\Entity(repositoryClass: TurnRepository::class, readOnly: true)]
 #[ORM\Table(name: 'turn')]
 #[ORM\Index(name: 'turn_status_queued_at', columns: ['status', 'queued_at'])]
 #[ORM\Index(name: 'turn_conversation_queued_at', columns: ['conversation_id', 'queued_at'])]
+// TurnStatus::active(), written as PostgreSQL gives it back: otherwise every doctrine:migrations:diff recreates it.
+#[ORM\UniqueConstraint(name: 'turn_one_active', columns: ['conversation_id'], options: ['where' => "(((status)::text = 'queued'::text) OR ((status)::text = 'running'::text))"])]
 class Turn
 {
     #[ORM\Column(length: 16, enumType: TurnStatus::class)]
-    private TurnStatus $status = TurnStatus::Queued;
+    private TurnStatus $status;
+
+    /** The turn's id (a UUID v7), also in AgentTurn, model_call and turn_metrics. */
+    #[ORM\Id]
+    #[ORM\Column(type: Types::GUID)]
+    private string $id;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private Conversation $conversation;
+
+    /** Shown in the bubble while the history does not hold it yet; deleted with the row, a day after the turn. */
+    #[ORM\Column(type: Types::TEXT)]
+    private string $question;
+
+    /**
+     * Answers to the agent's ```choices blocks (ChoiceAnswers::toMetadata()), kept with the question in the history.
+     *
+     * @var array<mixed>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $answers = null;
+
+    /**
+     * The photos and PDFs joined to the question ("scratch/cours.jpg"), described by the worker (App\Attachment).
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    private array $attachments = [];
 
     /** Number of stored messages when the worker started the turn: from there on, the history's messages are its own. */
     #[ORM\Column(nullable: true)]
@@ -39,13 +68,9 @@ class Turn
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $stopRequested = null;
 
-    /** The failure note to show under the thread (a TurnFailure kind), null when the history holds it or none. */
+    /** Why it ended without an answer (a TurnFailure kind), null otherwise; shown by TurnProgress::lastFailure(). */
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $failure = null;
-
-    /** The question shown with the failure when the history does not hold it. */
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    private ?string $failureQuestion = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
     private \DateTimeImmutable $queuedAt;
@@ -60,21 +85,6 @@ class Turn
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $heartbeatAt = null;
 
-    public function __construct(
-        /** The turn's id (AgentTurn::$turnId, a UUID v7), also in model_call and turn_metrics. */
-        #[ORM\Id]
-        #[ORM\Column(type: Types::GUID)]
-        private string $id,
-        #[ORM\ManyToOne]
-        #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-        private Conversation $conversation,
-        /** Shown in the bubble while the history does not hold it yet; deleted with the row, a day after the turn. */
-        #[ORM\Column(type: Types::TEXT)]
-        private string $question,
-    ) {
-        $this->queuedAt = now();
-    }
-
     public function getId(): string
     {
         return $this->id;
@@ -88,6 +98,19 @@ class Turn
     public function getQuestion(): string
     {
         return $this->question;
+    }
+
+    public function getAnswers(): ?ChoiceAnswers
+    {
+        return ChoiceAnswers::fromMetadata($this->answers);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getAttachments(): array
+    {
+        return $this->attachments;
     }
 
     public function getStatus(): TurnStatus
@@ -105,9 +128,9 @@ class Turn
         return $this->stopRequested;
     }
 
-    public function getFailure(): ?TurnFailure
+    public function getFailure(): ?string
     {
-        return null === $this->failure ? null : new TurnFailure($this->failure, $this->failureQuestion);
+        return $this->failure;
     }
 
     public function getQueuedAt(): \DateTimeImmutable

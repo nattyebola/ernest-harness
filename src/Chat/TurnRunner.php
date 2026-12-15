@@ -27,8 +27,8 @@ use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
  * One turn of the agent, the same for the worker, the console and the evals: the agent call, streamed,
- * then the harness's guards (Guard\AnswerGuard) and their retries. The caller keeps what is its own (locks, failures,
- * display) and follows the turn through its TurnObserver.
+ * then the harness's guards (Guard\AnswerGuard) and their retries. The caller keeps what is its own (the turn's row,
+ * failures, display) and follows the turn through its TurnObserver.
  */
 final readonly class TurnRunner
 {
@@ -71,7 +71,7 @@ final readonly class TurnRunner
         // Noted by the first model call of this turn, read by the metrics at its end.
         $this->sentPrompt->reset();
         // Read by a tool waiting for the sandbox: a stop interrupts the running command.
-        $this->stopSignal->watch($observer->stopRequested(...));
+        $this->stopSignal->watch(static fn (): bool => null !== $observer->stopKind());
         try {
             try {
                 // The user's language for the whole turn: system prompt, injected context, retries. The
@@ -100,31 +100,28 @@ final readonly class TurnRunner
         $storedBefore = $request->storedBefore;
         $call = fn (UserMessage $message): array => $this->stream($agent, ConversationPreferences::apply(MessageBag::forId($id, $message), $request->locale, $request->timezone), $observer);
         $retries = [];
-        // Stopped while it waited for its lock: nothing is sent, not even the question.
-        if ($observer->stopRequested()) {
-            throw new TurnStopped($observer->stopKind());
-        }
+        // Stopped before it started: nothing is sent, not even the question.
+        $this->throwIfStopped($observer);
         [$text, $answer] = $call($request->question);
+        $stored = $this->store->load($id);
 
         // Each guard at most once, in priority order, within a common budget: a retry costs a whole agent call.
         foreach ($this->guards as $name => $guard) {
             if (\count($retries) >= self::MAX_RETRIES) {
                 break;
             }
-            $refusal = $guard->check(new GuardedTurn($text, $this->store->load($id), $storedBefore));
+            $refusal = $guard->check(new GuardedTurn($text, $stored, $storedBefore));
             if (!$refusal instanceof GuardRetry) {
                 continue;
             }
             $this->logger->warning('Guard {guard} refused the answer: retrying the turn.', ['guard' => $name, 'details' => $refusal->details]);
-            if ($observer->stopRequested()) {
-                throw new TurnStopped($observer->stopKind());
-            }
+            $this->throwIfStopped($observer);
             $retries[] = $retry = new TurnRetry($name, $refusal->details);
             $observer->retrying($retry);
             [$text, $answer] = $call($retry->message($refusal->prompt));
+            $stored = $this->store->load($id);
         }
 
-        $stored = $this->store->load($id);
         $this->roundLogger->log($stored, $storedBefore);
         if ('' === trim($text)) {
             // The empty answer is in the store: the thread shows it as a note (EmptyAnswer::is()).
@@ -132,6 +129,17 @@ final readonly class TurnRunner
         }
 
         return $this->result($text, $answer, $retries, \array_slice($stored->getMessages(), $storedBefore), $this->elapsedMs($start));
+    }
+
+    /**
+     * @throws TurnStopped
+     */
+    private function throwIfStopped(TurnObserver $observer): void
+    {
+        $kind = $observer->stopKind();
+        if (null !== $kind) {
+            throw new TurnStopped($kind);
+        }
     }
 
     private function elapsedMs(int $start): int
@@ -166,7 +174,7 @@ final readonly class TurnRunner
                 $observer->beforeToolCall($payload);
             }
             // After the stage's own signal: the model request is already sent (cancel() closes it), the tool not run yet.
-            if ($observer->stopRequested()) {
+            if (null !== $observer->stopKind()) {
                 $execution->cancel();
             }
         });
@@ -177,7 +185,7 @@ final readonly class TurnRunner
         }
         // Checked before the guards: a cancelled stream ends without error, often with an empty text (EmptyAnswer).
         if (ExecutionStatus::Cancelled === $execution->getStatus()) {
-            throw new TurnStopped($observer->stopKind());
+            throw new TurnStopped($observer->stopKind() ?? TurnFailure::STOPPED);
         }
         $observer->text(substr($text, $offset), true);
 

@@ -32,13 +32,13 @@ What makes several workers safe:
 
 - **A turn is claimed once**: `TurnRepository::claim()` is one conditional UPDATE (queued → running). Two workers never
   run the same turn; a redelivered message is skipped.
-- **One turn at a time per conversation, in send order**: the Valkey lock `conversation-<id>`; a second turn of the same
-  conversation waits for it (beating meanwhile, so it is never taken for an orphan). Got first by a later turn, the
-  lock is released again while a turn sent before it is running and alive (`TurnRepository::hasLiveTurnBefore()`). Turns
-  of different conversations run side by side, and so do their commands in the sandbox.
+- **One turn at a time per conversation**: the partial unique index `turn_one_active` allows one queued or running turn
+  per conversation, and a message sent meanwhile is refused ([worker.md](worker.md#from-the-send-to-the-claim)). No
+  lock. Turns of different conversations run side by side, and so do their commands in the sandbox.
 - **The queue is read in send order** (`TurnQueue`, from the `turn` table), and each bubble knows how many turns are
   ahead of it.
-- **Orphans** are failed by any worker's reaper; a frozen worker coming back cannot overwrite the verdict.
+- **Orphans** are failed by any worker's reaper; a frozen worker coming back cannot overwrite the verdict, nor
+  write the note that closes a history the next turn may be using.
 - Eval series: trials of one series may run on two workers; results are written under the `eval-series-<label>` lock.
 
 Costs of more workers: each replica gets `WORKER_MEM_LIMIT`; two workers can call Ollama at once on a single GPU (Ollama

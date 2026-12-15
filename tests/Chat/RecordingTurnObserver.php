@@ -18,8 +18,8 @@ final class RecordingTurnObserver implements TurnObserver
     public array $events = [];
 
     /**
-     * @param \Closure(): bool|null $stop     answers stopRequested(), never a stop by default
-     * @param string                $stopKind answers stopKind()
+     * @param \Closure(): bool|null $stop     whether a stop was asked, never by default
+     * @param string                $stopKind what stopKind() then answers
      */
     public function __construct(
         private readonly ?\Closure $stop = null,
@@ -47,13 +47,8 @@ final class RecordingTurnObserver implements TurnObserver
         $this->events[] = 'retry:'.$retry->guard;
     }
 
-    public function stopRequested(): bool
+    public function stopKind(): ?string
     {
-        return $this->stop instanceof \Closure && ($this->stop)();
-    }
-
-    public function stopKind(): string
-    {
-        return $this->stopKind;
+        return $this->stop instanceof \Closure && ($this->stop)() ? $this->stopKind : null;
     }
 }

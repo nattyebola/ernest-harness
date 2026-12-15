@@ -17,6 +17,7 @@ use App\MessageHandler\OllamaPullHandler;
 use App\Model\Connectors;
 use App\Model\OllamaDownloads;
 use App\Repository\ConnectorRepository;
+use App\Repository\TurnRepository;
 use App\Tests\MockOllama;
 use App\Tests\UsesConnectors;
 use App\User\UserManager;
@@ -100,7 +101,7 @@ final class OllamaConnectorTest extends WebTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($conversation);
         $entityManager->flush();
-        self::getContainer()->get(TurnProgress::class)->start($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Calcul');
+        self::getContainer()->get(TurnRepository::class)->add($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Calcul');
 
         $this->downloadNow($key, 'qwen3:0.6b');
 

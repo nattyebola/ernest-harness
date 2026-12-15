@@ -10,12 +10,14 @@ use App\Entity\Conversation;
 use App\Entity\User;
 use App\Message\AgentTurn;
 use App\Repository\ModelCallRepository;
+use App\Repository\TurnRepository;
 use App\Sharing\Sharing;
 use App\Workspace\FileRefused;
 use App\Workspace\FileScope;
 use App\Workspace\PathGuard;
 use App\Workspace\WorkspaceFiles;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -24,14 +26,17 @@ use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Sends a user message as a new turn: what NewConversation (first message) and ConversationView (the next ones)
- * share. The caller checks the budget and the attachments first, then creates or loads the conversation, then
- * calls send().
+ * Sends a user message as a new turn: what NewConversation (first message), ConversationView (the next ones) and
+ * ChoicesForm (the answers to the agent's questions) share. The caller asks refusal() and checks the attachments first,
+ * then creates or loads the conversation, then calls send().
  */
 final readonly class MessageSender
 {
     /** Input name of the files joined to a message ("attachments[]"), outside the Symfony form. */
     public const string ATTACHMENTS = 'attachments';
+
+    /** refusal(): the conversation has a turn queued or running. */
+    public const string BUSY = 'busy';
 
     public function __construct(
         // One budget per account (limiter chat_turns, config/packages/rate_limiter.yaml), same key everywhere.
@@ -40,20 +45,47 @@ final readonly class MessageSender
         private WorkspaceFiles $files,
         private TranslatorInterface $translator,
         private EntityManagerInterface $entityManager,
-        private TurnProgress $progress,
+        private TurnRepository $turns,
+        private OrphanTurnReaper $reaper,
         private MessageBusInterface $bus,
+        private LivePublisher $live,
         private Sharing $sharing,
         private ModelCallRepository $calls,
         private PhotoReducer $photos,
+        private LoggerInterface $logger,
     ) {
     }
 
     /**
-     * Why a new turn with this model would be refused by a sharing limit (TurnFailure kind); null: it may go.
+     * Why a message would not be sent now: "busy" (the conversation has a turn queued or running), a sharing limit (a
+     * TurnFailure kind) or "rate_limited"; null: it may go, and one turn of the account's budget is used. In that
+     * order, so that a refused message never uses up the budget. The message shown is chat.<refusal>.
+     *
+     * @param Conversation|null $conversation null for a first message
      */
-    public function limitFor(User $user, string $agent): ?string
+    public function refusal(User $user, string $connector, ?Conversation $conversation = null): ?string
     {
-        return $this->sharing->refusal($user, $agent);
+        $context = ['user' => $user->getId(), 'conversation' => $conversation?->getId()->toRfc4122()];
+        if ($conversation instanceof Conversation) {
+            // A turn whose worker died holds the conversation no longer than its silence.
+            $this->reaper->reapSilent($conversation);
+            if ($this->turns->hasActiveIn($conversation)) {
+                return self::BUSY;
+            }
+        }
+        $limit = $this->sharing->refusal($user, $connector);
+        if (null !== $limit) {
+            $this->logger->info('Chat turn refused by a sharing limit.', ['limit' => $limit] + $context);
+
+            return $limit;
+        }
+        if (!$this->turnLimiter->create('user-'.$user->getId())->consume()->isAccepted()) {
+            $this->logger->info('Chat turn refused by the rate limiter.', $context);
+
+            return 'rate_limited';
+        }
+
+        return null;
     }
 
     /**
@@ -64,14 +96,6 @@ final readonly class MessageSender
     public static function transcriptionIds(?string $field): array
     {
         return null === $field || '' === $field ? [] : array_map(intval(...), explode(',', $field));
-    }
-
-    /**
-     * Consumes one turn of the account's budget; false when it is spent.
-     */
-    public function withinBudget(User $user): bool
-    {
-        return $this->turnLimiter->create('user-'.$user->getId())->consume()->isAccepted();
     }
 
     /**
@@ -111,8 +135,11 @@ final readonly class MessageSender
      * Stores the attachments in scratch/, names them at the end of the message ("Attached file: scratch/x.pdf",
      * in the owner's language: the model and the thread read the same lines) and queues the turn. The model
      * reads the files with its own tools: any model, no binary in the history. Photos (reduced by checkAttachments())
-     * and PDFs go with the turn (AgentTurn::$attachments), which the model sees as such when it reads them
+     * and PDFs go with the turn (Turn::getAttachments()), which the model sees as such when it reads them
      * (App\Attachment).
+     *
+     * All or nothing: the conversation, its turn, its transcriptions and its message are written in one transaction (the
+     * Doctrine transport writes in the same database), and the files stored for a message not sent are removed.
      *
      * @param list<UploadedFile> $attachments    checked by checkAttachments(), which reduced their photos
      * @param list<int>          $transcriptions the questions spoken into the microphone that wrote the text
@@ -120,24 +147,49 @@ final readonly class MessageSender
      * @param ChoiceAnswers|null $answers        the text answers the agent's ```choices blocks (ChoicesForm): kept
      *                                           with the question
      *
-     * @throws FileRefused when storing fails after all (rare: the file was checked)
+     * @throws FileRefused               when storing fails after all (rare: the file was checked)
+     * @throws ConversationBusyException when another message was sent since refusal() (another tab, a double send)
      */
     public function send(Conversation $conversation, string $text, array $attachments = [], array $transcriptions = [], ?ChoiceAnswers $answers = null): void
     {
+        $scope = FileScope::of($conversation);
         $attached = [];
         $shown = [];
-        foreach ($attachments as $upload) {
-            $kind = Attachment::kindOf((string) $upload->getMimeType());
-            $path = $this->files->store(FileScope::of($conversation), $upload, PathGuard::SCRATCH);
-            $attached[] = $path;
-            if (null !== $kind) {
-                $shown[] = $path;
+        try {
+            foreach ($attachments as $upload) {
+                $kind = Attachment::kindOf((string) $upload->getMimeType());
+                $path = $this->files->store($scope, $upload, PathGuard::SCRATCH);
+                $attached[] = $path;
+                if (null !== $kind) {
+                    $shown[] = $path;
+                }
             }
-        }
-        if ([] !== $attached) {
-            $text .= "\n\n".implode("\n", array_map(fn (string $path): string => $this->translator->trans('chat.attachment', ['path' => $path]), $attached));
-        }
+            if ([] !== $attached) {
+                $text .= "\n\n".implode("\n", array_map(fn (string $path): string => $this->translator->trans('chat.attachment', ['path' => $path]), $attached));
+            }
+            // The connection's transaction, not wrapInTransaction(): a refusal must not close the entity manager, the
+            // page is rendered after it.
+            $this->entityManager->getConnection()->transactional(fn () => $this->queue($conversation, $text, $shown, $transcriptions, $answers));
+        } catch (\Throwable $e) {
+            $this->files->discard($scope, $attached);
+            if ($e instanceof ConversationBusyException) {
+                // What was flushed (its connector) is rolled back: the page must not show it.
+                $this->entityManager->refresh($conversation);
+            }
 
+            throw $e;
+        }
+        // After the commit: the conversation's other pages (another tab, the phone) show the question and block their
+        // composer, which the sender's own page does by itself.
+        $this->live->refresh($conversation, LivePublisher::CONVERSATION);
+    }
+
+    /**
+     * @param list<string> $shown          the photos and PDFs stored
+     * @param list<int>    $transcriptions
+     */
+    private function queue(Conversation $conversation, string $text, array $shown, array $transcriptions, ?ChoiceAnswers $answers): void
+    {
         $turnId = Uuid::v7()->toRfc4122();
         $this->entityManager->persist($conversation);
         // Only the account's own transcriptions not sent yet: the ids come from the page.
@@ -146,12 +198,9 @@ final readonly class MessageSender
             $call->attachTo($conversation->getId(), $turnId);
         }
         $this->entityManager->flush();
-        // The turn's row and its message together: the Doctrine transport writes in the same database, so a failed
-        // dispatch never leaves a queued turn no worker will ever take (its conversation busy for good). The row first:
-        // the worker may pick the turn up as soon as the transaction commits, and the question must already show.
-        $this->entityManager->getConnection()->transactional(function () use ($conversation, $turnId, $text, $answers, $shown): void {
-            $this->progress->start($conversation, $turnId, $text);
-            $this->bus->dispatch(new AgentTurn($conversation->getId()->toRfc4122(), $turnId, $text, $answers?->toMetadata(), $shown));
-        });
+        if (!$this->turns->add($conversation, $turnId, $text, $answers, $shown)) {
+            throw new ConversationBusyException(\sprintf('Conversation %s already has a turn queued or running.', $conversation->getId()->toRfc4122()));
+        }
+        $this->bus->dispatch(new AgentTurn($turnId));
     }
 }

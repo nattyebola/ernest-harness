@@ -48,13 +48,14 @@ model (tool results, sandbox errors) are in the account's language; they are quo
 | Symptom | Cause | Fix |
 |---|---|---|
 | "Ernest is thinking…" stays while the worker is idle | The page's Mercure subscription was cut and not reopened | Reload the page; if it comes back, look for `live_render failed` in the browser console |
-| "Ernest is thinking…" stays after a worker restart | Orphan turn: marked failed once its heartbeat is 90 s old (at the worker's start, then every minute) | Wait: the turn becomes "This turn failed." |
-| "Queued" stays while the worker is idle | The turn's message is unreadable (in Failures) or was deleted there | Wait: 90 s after sending, once the worker is idle, the turn fails |
+| "Ernest is thinking…" stays after a worker restart | Orphan turn: marked failed once its heartbeat is 90 s old (at the worker's start, then every 10 s) | Wait: the turn becomes "This turn failed." |
+| "Queued" stays while the worker is idle | The turn's message is unreadable (in Failures) or was deleted there | Stop it, or wait: about 25 s after sending, once the worker is idle, the turn fails |
+| "Ernest has not finished answering…" on send, or the send button stays disabled | One turn at a time per conversation; after a worker's death, its turn is still taken for a running one for 90 s | Wait for the answer, or stop it; the text stays in the composer |
 | "Queued: N requests ahead of yours" | One worker by default: turns run one after another | Wait, or more workers ([architecture/scalability.md](architecture/scalability.md)) |
 | "Too many messages in a row: wait a minute before sending again." | Limiter `chat_turns`: 10 turns a minute per account, sliding window, first and later messages together | Wait a minute |
 | "This turn failed. Try again in a moment." | An exception in the turn, an orphan turn, or a model call over 300 s (`max_duration`) | Section Failures (or `messenger:failed:show`), then the worker's logs |
 | "The model's context is full…" | The request is longer than the model's window (Ollama runs in strict context mode) | A new conversation, or a narrower request |
-| "An answer is still being written: try again once it is finished." on delete | The turn holds the conversation's lock | Wait for the turn to end |
+| "An answer is still being written: try again once it is finished." on delete | A turn runs in the conversation | Wait for the turn to end, or stop it |
 | A formula stays as LaTeX code | Only a ` ```math ` block is rendered, once the turn is over; `$…$`, `\(…\)`, `\[…\]` stay text; or KaTeX could not read the block | Wait for the end of the turn; otherwise rephrase |
 
 ## Agent answers

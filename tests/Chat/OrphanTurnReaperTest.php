@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Chat;
 
-use App\Chat\ConversationLocks;
 use App\Chat\CurrentConversation;
 use App\Chat\FailedTurn;
 use App\Chat\LivePublisher;
 use App\Chat\OrphanTurnReaper;
+use App\Chat\TurnCloser;
 use App\Chat\TurnFailure;
 use App\Chat\TurnHeartbeat;
 use App\Chat\TurnMetricsRecorder;
@@ -74,7 +74,7 @@ final class OrphanTurnReaperTest extends KernelTestCase
         $this->conversation = new Conversation(Uuid::v7(), $owner, 'Quels sont les fleuves français ?', self::ollama());
         $entityManager->persist($this->conversation);
         $entityManager->flush();
-        $this->progress()->start($this->conversation, self::TURN, 'Bonjour');
+        $this->turns()->add($this->conversation, self::TURN, 'Bonjour');
     }
 
     public function testARunningTurnWithoutHeartbeatFailsAndLeavesThePage(): void
@@ -85,7 +85,7 @@ final class OrphanTurnReaperTest extends KernelTestCase
 
         self::assertCount(1, $this->published);
         self::assertSame(TurboStream::action('live_render', '#conversation', ''), $this->published[0]->getData(), 'The page re-renders: the turn is gone, the failure shows.');
-        self::assertSame([], $this->progress()->active($this->conversation->getId()), 'On reload too, no more waiting bubble.');
+        self::assertNull($this->progress()->active($this->conversation->getId()), 'On reload too, no more waiting bubble.');
         self::assertEquals(new TurnFailure(TurnFailure::FAILED, 'Bonjour'), $this->progress()->lastFailure($this->conversation->getId()), 'Never started: the question shows with the failure.');
         self::assertSame(TurnStatus::Failed, self::getContainer()->get(TurnRepository::class)->get(self::TURN)?->getStatus());
 
@@ -93,10 +93,7 @@ final class OrphanTurnReaperTest extends KernelTestCase
         self::assertCount(1, $metrics, 'Its turn_metrics row: TurnRunner never finished it.');
         self::assertSame(TurnOutcome::FAILED, $metrics[0]->getOutcome());
         self::assertSame(0, $metrics[0]->getModelCalls());
-
-        $lock = self::getContainer()->get(ConversationLocks::class)->of($this->conversation->getId());
-        self::assertTrue($lock->acquire(), 'The lock taken during the cleanup is released.');
-        $lock->release();
+        self::assertTrue($this->turns()->add($this->conversation, '0193d1a0-0000-7000-8000-000000000002', 'Encore ?'), 'The conversation takes its next message.');
     }
 
     public function testATurnThatStillBeatsIsLeftAlone(): void
@@ -106,13 +103,13 @@ final class OrphanTurnReaperTest extends KernelTestCase
         self::assertSame(0, $this->reaper()->reap());
 
         self::assertSame([], $this->published);
-        self::assertCount(1, $this->progress()->active($this->conversation->getId()));
+        self::assertNotNull($this->progress()->active($this->conversation->getId()));
     }
 
     public function testAQueuedTurnIsNotAnOrphan(): void
     {
         self::assertSame(0, $this->reaper()->reap(), 'Never taken: it is simply waiting for a worker.');
-        self::assertSame(0, self::getContainer()->get(TurnQueue::class)->placeOf(self::TURN)['ahead'] ?? null);
+        self::assertSame(0, self::getContainer()->get(TurnQueue::class)->placeOf(self::TURN));
     }
 
     /**
@@ -121,13 +118,13 @@ final class OrphanTurnReaperTest extends KernelTestCase
      */
     public function testATurnQueuedForLongWhileTheWorkerIsIdleHasLostItsMessage(): void
     {
-        $this->queuedFor(120);
+        $this->queuedFor(20);
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $other = new Conversation(Uuid::v7(), $this->conversation->getOwner(), 'Une autre', self::ollama());
         $entityManager->persist($other);
         $entityManager->flush();
-        $this->progress()->start($other, '0193d1a0-0000-7000-8000-000000000002', 'Et moi ?');
-        self::assertSame(1, self::getContainer()->get(TurnQueue::class)->placeOf('0193d1a0-0000-7000-8000-000000000002')['ahead'] ?? null);
+        $this->turns()->add($other, '0193d1a0-0000-7000-8000-000000000002', 'Et moi ?');
+        self::assertSame(1, self::getContainer()->get(TurnQueue::class)->placeOf('0193d1a0-0000-7000-8000-000000000002'));
 
         self::assertSame(0, $this->reaper()->reap(idle: false), 'A busy worker may still have it ahead in its queue.');
         $listener = new OrphanTurnReaperListener($this->reaper(), new NativeClock());
@@ -135,38 +132,30 @@ final class OrphanTurnReaperTest extends KernelTestCase
 
         self::assertSame(TurnStatus::Failed, self::getContainer()->get(TurnRepository::class)->get(self::TURN)?->getStatus());
         self::assertEquals(new TurnFailure(TurnFailure::FAILED, 'Bonjour'), $this->progress()->lastFailure($this->conversation->getId()), 'Never started: the question shows with the failure.');
-        self::assertSame(0, self::getContainer()->get(TurnQueue::class)->placeOf('0193d1a0-0000-7000-8000-000000000002')['ahead'] ?? null, 'No longer ahead of anyone.');
-        self::assertCount(1, $this->progress()->active($other->getId()), 'A turn sent a moment ago is simply waiting.');
+        self::assertSame(0, self::getContainer()->get(TurnQueue::class)->placeOf('0193d1a0-0000-7000-8000-000000000002'), 'No longer ahead of anyone.');
+        self::assertNotNull($this->progress()->active($other->getId()), 'A turn sent a moment ago is simply waiting.');
         $metrics = $entityManager->getRepository(TurnMetrics::class)->findBy(['turnId' => self::TURN]);
         self::assertCount(1, $metrics);
         self::assertSame(TurnOutcome::FAILED, $metrics[0]->getOutcome());
     }
 
     /**
-     * One worker, restarted mid-turn: the conversation's next message came before the reaper's next run. The orphan is
-     * closed in the history before the next turn reads it, not after.
+     * What a new message, a stop or a deletion asks (reapSilent()): this conversation's orphan only, at once.
      */
-    public function testTheConversationsNextTurnClosesItsOrphanFirst(): void
-    {
-        $this->running(silentFor: 120, storedBefore: 0);
-        $store = self::getContainer()->get('ai.message_store.doctrine.dbal.conversations');
-        $ls = new ToolCall('0', 'run_command', ['command' => 'ls scratch']);
-        $store->save(MessageBag::forId($this->conversation->getId(), Message::ofUser('Bonjour'), Message::ofAssistant($ls), Message::ofToolCall($ls, 'a.txt')));
-
-        $this->reaper()->reapIn($this->conversation);
-
-        $last = array_last($store->load($this->conversation->getId())->getMessages());
-        self::assertSame(TurnFailure::FAILED, null === $last ? null : FailedTurn::kindOf($last));
-        self::assertSame(TurnStatus::Failed, self::getContainer()->get(TurnRepository::class)->get(self::TURN)?->getStatus());
-    }
-
-    public function testTheConversationsNextTurnLeavesATurnThatStillBeatsAlone(): void
+    public function testOnlyTheConversationsSilentTurnIsReapedAtOnce(): void
     {
         $this->running(silentFor: 30, storedBefore: 0);
+        self::assertSame(0, $this->reaper()->reapSilent($this->conversation), 'It still beats.');
+        self::assertSame(TurnStatus::Running, $this->turns()->get(self::TURN)?->getStatus());
 
-        $this->reaper()->reapIn($this->conversation);
-
-        self::assertSame(TurnStatus::Running, self::getContainer()->get(TurnRepository::class)->get(self::TURN)?->getStatus());
+        $this->silent(120);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $other = new Conversation(Uuid::v7(), $this->conversation->getOwner(), 'Une autre', self::ollama());
+        $entityManager->persist($other);
+        $entityManager->flush();
+        self::assertSame(0, $this->reaper()->reapSilent($other));
+        self::assertSame(1, $this->reaper()->reapSilent($this->conversation));
+        self::assertSame(TurnStatus::Failed, $this->turns()->get(self::TURN)?->getStatus());
     }
 
     /**
@@ -179,14 +168,14 @@ final class OrphanTurnReaperTest extends KernelTestCase
         $waiting = new Conversation(Uuid::v7(), $this->conversation->getOwner(), 'En attente', self::ollama());
         $entityManager->persist($waiting);
         $entityManager->flush();
-        $this->progress()->start($waiting, '0193d1a0-0000-7000-8000-000000000002', 'Bonjour');
-        self::assertSame(1, self::getContainer()->get(TurnQueue::class)->placeOf('0193d1a0-0000-7000-8000-000000000002')['ahead'] ?? null);
+        $this->turns()->add($waiting, '0193d1a0-0000-7000-8000-000000000002', 'Bonjour');
+        self::assertSame(1, self::getContainer()->get(TurnQueue::class)->placeOf('0193d1a0-0000-7000-8000-000000000002'));
 
         self::assertSame(1, $this->reaper()->reap());
 
         self::assertCount(2, $this->published, 'The failed turn, then the waiting one.');
         self::assertSame(TurboStream::action('live_render', '#turn-0193d1a0-0000-7000-8000-000000000002', ''), $this->published[1]->getData());
-        self::assertSame(0, self::getContainer()->get(TurnQueue::class)->placeOf('0193d1a0-0000-7000-8000-000000000002')['ahead'] ?? null, 'The orphan no longer counts as running: "your request is next".');
+        self::assertSame(0, self::getContainer()->get(TurnQueue::class)->placeOf('0193d1a0-0000-7000-8000-000000000002'), 'The orphan no longer counts as running: "your request is next".');
     }
 
     /**
@@ -207,23 +196,19 @@ final class OrphanTurnReaperTest extends KernelTestCase
     }
 
     /**
-     * Several workers: the conversation's next turn already runs in another worker. The orphan fails, but the history
-     * it shares with the running turn is left alone; the failure shows as the turn's note.
+     * The history cannot be written (the note's save refused): the turn ends all the same, its note shown instead.
      */
-    public function testAnOrphanNeverWritesTheHistoryOfARunningTurn(): void
+    public function testAHistoryThatCannotBeClosedDoesNotKeepTheConversationBusy(): void
     {
         $this->running(silentFor: 120, storedBefore: 0);
         $store = self::getContainer()->get('ai.message_store.doctrine.dbal.conversations');
         $store->save(MessageBag::forId($this->conversation->getId(), Message::ofUser('Bonjour')));
-        $running = self::getContainer()->get(ConversationLocks::class)->of($this->conversation->getId());
-        $running->acquire();
+        // Within the test's transaction, like any other error of the database: rolled back with it.
+        $this->dbal()->executeStatement('ALTER TABLE ai_conversations ADD CONSTRAINT refused CHECK (false) NOT VALID');
 
-        try {
-            self::assertSame(1, $this->reaper()->reap());
-        } finally {
-            $running->release();
-        }
+        self::assertSame(1, $this->reaper()->reap());
 
+        self::assertSame(TurnStatus::Failed, $this->turns()->get(self::TURN)?->getStatus());
         self::assertCount(1, $store->load($this->conversation->getId()), 'Untouched.');
         self::assertEquals(new TurnFailure(TurnFailure::FAILED, null), $this->progress()->lastFailure($this->conversation->getId()));
     }
@@ -239,9 +224,9 @@ final class OrphanTurnReaperTest extends KernelTestCase
 
         self::assertFalse($this->progress()->finish(self::TURN, TurnStatus::Finished), 'Its end is refused.');
         self::assertFalse(self::getContainer()->get(TurnRepository::class)->beat(self::TURN), 'So is its heartbeat.');
-        self::assertFalse($this->progress()->claim(self::TURN), 'The message handed out again is skipped: nothing in "Failures".');
+        self::assertFalse($this->turns()->claim(self::TURN), 'The message handed out again is skipped: nothing in "Failures".');
         self::assertEquals(new TurnFailure(TurnFailure::FAILED, 'Bonjour'), $this->progress()->lastFailure($this->conversation->getId()));
-        self::assertSame(TurnFailure::FAILED, $this->progress()->stopKind(self::TURN), 'It stops at its next check, rather than call the model again.');
+        self::assertSame(TurnFailure::FAILED, $this->turns()->stopKind(self::TURN), 'It stops at its next check, rather than call the model again.');
     }
 
     /**
@@ -290,9 +275,9 @@ final class OrphanTurnReaperTest extends KernelTestCase
     {
         $this->running(silentFor: 0);
         self::assertTrue($this->progress()->finish(self::TURN, TurnStatus::Finished));
-        $this->progress()->start($this->conversation, '0193d1a0-0000-7000-8000-000000000002', 'Et ensuite ?');
-        self::assertTrue($this->progress()->claim('0193d1a0-0000-7000-8000-000000000002'));
-        self::assertTrue($this->progress()->finish('0193d1a0-0000-7000-8000-000000000002', TurnStatus::Failed, new TurnFailure(TurnFailure::FAILED, null)));
+        $this->turns()->add($this->conversation, '0193d1a0-0000-7000-8000-000000000002', 'Et ensuite ?');
+        self::assertTrue($this->turns()->claim('0193d1a0-0000-7000-8000-000000000002'));
+        self::assertTrue($this->progress()->finish('0193d1a0-0000-7000-8000-000000000002', TurnStatus::Failed, TurnFailure::FAILED));
         $this->dbal()->executeStatement(
             'UPDATE turn SET finished_at = ? WHERE id = ?',
             [new \DateTimeImmutable('-25 hours'), self::TURN],
@@ -302,7 +287,7 @@ final class OrphanTurnReaperTest extends KernelTestCase
         $this->reaper()->reap();
 
         self::assertNull(self::getContainer()->get(TurnRepository::class)->get(self::TURN), 'Its question goes with it.');
-        self::assertEquals(new TurnFailure(TurnFailure::FAILED, null), $this->progress()->lastFailure($this->conversation->getId()), 'The latest one still shows its note.');
+        self::assertEquals(new TurnFailure(TurnFailure::FAILED, 'Et ensuite ?'), $this->progress()->lastFailure($this->conversation->getId()), 'The latest one still shows its note.');
     }
 
     public function testOnlyTheAsyncWorkerLooksForOrphansWhenItStarts(): void
@@ -312,10 +297,10 @@ final class OrphanTurnReaperTest extends KernelTestCase
         $bus = new MessageBus();
 
         $listener->onWorkerStarted(new WorkerStartedEvent(new Worker(['failed' => new InMemoryTransport()], $bus)));
-        self::assertCount(1, $this->progress()->active($this->conversation->getId()), 'messenger:failed:retry does not touch turns.');
+        self::assertNotNull($this->progress()->active($this->conversation->getId()), 'messenger:failed:retry does not touch turns.');
 
         $listener->onWorkerStarted(new WorkerStartedEvent(new Worker(['async' => new InMemoryTransport()], $bus)));
-        self::assertSame([], $this->progress()->active($this->conversation->getId()), 'The restarting worker cleans up what the previous one left behind.');
+        self::assertNull($this->progress()->active($this->conversation->getId()), 'The restarting worker cleans up what the previous one left behind.');
     }
 
     /**
@@ -323,13 +308,18 @@ final class OrphanTurnReaperTest extends KernelTestCase
      */
     private function running(int $silentFor, ?int $storedBefore = null): void
     {
-        self::assertTrue($this->progress()->claim(self::TURN));
+        self::assertTrue($this->turns()->claim(self::TURN));
         if (null !== $storedBefore) {
-            $this->progress()->begin(self::TURN, $storedBefore);
+            $this->turns()->begin(self::TURN, $storedBefore);
         }
+        $this->silent($silentFor);
+    }
+
+    private function silent(int $seconds): void
+    {
         $this->dbal()->executeStatement(
             'UPDATE turn SET heartbeat_at = ? WHERE id = ?',
-            [new \DateTimeImmutable(\sprintf('-%d seconds', $silentFor)), self::TURN],
+            [new \DateTimeImmutable(\sprintf('-%d seconds', $seconds)), self::TURN],
             ['datetimetz_immutable', 'guid'],
         );
     }
@@ -351,6 +341,11 @@ final class OrphanTurnReaperTest extends KernelTestCase
         return self::getContainer()->get(TurnProgress::class);
     }
 
+    private function turns(): TurnRepository
+    {
+        return self::getContainer()->get(TurnRepository::class);
+    }
+
     private function dbal(): Connection
     {
         return self::getContainer()->get(Connection::class);
@@ -367,13 +362,16 @@ final class OrphanTurnReaperTest extends KernelTestCase
         $live = new LivePublisher($hub, new NullLogger());
 
         return new OrphanTurnReaper(
-            $container->get(TurnRepository::class),
-            $this->progress(),
-            $container->get(ConversationLocks::class),
-            $live,
-            new TurnQueuePublisher($container->get(TurnQueue::class), $live),
-            $container->get(FailedTurn::class),
-            $container->get(TurnMetricsRecorder::class),
+            $this->turns(),
+            new TurnCloser(
+                $container->get(EntityManagerInterface::class),
+                $this->turns(),
+                $this->progress(),
+                $container->get(FailedTurn::class),
+                $container->get(TurnMetricsRecorder::class),
+                $live,
+                new TurnQueuePublisher($container->get(TurnQueue::class), $live),
+            ),
             new NativeClock(),
             new NullLogger(),
         );

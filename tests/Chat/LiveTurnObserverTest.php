@@ -9,6 +9,7 @@ use App\Chat\LiveTurnObserver;
 use App\Chat\TurnProgress;
 use App\Entity\Conversation;
 use App\Entity\User;
+use App\Repository\TurnRepository;
 use App\Tests\UsesConnectors;
 use App\User\UserManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -45,9 +46,10 @@ final class LiveTurnObserverTest extends KernelTestCase
         $entityManager->flush();
 
         $progress = $container->get(TurnProgress::class);
-        $progress->start($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Bonjour');
-        $progress->claim('0193d1a0-0000-7000-8000-000000000001');
-        $progress->begin('0193d1a0-0000-7000-8000-000000000001', 0);
+        $turns = $container->get(TurnRepository::class);
+        $turns->add($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Bonjour');
+        $turns->claim('0193d1a0-0000-7000-8000-000000000001');
+        $turns->begin('0193d1a0-0000-7000-8000-000000000001', 0);
         $live = new LivePublisher(new MockHub('http://hub', new StaticTokenProvider('jwt'), function (Update $update): string {
             self::assertSame(1, preg_match('/targets="([^"]*)"/', $update->getData(), $match));
             $this->signals[] = $match[1];
@@ -55,7 +57,7 @@ final class LiveTurnObserverTest extends KernelTestCase
             return 'id';
         }), new NullLogger());
 
-        return new LiveTurnObserver($conversation, '0193d1a0-0000-7000-8000-000000000001', $progress, $live, static function (): void {}, $clock);
+        return new LiveTurnObserver($conversation, '0193d1a0-0000-7000-8000-000000000001', $progress, $turns, $live, static function (): void {}, $clock);
     }
 
     public function testOnlyTheFirstTextOfAModelCallReRendersTheWholeTurn(): void

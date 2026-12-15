@@ -34,12 +34,12 @@ even though their props are signed.
 
 | Component | Id | Renders | Actions / listens to |
 |---|---|---|---|
-| `NewConversation` | — | The composer centred on `/` (`.chat-new`) with the model choice | `send`: checks limits, budget and attachments, creates the conversation and its first turn through `MessageSender`, redirects to `chat_show#latest`. Refused: nothing is created, the text stays |
-| `ConversationView` | `conversation` | Header (`chat/_model.html.twig`), stored thread before the first running turn, last failure note, one `Turn` per active turn, the docked composer, the `#latest` anchor | `send` (attachments stored in `scratch/`, emits `files:changed`), `stop` (every active turn, `TurnStopper`); listens to `choices:answered` |
+| `NewConversation` | — | The composer centred on `/` (`.chat-new`) with the model choice | `send`: asks `MessageSender::refusal()`, checks the attachments, creates the conversation and its first turn through `MessageSender`, redirects to `chat_show#latest`. Refused: nothing is created, the text stays |
+| `ConversationView` | `conversation` | Header (`chat/_model.html.twig`), stored thread before the running turn, last failure note, the active turn's `Turn`, the docked composer, the `#latest` anchor | `send` (attachments stored in `scratch/`, emits `files:changed`), `stop` (`TurnStopper`); listens to `choices:answered` |
 | `ConversationTitle` | `conversation-title` | The `h1`, a quiet pencil, and in edit mode the field (`ConversationTitleType`, ≤ `Conversation::TITLE_LENGTH`) | `edit`, `cancel`, `rename` (does not touch `updatedAt`; emits `conversation:renamed`). Its own component so that `ConversationView`'s re-renders leave an open field alone |
 | `Turn` | `turn-{turnId}` | One running turn: its question until stored, one bubble with what it stored, the announced calls, its place in the queue, then `TurnAnswer` | — |
 | `TurnAnswer` | `turn-answer-{turnId}` | The text being written (every block a skeleton), `hidden` while empty; reads `TurnProgress::state()` only | Re-rendered alone at each text tick (about 5 a second), so a tick carries the text, not the bubble |
-| `ChoicesForm` | `choices-<message id>` | A final answer holding ```choices blocks (see `../rendering.md`) | `answer`, `choose` (same limits as `send`; emits `choices:answered`) |
+| `ChoicesForm` | `choices-<message id>` | A final answer holding ```choices blocks (see `../rendering.md`) | `answer`, `choose` (refused as `send` is, the answers kept; emits `choices:answered`) |
 | `ContextButton` | `context-status` | The composer's "Context" dropup: context gauge, the conversation's cost, the owner's monthly share | — |
 | `FilesButton` | `files-button` | "Files" at the end of the header, with the count of `scratch/` (`WorkspaceFiles::countOf()`, no badge at 0) | listens to `files:changed` |
 | `FileManager` | `file-manager` | A file manager in the conversation's modal (`#file-manager-modal`) and on `/files`: tabs "My files" / "This conversation", breadcrumb, upload, new folder, zip, per-entry "⋮" menu (download, rename, move, keep, delete in the row), folded image previews | `open`, `upload`, `newFolder`, `createFolder`, `editName`, `rename`, `askMove`, `move`, `askDelete`, `delete`, `keepFile`, `zip`, `cancel`; listens to `files:changed`. No refresh button: its actions, the worker's signals and the composer's upload re-render it. Changing buttons are disabled while a turn may read the place shown (`getChangeable()`) and the server refuses too |
@@ -116,9 +116,9 @@ A hand-written controller exists only where no Live, Turbo or Bootstrap mechanis
 | `csrf_protection_controller.js` | Symfony recipe: double-submit cookie for stateless CSRF |
 | `panels_controller.js` | Folds the conversations column (from xl), writes the `chat_panels` cookie; the layout reads it so a folded panel renders folded with no flash |
 | `follow_controller.js` | Keeps the end of the thread in view under the docked composer (`ResizeObserver`; scrolling up stops it, a send resumes it); keeps `--composer-dock-height` and `--chat-header-height` on `<html>` (scroll padding); sets `html.site-nav-away` once the site's navbar is out of view (`IntersectionObserver`), which shows the menu button in the floating header; sets `history.scrollRestoration = 'manual'` so a reload of `#latest` starts at the end. No built-in way pins a page to its end |
-| `submit_shortcut_controller.js` | Ctrl/Cmd+Enter submits the message form (wired in `App\Form\MessageType`), nothing while Live disables the form nor for a held key; focuses an `autofocus` text area a re-render put back |
+| `submit_shortcut_controller.js` | Ctrl/Cmd+Enter submits the message form (wired in `App\Form\MessageType`), nothing while the send button is disabled (a request, a turn) nor for a held key; focuses an `autofocus` text area a re-render put back |
 | `stop_shortcut_controller.js` | Escape anywhere clicks the composer's Stop, except while a drawer, dialog or dropdown is open (`body.modal-open`, `[aria-modal="true"]`, `.show`) or the key was already handled |
-| `attachments_controller.js` | Shows the files chosen in the composer's hidden input as chips, an eye on those the model will see; in a `data-skip-morph` wrapper |
+| `attachments_controller.js` | Shows the files chosen in the composer's hidden input as chips, an eye on those the model will see; gives them back to the input when a refused send or an error (500) made Live empty it, unless one of them was the refusal (`keep`); on a `data-skip-morph` element |
 | `file_drop_controller.js` | Makes the file manager's modal and `/files` card a drop zone; a drop fills `input.file-pick-input` and fires `input` then `change`, as a choice does |
 | `clipboard_controller.js` | Copies a value (Clipboard API, secure context only), shows `copied` / `copy-failed` for 1.5 s with its tooltip and a `role="status"`; without a secure context sets `html[data-clipboard="none"]` and CSS hides the copy buttons |
 | `microphone_controller.js` | Records a question and the wake word; see [`../voice.md`](../voice.md) |
@@ -131,6 +131,7 @@ A hand-written controller exists only where no Live, Turbo or Bootstrap mechanis
 | `assets/bootstrap/dropdowns.js` | A dropdown closed by choosing an item gives the focus back to its toggle (Bootstrap does it on Escape only) |
 | `assets/bootstrap/enlarge.js` | The shared full-screen `#enlarge-modal` (`chat/layout.html.twig`) for diagrams, figures, maps, images and scenes: the picture itself is the toggle (`button.markdown-enlarge`, `data-enlarge`) |
 | `assets/live/focus.js` | Puts the focus back after a Live re-render or a Turbo visit took it away (below) |
+| `assets/live/request_error.js` | Turns Live's `response:error` hook (a 500: nothing is re-rendered) into the DOM event `app:live-error` on the component's element, for the controllers inside it (`attachments_controller.js`) |
 | `assets/answer/pending.js` | Shared by the drawing controllers: a block that cannot be drawn keeps its skeleton with a message |
 
 ### Focus after a re-render (`assets/live/focus.js`)
@@ -348,11 +349,17 @@ inside a `<form data-model="*">` would become a model).
 - **Busy badge**: `.composer-status` (`role="status"`, always rendered, never `display: none`) shows "thinking" while a
   turn is active, "Stopping…" while a stopped turn has not ended; idle it is visually hidden and holds how the last
   turn ended, so the end of a turn is announced.
+- **One turn at a time**: while busy, the text area, the files and the microphone stay usable and only sending is
+  refused. The send button is `disabled` (so is Ctrl+Enter), **without `data-loading`**: Live's `addAttribute(disabled)`
+  would enable it again at the end of any request. A question spoken into the microphone stays in the text area instead
+  of being sent. The conversation's other pages (another tab, a phone) are told of each send (`MessageSender`, a signal
+  to `#conversation`) and block theirs too. A page that does not know yet is refused by the server (`chat.busy`), its
+  text and files kept.
 - **Stop**: while busy, a round `.composer-stop` (`bi:stop-fill`) calls `ConversationView::stop()`; Escape anywhere
   clicks it. A stopped turn ends with a quiet note (`chat.stopped`, never red).
 - **Errors**: a refused message renders `form_errors()` under the field, which gets `aria-invalid` and
-  `aria-describedby` only while there is one. Why the last send sent nothing (rate limit, sharing limit, refused
-  attachments) goes into `.composer-feedback`, a `role="status"` always rendered.
+  `aria-describedby` only while there is one. Why the last send sent nothing (`MessageSender::refusal()`: the text
+  `chat.<refusal>`; refused attachments) goes into `.composer-feedback`, a `role="status"` always rendered.
 - **Validation only when sent**: `resetForm()` keeps `ComponentWithFormTrait`'s "validated" flag, and Live marks a
   field validated on any change event; `ConversationView::send()` clears `isValidated`/`validatedFields` and
   `validateOnlyWhenSent()` (`#[PreReRender]`) clears `validatedFields` while the form is not validated, or the next

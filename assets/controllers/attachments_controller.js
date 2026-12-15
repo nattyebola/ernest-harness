@@ -12,26 +12,72 @@ import { setTooltip } from '../bootstrap/tooltips.js';
  *   </div>
  *
  * The input must stay outside the Live form (see the template), so it is found by its id.
- * Put this element in a data-skip-morph wrapper (or make it one): each Live re-render replaces it, and connect()
- * lists the input's files again (a send gives the input a new id, so the new list starts empty).
+ * Make this element data-skip-morph: each Live re-render replaces its content, and the new list shows the input's files
+ * again (a send gives the input a new id, so the new list starts empty).
+ *
+ * Live empties a file input after the request that carried its files, even when the server sent nothing (a turn still
+ * running, a limit) and after an error (500), which re-renders nothing: the files chosen are given back to it then,
+ * unless one of them was refused (keepValue).
  */
 // As App\Attachment\Attachment::IMAGE_TYPES and PDF_TYPE. The browser's type comes from the name: a hint only, the
 // server reads the content.
 const KINDS = { 'image/jpeg': 'image', 'image/png': 'image', 'image/webp': 'image', 'application/pdf': 'pdf' };
 
+/** The files chosen in each input: an input of the same id on another page is another element. */
+const chosen = new WeakMap();
+
 export default class extends Controller {
     static targets = ['list', 'seen'];
-    static values = { input: String, kinds: Array, image: String, pdf: String };
+    static values = { input: String, keep: Boolean, kinds: Array, image: String, pdf: String };
+
+    initialize() {
+        this.changed = this.changed.bind(this);
+        this.failed = this.failed.bind(this);
+    }
 
     connect() {
-        this.input = document.getElementById(this.inputValue);
-        this.show = this.show.bind(this);
-        this.input?.addEventListener('change', this.show);
-        this.show();
+        // assets/live/request_error.js
+        document.addEventListener('app:live-error', this.failed);
     }
 
     disconnect() {
-        this.input?.removeEventListener('change', this.show);
+        document.removeEventListener('app:live-error', this.failed);
+        this.input?.removeEventListener('change', this.changed);
+    }
+
+    // On connection, and each time a re-render replaced the list.
+    listTargetConnected() {
+        this.input?.removeEventListener('change', this.changed);
+        this.input = document.getElementById(this.inputValue);
+        this.input?.addEventListener('change', this.changed);
+        if (!this.keepValue) {
+            chosen.delete(this.input);
+        }
+        this.giveBack();
+        this.show();
+    }
+
+    failed(event) {
+        if (event.target.contains(this.element)) {
+            this.giveBack();
+        }
+    }
+
+    /** The files chosen, to the input Live emptied. */
+    giveBack() {
+        const files = chosen.get(this.input) ?? [];
+        if (files.length > 0 && 0 === this.input.files.length) {
+            const transfer = new DataTransfer();
+            files.forEach((file) => transfer.items.add(file));
+            this.input.files = transfer.files;
+            // As a choice does: Live sends the files it noted on this event.
+            this.input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+
+    changed() {
+        chosen.set(this.input, Array.from(this.input.files));
+        this.show();
     }
 
     show() {

@@ -94,12 +94,9 @@ final class Turn
     }
 
     /**
-     * Turns that will run before this one and how many are of this conversation, null once it is picked up (or when
-     * the queue cannot be read).
-     *
-     * @return array{ahead: int, own: int}|null
+     * Turns that will run before this one, null once it is picked up.
      */
-    public function getQueued(): ?array
+    public function getQueued(): ?int
     {
         return ($this->getState()?->started() ?? true) ? null : $this->queue->placeOf($this->turnId);
     }

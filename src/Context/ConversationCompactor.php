@@ -6,6 +6,7 @@ namespace App\Context;
 
 use App\Attachment\ReadableKinds;
 use App\Chat\FailedTurn;
+use App\Chat\TurnRetry;
 use App\Sharing\LimitReached;
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Platform\Message\AssistantMessage;
@@ -39,7 +40,7 @@ final readonly class ConversationCompactor
     // Compaction history, to show them in the thread (the current summary itself is under METADATA_KEY).
     public const string HISTORY_KEY = 'compactions';
 
-    // Number of recent user turns always sent as is (a turn = a user message and what follows it).
+    // Number of recent user turns always sent as is (a turn = a question and what follows it, guard retries included).
     private const int KEPT_TURNS = 2;
     private const int MAX_TOOL_RESULT_CHARS = 600;
     // ~600 tokens: enough to keep a list of results without eating into the local model's 16k window.
@@ -152,7 +153,7 @@ final readonly class ConversationCompactor
 
         $compaction = new Compaction(\count($this->messages($conversation)), $cut, trim($summary), $lastAnswer);
         $conversation->getMetadata()->add(self::HISTORY_KEY, [
-            ...array_map(static fn (Compaction $c): array => $c->toArray(), $this->recordedHistory($conversation)),
+            ...array_map(static fn (Compaction $c): array => $c->toArray(), $this->history($conversation)),
             $compaction->toArray(),
         ]);
         $this->dispatcher->dispatch(new ConversationCompacted($conversation->getId(), $compaction));
@@ -180,22 +181,16 @@ final readonly class ConversationCompactor
     /**
      * Every compaction of the conversation, from oldest to most recent.
      *
-     * A conversation compacted before the history existed only has its current summary: it is placed at the cut,
-     * since there is no knowing when it was made.
-     *
      * @return list<Compaction>
      */
     public function history(MessageBag $conversation): array
     {
-        $history = $this->recordedHistory($conversation);
-        $summary = $this->summary($conversation);
-        if ([] === $history && null !== $summary) {
-            $covered = $this->covered($conversation);
+        $history = $conversation->getMetadata()->get(self::HISTORY_KEY);
 
-            return [new Compaction($covered, $covered, $summary, $this->lastAnswer($conversation))];
-        }
-
-        return $history;
+        return \is_array($history) ? array_values(array_filter(array_map(
+            static fn (mixed $entry): ?Compaction => \is_array($entry) ? Compaction::fromArray($entry) : null,
+            $history,
+        ))) : [];
     }
 
     /**
@@ -209,15 +204,16 @@ final readonly class ConversationCompactor
     }
 
     /**
-     * Always cuts just before a user message: a tool call is never separated from its result.
+     * Always cuts just before a question: a tool call is never separated from its result, nor a guard's retry (a user
+     * message too) from the turn it retries.
      *
      * @param list<MessageInterface> $messages
      */
     private function cutIndex(array $messages): int
     {
-        $userIndexes = array_keys(array_filter($messages, static fn (MessageInterface $m): bool => $m instanceof UserMessage));
+        $questions = array_keys(array_filter($messages, static fn (MessageInterface $m): bool => $m instanceof UserMessage && null === TurnRetry::guardOf($m)));
 
-        return \count($userIndexes) > self::KEPT_TURNS ? $userIndexes[\count($userIndexes) - self::KEPT_TURNS] : 0;
+        return \count($questions) > self::KEPT_TURNS ? $questions[\count($questions) - self::KEPT_TURNS] : 0;
     }
 
     /**
@@ -266,19 +262,6 @@ final readonly class ConversationCompactor
     private function messages(MessageBag $conversation): array
     {
         return array_values(array_filter($conversation->getMessages(), static fn (MessageInterface $m): bool => !$m instanceof SystemMessage));
-    }
-
-    /**
-     * @return list<Compaction>
-     */
-    private function recordedHistory(MessageBag $conversation): array
-    {
-        $history = $conversation->getMetadata()->get(self::HISTORY_KEY);
-
-        return \is_array($history) ? array_values(array_filter(array_map(
-            static fn (mixed $entry): ?Compaction => \is_array($entry) ? Compaction::fromArray($entry) : null,
-            $history,
-        ))) : [];
     }
 
     private function covered(MessageBag $conversation): int

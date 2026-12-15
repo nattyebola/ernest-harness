@@ -1,6 +1,6 @@
 framework:
     rate_limiter:
-        # Turns sent by one account (MessageSender::withinBudget(): NewConversation and ConversationView share it).
+        # Turns sent by one account (MessageSender::refusal(): every form that sends a message shares it).
         # A turn holds the single worker and the GPU: 10 a minute is far above a human pace, far below a script.
         chat_turns:
             policy: sliding_window

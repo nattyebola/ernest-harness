@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
-use App\Chat\ConversationLocks;
 use App\Entity\Conversation;
 use App\Entity\User;
+use App\Repository\TurnRepository;
 use App\Repository\UserRepository;
 use App\Tests\MockOllama;
 use App\Tests\UsesConnectors;
@@ -29,6 +29,8 @@ final class DeletionTest extends WebTestCase
 {
     use UsesConnectors;
 
+    private const string TURN = '0193d1a0-0000-7000-8000-000000000001';
+
     private KernelBrowser $client;
 
     /** @var array<string, string> working directory of each created conversation, by id */
@@ -42,6 +44,11 @@ final class DeletionTest extends WebTestCase
     private function entityManager(): EntityManagerInterface
     {
         return self::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    private function turns(): TurnRepository
+    {
+        return self::getContainer()->get(TurnRepository::class);
     }
 
     private function workspace(): Workspace
@@ -161,19 +168,49 @@ final class DeletionTest extends WebTestCase
         $this->client->loginUser($marie);
         $crawler = $this->client->request('GET', '/');
 
-        // The worker holds the conversation's lock during a turn.
-        $lock = self::getContainer()->get(ConversationLocks::class)->of($conversation->getId());
-        self::assertTrue($lock->acquire());
-        try {
-            $this->client->submit($crawler->filter('form[action="/conversations/'.$conversation->getId().'/delete"]')->form());
-        } finally {
-            $lock->release();
-        }
+        $this->turns()->add($conversation, self::TURN, 'Encore ?');
+        self::assertTrue($this->turns()->claim(self::TURN));
+        $this->client->submit($crawler->filter('form[action="/conversations/'.$conversation->getId().'/delete"]')->form());
 
         self::assertResponseRedirects('/');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert-warning', 'still being written');
         $this->assertKept($conversation);
+    }
+
+    /**
+     * Not taken by a worker yet: it goes with its conversation, and the worker that picks its message up skips it.
+     */
+    public function testAQueuedTurnGoesWithItsConversation(): void
+    {
+        $marie = $this->user('marie@example.com');
+        $conversation = $this->conversationOf($marie);
+        $this->client->loginUser($marie);
+        $crawler = $this->client->request('GET', '/');
+
+        $this->turns()->add($conversation, self::TURN, 'Encore ?');
+        $this->client->submit($crawler->filter('form[action="/conversations/'.$conversation->getId().'/delete"]')->form());
+
+        $this->assertDeleted($conversation);
+        self::assertFalse($this->turns()->claim(self::TURN));
+    }
+
+    /**
+     * Its worker died two minutes ago: nothing will ever end this turn but the reaper, the deletion does not wait.
+     */
+    public function testATurnWhoseWorkerDiedDoesNotHoldTheDeletionUp(): void
+    {
+        $marie = $this->user('marie@example.com');
+        $conversation = $this->conversationOf($marie);
+        $this->client->loginUser($marie);
+        $crawler = $this->client->request('GET', '/');
+
+        $this->turns()->add($conversation, self::TURN, 'Encore ?');
+        self::assertTrue($this->turns()->claim(self::TURN));
+        $this->entityManager()->getConnection()->executeStatement("UPDATE turn SET heartbeat_at = NOW() - INTERVAL '2 minutes'");
+        $this->client->submit($crawler->filter('form[action="/conversations/'.$conversation->getId().'/delete"]')->form());
+
+        $this->assertDeleted($conversation);
     }
 
     public function testAdminDeletesAnAccountWithEverythingItOwns(): void
@@ -220,13 +257,9 @@ final class DeletionTest extends WebTestCase
         $this->client->loginUser($this->user('admin@example.com', admin: true));
         $crawler = $this->client->request('GET', '/admin/users');
 
-        $lock = self::getContainer()->get(ConversationLocks::class)->of($busy->getId());
-        self::assertTrue($lock->acquire());
-        try {
-            $this->client->submit($crawler->filter('form[action="/admin/users/'.$paul->getId().'/delete"]')->form());
-        } finally {
-            $lock->release();
-        }
+        $this->turns()->add($busy, self::TURN, 'Encore ?');
+        self::assertTrue($this->turns()->claim(self::TURN));
+        $this->client->submit($crawler->filter('form[action="/admin/users/'.$paul->getId().'/delete"]')->form());
 
         $this->assertKept($idle);
         $this->assertKept($busy);

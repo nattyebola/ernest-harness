@@ -6,7 +6,7 @@ namespace App\Messenger;
 
 /**
  * A message of the "failed" transport as the admin section "Failures" shows it: what failed, where it came from, when and
- * why. Never the message's content: an AgentTurn carries the question, which stays reserved to its account.
+ * why. Never the message's content, which stays reserved to its account.
  */
 final readonly class FailedMessage
 {

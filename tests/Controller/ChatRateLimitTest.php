@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Chat\TurnStatus;
 use App\Entity\Conversation;
 use App\Entity\User;
 use App\Message\AgentTurn;
 use App\Repository\ConversationRepository;
+use App\Repository\TurnRepository;
 use App\Tests\UsesConnectors;
 use App\User\UserManager;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -63,6 +65,31 @@ final class ChatRateLimitTest extends WebTestCase
             ->submitForm(['message' => ['text' => $text]], 'send');
     }
 
+    private function endTurn(Conversation $conversation): void
+    {
+        $turns = self::getContainer()->get(TurnRepository::class);
+        self::assertTrue($turns->finish($turns->active($conversation->getId())?->getId() ?? '', TurnStatus::Finished, from: TurnStatus::active()));
+    }
+
+    /**
+     * Refused while a turn runs, a message uses nothing of the budget.
+     */
+    public function testAMessageRefusedByARunningTurnCostsNothing(): void
+    {
+        $this->client->loginUser($this->user('busy@example.test'));
+        $this->create('first');
+        $conversation = self::getContainer()->get(ConversationRepository::class)->findAll()[0];
+        for ($i = 0; $i < self::LIMIT; ++$i) {
+            $refused = $this->send($conversation, 'too early');
+        }
+        self::assertStringContainsString('has not finished answering', $refused->render()->crawler()->filter('.alert-warning')->text());
+        self::assertQueuedMessageCount(1, 'async', AgentTurn::class);
+
+        $this->endTurn($conversation);
+        $this->send($conversation, 'now');
+        self::assertQueuedMessageCount(2, 'async', AgentTurn::class);
+    }
+
     public function testCreatingAndSendingShareOneBudgetPerAccount(): void
     {
         $this->client->loginUser($this->user('limit@example.test'));
@@ -70,9 +97,12 @@ final class ChatRateLimitTest extends WebTestCase
         self::assertQueuedMessageCount(1, 'async', AgentTurn::class);
         $conversation = self::getContainer()->get(ConversationRepository::class)->findAll()[0];
         for ($i = 2; $i <= self::LIMIT; ++$i) {
+            $this->endTurn($conversation);
             $this->send($conversation, 'message '.$i);
             self::assertQueuedMessageCount($i, 'async', AgentTurn::class, 'Message '.$i.' is within the budget.');
         }
+
+        $this->endTurn($conversation);
 
         // One more, from the conversation: a warning in the re-rendered conversation, and no turn queued.
         $refused = $this->send($conversation, 'one too many');

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Chat\TurnFailure;
 use App\Chat\TurnObserver;
 use App\Chat\TurnRetry;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -40,14 +39,9 @@ final readonly class ConsoleTurnObserver implements TurnObserver
         $this->io->text(\sprintf('<comment>Harness check: %s%s, turn retried.</comment>', str_replace('_', ' ', $retry->guard), $details));
     }
 
-    public function stopRequested(): bool
+    public function stopKind(): null
     {
         // Ctrl+C ends the command itself: no stop request from the console.
-        return false;
-    }
-
-    public function stopKind(): string
-    {
-        return TurnFailure::STOPPED;
+        return null;
     }
 }

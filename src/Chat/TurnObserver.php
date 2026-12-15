@@ -33,14 +33,9 @@ interface TurnObserver
     public function retrying(TurnRetry $retry): void;
 
     /**
-     * True once the user asked to stop the turn: the runner then cancels the agent's execution. Asked on
-     * every update of the turn, each streamed token included: an observer that reads a shared store throttles itself.
+     * Why the turn must stop (a TurnFailure kind: STOPPED, MODEL_OFF…), null as long as it goes on: the runner then
+     * cancels the agent's execution. Asked on every update of the turn, each streamed token included: an observer that
+     * reads a shared store throttles itself.
      */
-    public function stopRequested(): bool;
-
-    /**
-     * Why the turn stops, once stopRequested() is true: TurnFailure::STOPPED (the user) or TurnFailure::MODEL_OFF (an
-     * admin turned the connector off).
-     */
-    public function stopKind(): string;
+    public function stopKind(): ?string;
 }

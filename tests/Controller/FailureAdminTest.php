@@ -55,9 +55,9 @@ final class FailureAdminTest extends WebTestCase
         self::assertSelectorNotExists('form[action="/admin/failures/delete"]');
     }
 
-    public function testAFailedTurnShowsItsErrorButNeverItsQuestion(): void
+    public function testAFailedMessageShowsItsErrorButNeverItsContent(): void
     {
-        $this->failWith(new AgentTurn('conversation-id', 'turn-id', 'Ma question très personnelle'), new \RuntimeException('The turn failed', 0, new \LogicException('Provider answered 500')), 'async');
+        $this->failWith(new AgentTurn('turn-id'), new \RuntimeException('The turn failed', 0, new \LogicException('Provider answered 500')), 'async');
         $this->failWith(new BankImagesRequested('conversation-id', 'fr', ['Tour Eiffel']), new \RuntimeException('Wikimedia unreachable'), 'background');
         $this->client->loginUser($this->user('admin@example.com', admin: true));
 
@@ -72,7 +72,6 @@ final class FailureAdminTest extends WebTestCase
         $items = $crawler->filter('ol.admin-failures > li.list-group-item');
         self::assertCount(2, $items);
         $content = (string) $this->client->getResponse()->getContent();
-        self::assertStringNotContainsString('Ma question très personnelle', $content, 'A turn\'s question stays its account\'s.');
         self::assertStringNotContainsString('Tour Eiffel', $content, 'No message content at all.');
 
         $turn = $items->reduce(static fn ($item): bool => str_contains($item->filter('h2')->text(), 'AgentTurn'));
@@ -91,7 +90,7 @@ final class FailureAdminTest extends WebTestCase
     public function testDeleteOneThenAll(): void
     {
         foreach (range(1, 3) as $i) {
-            $this->failWith(new AgentTurn('conversation-id', 'turn-'.$i, 'question'), new \RuntimeException('Failure '.$i), 'async');
+            $this->failWith(new AgentTurn('turn-'.$i), new \RuntimeException('Failure '.$i), 'async');
         }
         $this->client->loginUser($this->user('admin@example.com', admin: true));
         $failures = self::getContainer()->get(FailedMessages::class);
@@ -148,7 +147,7 @@ final class FailureAdminTest extends WebTestCase
 
     public function testAForgedTokenDeletesNothing(): void
     {
-        $this->failWith(new AgentTurn('conversation-id', 'turn-id', 'question'), new \RuntimeException('Failure'), 'async');
+        $this->failWith(new AgentTurn('turn-id'), new \RuntimeException('Failure'), 'async');
         $this->client->loginUser($this->user('admin@example.com', admin: true));
 
         $this->client->request('POST', '/admin/failures/delete', ['_token' => 'quelconque']);

@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Chat\ConversationTopic;
 use App\Chat\Guard\EmptyAnswer;
 use App\Chat\MessageSender;
+use App\Chat\TurnFailure;
 use App\Chat\TurnProgress;
 use App\Chat\TurnRetry;
 use App\Chat\TurnStatus;
@@ -14,6 +15,7 @@ use App\Context\Compaction;
 use App\Context\ConversationCompactor;
 use App\Entity\Conversation;
 use App\Entity\ModelCall;
+use App\Entity\Turn;
 use App\Entity\User;
 use App\Message\AgentTurn;
 use App\Model\ModelAvailability;
@@ -87,7 +89,7 @@ final class ConversationControllerTest extends WebTestCase
     }
 
     /**
-     * @return list<AgentTurn>
+     * @return list<Turn> the turns queued, each with its message
      */
     private function dispatchedTurns(): array
     {
@@ -95,7 +97,7 @@ final class ConversationControllerTest extends WebTestCase
         foreach (self::getQueuedMessages('async') as $envelope) {
             $message = $envelope->getMessage();
             if ($message instanceof AgentTurn) {
-                $turns[] = $message;
+                $turns[] = self::getContainer()->get(TurnRepository::class)->get($message->turnId) ?? self::fail('A message without its turn.');
             }
         }
 
@@ -114,30 +116,30 @@ final class ConversationControllerTest extends WebTestCase
         self::assertResponseRedirects();
         $turns = $this->dispatchedTurns();
         self::assertCount(1, $turns, 'The turn goes to Messenger: the HTTP request does not wait for the model.');
-        self::assertSame('Que contient le workspace ?', $turns[0]->text);
+        self::assertSame('Que contient le workspace ?', $turns[0]->getQuestion());
         self::assertStringNotContainsString('pending', (string) $this->client->getResponse()->headers->get('Location'), 'No more URL parameter that would outlive the turn.');
         self::assertStringEndsWith('#latest', (string) $this->client->getResponse()->headers->get('Location'), 'Opened at the end of the thread, above the docked composer.');
         self::assertCount(1, self::getContainer()->get(ConversationRepository::class)->findAll());
 
         // The waiting bubble comes from the database: it is there during the turn, even after a reload…
         $this->client->followRedirect();
-        self::assertSelectorExists('#turn-'.$turns[0]->turnId);
+        self::assertSelectorExists('#turn-'.$turns[0]->getId());
         // Turbo focuses the #latest anchor it scrolls to: the anchor hands the focus on to the composer's text area
         // (assets/live/focus.js), which had it on the page before.
         self::assertSelectorExists('#latest[data-focus-after-render="message_text_0"]');
         self::assertSelectorExists('#message-form textarea#message_text_0[autofocus]');
         $this->client->reload();
-        self::assertSelectorExists('#turn-'.$turns[0]->turnId);
+        self::assertSelectorExists('#turn-'.$turns[0]->getId());
 
-        self::assertSelectorTextContains('#turn-'.$turns[0]->turnId, 'Que contient le workspace ?', 'The question shows before the worker stores it.');
+        self::assertSelectorTextContains('#turn-'.$turns[0]->getId(), 'Que contient le workspace ?', 'The question shows before the worker stores it.');
         // "This turn runs on this page" (speech_controller.js reads its bubble without a click once over): never in
         // Turbo's cached copy, whose preview or Back would say so for a turn long over.
-        self::assertSelectorExists(\sprintf('#turn-%s [data-controller="speech"][data-speech-running-value="true"][data-turbo-temporary]', $turns[0]->turnId));
+        self::assertSelectorExists(\sprintf('#turn-%s [data-controller="speech"][data-speech-running-value="true"][data-turbo-temporary]', $turns[0]->getId()));
 
         // … and disappears once the turn is finished (what the worker does).
-        self::getContainer()->get(TurnProgress::class)->finish($turns[0]->turnId, TurnStatus::Finished, from: TurnStatus::active());
+        self::getContainer()->get(TurnProgress::class)->finish($turns[0]->getId(), TurnStatus::Finished, from: TurnStatus::active());
         $this->client->reload();
-        self::assertSelectorNotExists('#turn-'.$turns[0]->turnId);
+        self::assertSelectorNotExists('#turn-'.$turns[0]->getId());
     }
 
     public function testAConversationCanStartWithAnAttachmentTitledByTheTextAlone(): void
@@ -152,7 +154,7 @@ final class ConversationControllerTest extends WebTestCase
         self::assertResponseRedirects();
         $conversation = self::getContainer()->get(ConversationRepository::class)->findAll()[0];
         self::assertSame('Résume ce fichier', $conversation->getTitle());
-        self::assertSame("Résume ce fichier\n\nAttached file: scratch/notes.txt", $this->dispatchedTurns()[0]->text);
+        self::assertSame("Résume ce fichier\n\nAttached file: scratch/notes.txt", $this->dispatchedTurns()[0]->getQuestion());
         $workspace = self::getContainer()->get(Workspace::class);
         self::assertStringEqualsFile($workspace->conversationDirectoryOf($owner, $conversation->getId()).'/notes.txt', 'Le volcan crache de la lave.');
     }
@@ -166,7 +168,7 @@ final class ConversationControllerTest extends WebTestCase
 
         self::assertResponseRedirects();
         self::assertSame('Bonjour', self::getContainer()->get(ConversationRepository::class)->findAll()[0]->getTitle());
-        self::assertSame('Bonjour', $this->dispatchedTurns()[0]->text);
+        self::assertSame('Bonjour', $this->dispatchedTurns()[0]->getQuestion());
     }
 
     public function testARefusedAttachmentCreatesNoConversation(): void
@@ -194,20 +196,6 @@ final class ConversationControllerTest extends WebTestCase
             self::assertCount(0, self::getContainer()->get(ConversationRepository::class)->findAll());
             self::assertSame([], $this->dispatchedTurns());
         }
-    }
-
-    public function testFinishingAnOlderTurnKeepsTheBubbleOfANewerOne(): void
-    {
-        $conversation = $this->conversationOf($this->user('marie@example.com'));
-        $progress = self::getContainer()->get(TurnProgress::class);
-        $progress->start($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Premier');
-        $progress->claim('0193d1a0-0000-7000-8000-000000000001');
-        $progress->start($conversation, '0193d1a0-0000-7000-8000-000000000002', 'Second');
-
-        // Turn 1 finishes while the user has already sent the next message.
-        $progress->finish('0193d1a0-0000-7000-8000-000000000001', TurnStatus::Finished);
-
-        self::assertSame(['0193d1a0-0000-7000-8000-000000000002'], array_map(static fn ($turn): string => $turn->turnId, $progress->active($conversation->getId())));
     }
 
     private function view(Conversation $conversation): TestLiveComponent
@@ -238,14 +226,51 @@ final class ConversationControllerTest extends WebTestCase
 
         $turns = $this->dispatchedTurns();
         self::assertCount(1, $turns, 'The turn goes to Messenger: the action does not wait for the model.');
-        self::assertSame('Et ensuite ?', $turns[0]->text);
-        $turn = $rendered->filter('#turn-'.$turns[0]->turnId);
+        self::assertSame('Et ensuite ?', $turns[0]->getQuestion());
+        $turn = $rendered->filter('#turn-'.$turns[0]->getId());
         self::assertCount(1, $turn, 'The running turn is a Turn child, re-rendered alone by the worker\'s signals.');
         self::assertStringContainsString('Et ensuite ?', $turn->filter('.chat-user')->text());
         self::assertSame('', $rendered->filter('textarea[name="message[text]"]')->text(), 'The form is emptied for the next message.');
         // A new text area (new id) after each send: the anchor names it, for a visit to #latest from now on.
         self::assertCount(1, $rendered->filter('textarea#message_text_1'));
         self::assertSame('message_text_1', $rendered->filter('#latest')->attr('data-focus-after-render'));
+    }
+
+    /**
+     * One turn at a time: the next message can be written while a turn runs, not sent. The button says so; a page that
+     * does not know yet (another tab, a double send) is refused by the server, its text and files kept.
+     */
+    public function testAMessageSentWhileATurnRunsIsRefusedAndNothingIsLost(): void
+    {
+        $owner = $this->user('marie@example.com');
+        $conversation = $this->conversationOf($owner);
+        $this->client->loginUser($owner);
+        $view = $this->view($conversation);
+        $send = $view->render()->crawler()->filter('#message-form button.composer-send');
+        self::assertNull($send->attr('disabled'));
+        self::assertSame('addAttribute(disabled)', $send->attr('data-loading'));
+        self::getContainer()->get(TurnRepository::class)->add($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Compte les fichiers');
+        $path = new Filesystem()->tempnam(TestFiles::directory(), 'upload');
+        new Filesystem()->dumpFile($path, 'Le volcan crache de la lave.');
+
+        $rendered = $view->submitForm(['message' => ['text' => 'Et les dossiers ?']])
+            ->call('send', files: [MessageSender::ATTACHMENTS => [new UploadedFile($path, 'notes.txt', null, null, true)]])->render()->crawler();
+
+        self::assertSame([], $this->dispatchedTurns());
+        self::assertSame('Ernest has not finished answering: wait for the answer, or stop it, before sending.', $rendered->filter('.composer-feedback[role="status"] .alert-warning')->text());
+        self::assertSame('Et les dossiers ?', $rendered->filter('textarea#message_text_0:not([disabled])')->text(), 'Still there, in the same text area.');
+        self::assertCount(1, $rendered->filter('input#attachments-0'), 'The same input: the browser gives it its files back (attachments_controller.js).');
+        self::assertSame('true', $rendered->filter('[data-controller="attachments"]')->attr('data-attachments-keep-value'));
+        self::assertFileDoesNotExist(self::getContainer()->get(Workspace::class)->conversationDirectoryOf($owner, $conversation->getId()).'/notes.txt');
+        self::assertCount(1, $rendered->filter('#turn-0193d1a0-0000-7000-8000-000000000001'), 'The page shows the turn it did not know.');
+        $send = $rendered->filter('#message-form button.composer-send');
+        self::assertNotNull($send->attr('disabled'), 'Ctrl+Enter follows it (submit_shortcut_controller.js).');
+        self::assertNull($send->attr('data-loading'), 'Live would enable it again after any request.');
+        self::assertCount(1, $rendered->filter('#message-form .composer-stop'));
+
+        self::getContainer()->get(TurnProgress::class)->finish('0193d1a0-0000-7000-8000-000000000001', TurnStatus::Finished, from: TurnStatus::active());
+        $view->call('send');
+        self::assertSame('Et les dossiers ?', $this->dispatchedTurns()[0]->getQuestion(), 'Sent as it was typed.');
     }
 
     /**
@@ -303,8 +328,8 @@ final class ConversationControllerTest extends WebTestCase
         $turns = $this->dispatchedTurns();
         self::assertCount(1, $turns);
         // In the request's language (the session's, set at login: English here, loginUser() sets none).
-        self::assertSame("Résume ce fichier\n\nAttached file: scratch/Expose.txt", $turns[0]->text, 'With the path the model uses.');
-        self::assertSame([], $turns[0]->attachments, 'A text file is only named.');
+        self::assertSame("Résume ce fichier\n\nAttached file: scratch/Expose.txt", $turns[0]->getQuestion(), 'With the path the model uses.');
+        self::assertSame([], $turns[0]->getAttachments(), 'A text file is only named.');
     }
 
     /**
@@ -327,8 +352,8 @@ final class ConversationControllerTest extends WebTestCase
 
         $turns = $this->dispatchedTurns();
         self::assertCount(1, $turns);
-        self::assertSame("Explique ce cours\n\nAttached file: scratch/cours.jpg\nAttached file: scratch/exercices.pdf", $turns[0]->text);
-        self::assertSame(['scratch/cours.jpg', 'scratch/exercices.pdf'], $turns[0]->attachments);
+        self::assertSame("Explique ce cours\n\nAttached file: scratch/cours.jpg\nAttached file: scratch/exercices.pdf", $turns[0]->getQuestion());
+        self::assertSame(['scratch/cours.jpg', 'scratch/exercices.pdf'], $turns[0]->getAttachments());
         $kept = self::getContainer()->get(Workspace::class)->conversationDirectoryOf($owner, $conversation->getId()).'/cours.jpg';
         self::assertStringNotContainsString('GPS', $filesystem->readFile($kept));
         $size = getimagesize($kept);
@@ -475,8 +500,8 @@ final class ConversationControllerTest extends WebTestCase
         self::assertSame('Ernest answered.', $status->text());
         self::assertStringContainsString('visually-hidden', (string) $status->attr('class'), 'Idle: no badge on screen.');
 
-        $progress = self::getContainer()->get(TurnProgress::class);
-        $progress->start($conversation, '0193d1a0-0000-7000-8000-000000000002', 'Et ensuite ?');
+        $turns = self::getContainer()->get(TurnRepository::class);
+        $turns->add($conversation, '0193d1a0-0000-7000-8000-000000000002', 'Et ensuite ?');
         $status = $this->view($conversation)->render()->crawler()->filter('#message-form .composer-status[role="status"]');
         self::assertSame('Ernest is thinking…', trim($status->text()));
         self::assertStringNotContainsString('visually-hidden', (string) $status->attr('class'), 'A turn runs: the badge.');
@@ -947,10 +972,11 @@ final class ConversationControllerTest extends WebTestCase
         // The same text in a running turn is never drawn (an unclosed block cannot be, and the bubble re-renders every
         // 200 ms): every block a skeleton, its code under "Show the code"
         $progress = self::getContainer()->get(TurnProgress::class);
-        $progress->start($conversation, '0193d1a0-0000-7000-8000-000000000004', 'Encore ?');
-        $progress->claim('0193d1a0-0000-7000-8000-000000000004');
+        $turns = self::getContainer()->get(TurnRepository::class);
+        $turns->add($conversation, '0193d1a0-0000-7000-8000-000000000004', 'Encore ?');
+        $turns->claim('0193d1a0-0000-7000-8000-000000000004');
         $store->save($store->load($conversation->getId())->with(Message::ofUser('Encore ?'))->with(Message::ofAssistant($diagram."\n\n```math\nx^2\n```")));
-        $progress->begin('0193d1a0-0000-7000-8000-000000000004', 6);
+        $turns->begin('0193d1a0-0000-7000-8000-000000000004', 6);
         $progress->text('0193d1a0-0000-7000-8000-000000000004', "Et une carte :\n\n```map\nframe: France\npoint: Lyon");
         $running = $this->view($conversation)->render()->crawler()->filter('#turn-0193d1a0-0000-7000-8000-000000000004');
         self::assertSame(['mermaid-writing-0-2', 'math-writing-0-3'], $running->filter('.chat-text:not(.chat-partial) [data-answer-pending] > details')->each(static fn (Crawler $code): ?string => $code->attr('id')), 'The stored text of the running turn: ids by the part\'s place, kept across re-renders.');
@@ -991,9 +1017,10 @@ final class ConversationControllerTest extends WebTestCase
             Message::ofToolCall($grep, 'b.txt:1:brut 100'),
         ]));
         $progress = self::getContainer()->get(TurnProgress::class);
-        $progress->start($conversation, '0193d1a0-0000-7000-8000-000000000002', 'Le brut ?');
-        $progress->claim('0193d1a0-0000-7000-8000-000000000002');
-        $progress->begin('0193d1a0-0000-7000-8000-000000000002', 2);
+        $turns = self::getContainer()->get(TurnRepository::class);
+        $turns->add($conversation, '0193d1a0-0000-7000-8000-000000000002', 'Le brut ?');
+        $turns->claim('0193d1a0-0000-7000-8000-000000000002');
+        $turns->begin('0193d1a0-0000-7000-8000-000000000002', 2);
         $progress->text('0193d1a0-0000-7000-8000-000000000002', 'Le brut est de');
         // A call of the current round, announced and not stored yet.
         $progress->toolAnnounced('0193d1a0-0000-7000-8000-000000000002', 'tool-live', new ToolCall('call_9', 'run_command', ['command' => 'grep -c brut scratch/b.txt']));
@@ -1039,9 +1066,10 @@ final class ConversationControllerTest extends WebTestCase
         $owner = $this->user('marie@example.com');
         $conversation = $this->conversationOf($owner);
         $progress = self::getContainer()->get(TurnProgress::class);
-        $progress->start($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Secret ?');
-        $progress->claim('0193d1a0-0000-7000-8000-000000000001');
-        $progress->begin('0193d1a0-0000-7000-8000-000000000001', 0);
+        $turns = self::getContainer()->get(TurnRepository::class);
+        $turns->add($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Secret ?');
+        $turns->claim('0193d1a0-0000-7000-8000-000000000001');
+        $turns->begin('0193d1a0-0000-7000-8000-000000000001', 0);
         $progress->text('0193d1a0-0000-7000-8000-000000000001', 'Le secret est');
         $paul = $this->user('paul@example.com');
         // Live props are signed: Paul replays Marie's component, rendered for her.
@@ -1057,10 +1085,10 @@ final class ConversationControllerTest extends WebTestCase
     }
 
     /**
-     * The composer's Stop button (Escape clicks it) shows only while a turn runs or waits, and stops them
-     * all. A queued turn leaves the page at once; the running one ends on the worker's side, the composer says so.
+     * The composer's Stop button (Escape clicks it) shows only while a turn runs or waits. The running turn ends on the
+     * worker's side, the composer says so.
      */
-    public function testStopEndsTheQueuedTurnAtOnceAndAsksTheRunningOneToStop(): void
+    public function testStopAsksTheRunningTurnToStop(): void
     {
         $owner = $this->user('marie@example.com');
         $conversation = $this->conversationOf($owner);
@@ -1068,11 +1096,10 @@ final class ConversationControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/conversations/'.$conversation->getId());
         self::assertCount(0, $crawler->filter('#message-form .composer-stop'), 'Idle: no Stop button.');
 
-        $progress = self::getContainer()->get(TurnProgress::class);
-        $progress->start($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Compte les fichiers');
-        $progress->claim('0193d1a0-0000-7000-8000-000000000001');
-        $progress->begin('0193d1a0-0000-7000-8000-000000000001', 0);
-        $progress->start($conversation, '0193d1a0-0000-7000-8000-000000000002', 'Et les dossiers ?');
+        $turns = self::getContainer()->get(TurnRepository::class);
+        $turns->add($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Compte les fichiers');
+        $turns->claim('0193d1a0-0000-7000-8000-000000000001');
+        $turns->begin('0193d1a0-0000-7000-8000-000000000001', 0);
 
         $view = $this->view($conversation);
         $stop = $view->render()->crawler()->filter('#message-form button.composer-stop[data-live-action-param="stop"]');
@@ -1087,16 +1114,31 @@ final class ConversationControllerTest extends WebTestCase
 
         $rendered = $view->call('stop')->render()->crawler();
 
-        self::assertTrue($progress->stopRequested('0193d1a0-0000-7000-8000-000000000001'), 'The worker will stop the running turn (TurnRunner).');
-        self::assertTrue($progress->stopRequested('0193d1a0-0000-7000-8000-000000000002'), 'And skip the queued one if it picks it up meanwhile.');
-        self::assertSame(['0193d1a0-0000-7000-8000-000000000001'], array_map(static fn ($turn): string => $turn->turnId, $progress->active($conversation->getId())), 'The queued turn leaves the page at once.');
-        $turns = self::getContainer()->get(TurnRepository::class);
-        self::assertSame([TurnStatus::Running, TurnStatus::Stopped], [$turns->get('0193d1a0-0000-7000-8000-000000000001')?->getStatus(), $turns->get('0193d1a0-0000-7000-8000-000000000002')?->getStatus()], 'The queued turn has ended, never to be taken by a worker.');
+        self::assertSame(TurnFailure::STOPPED, $turns->stopKind('0193d1a0-0000-7000-8000-000000000001'), 'The worker will stop the turn (TurnRunner).');
         self::assertCount(1, $rendered->filter('#turn-0193d1a0-0000-7000-8000-000000000001'), 'The running turn stays until the worker ends it.');
-        self::assertCount(0, $rendered->filter('#turn-0193d1a0-0000-7000-8000-000000000002'));
         self::assertSame('Stopping…', trim($rendered->filter('#message-form .composer-status')->text()), 'The composer says the turn is stopping.');
         self::assertCount(0, $rendered->filter('#message-form .composer-stop'), 'No second click.');
-        self::assertNull($progress->lastFailure($conversation->getId()), 'A stopped queued turn is not a failure.');
+        self::assertNotNull($rendered->filter('#message-form .composer-send')->attr('disabled'), 'Still one turn at a time.');
+    }
+
+    /**
+     * No worker took it yet: it ends at once, without a failure note, and the next message can be sent.
+     */
+    public function testStopEndsAQueuedTurnAtOnce(): void
+    {
+        $owner = $this->user('marie@example.com');
+        $conversation = $this->conversationOf($owner);
+        $this->client->loginUser($owner);
+        $turns = self::getContainer()->get(TurnRepository::class);
+        $turns->add($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Compte les fichiers');
+        $view = $this->view($conversation);
+
+        $rendered = $view->call('stop')->render()->crawler();
+
+        self::assertSame(TurnStatus::Stopped, $turns->get('0193d1a0-0000-7000-8000-000000000001')?->getStatus(), 'Never to be taken by a worker.');
+        self::assertCount(0, $rendered->filter('#turn-0193d1a0-0000-7000-8000-000000000001'));
+        self::assertNull(self::getContainer()->get(TurnProgress::class)->lastFailure($conversation->getId()), 'Not a failure.');
+        self::assertNull($rendered->filter('#message-form .composer-send')->attr('disabled'));
     }
 
     /**
@@ -1108,7 +1150,7 @@ final class ConversationControllerTest extends WebTestCase
         $conversation = $this->conversationOf($owner);
         $store = self::getContainer()->get('ai.message_store.doctrine.dbal.conversations');
         $closing = Message::ofAssistant('[Note du harness : arrêté]');
-        $closing->getMetadata()->add(\App\Chat\FailedTurn::METADATA_KEY, \App\Chat\TurnFailure::STOPPED);
+        $closing->getMetadata()->add(\App\Chat\FailedTurn::METADATA_KEY, TurnFailure::STOPPED);
         $store->save(MessageBag::forId($conversation->getId(), Message::ofUser('Compte les fichiers'), $closing));
         $this->client->loginUser($owner);
 
@@ -1124,9 +1166,10 @@ final class ConversationControllerTest extends WebTestCase
         $owner = $this->user('marie@example.com');
         $conversation = $this->conversationOf($owner);
         $progress = self::getContainer()->get(TurnProgress::class);
-        $progress->start($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Question perdue');
-        $progress->claim('0193d1a0-0000-7000-8000-000000000001');
-        $progress->finish('0193d1a0-0000-7000-8000-000000000001', TurnStatus::Failed, new \App\Chat\TurnFailure(\App\Chat\TurnFailure::FAILED, 'Question perdue'));
+        $turns = self::getContainer()->get(TurnRepository::class);
+        $turns->add($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Question perdue');
+        $turns->claim('0193d1a0-0000-7000-8000-000000000001');
+        $progress->finish('0193d1a0-0000-7000-8000-000000000001', TurnStatus::Failed, TurnFailure::FAILED);
         $this->client->loginUser($owner);
 
         $crawler = $this->client->request('GET', '/conversations/'.$conversation->getId());

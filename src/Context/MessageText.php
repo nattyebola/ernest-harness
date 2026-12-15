@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Context;
 
+use App\Chat\TurnRetry;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\SystemMessage;
@@ -35,6 +36,8 @@ final class MessageText
     {
         return match (true) {
             // Labels for the summarizer model, not for a human: neutral, in English.
+            // A guard's retry is a user message too: the summary must not report it as something the user asked.
+            null !== TurnRetry::guardOf($message) => 'Harness check',
             $message instanceof UserMessage => 'User',
             $message instanceof AssistantMessage => 'Assistant',
             $message instanceof ToolCallMessage => 'Tool',

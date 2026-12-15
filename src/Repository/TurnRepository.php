@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Chat\ChoiceAnswers;
 use App\Chat\TurnFailure;
 use App\Chat\TurnStatus;
 use App\Entity\Conversation;
 use App\Entity\Turn;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
@@ -35,12 +37,29 @@ class TurnRepository extends ServiceEntityRepository
     }
 
     /**
-     * A new message: its turn waits for a worker.
+     * A new message: its turn waits for a worker. False when the conversation already has a turn queued or running:
+     * the partial unique index decides between two sends at the same moment (the later one waits for the other's
+     * transaction, then gives way). SQL rather than persist(): a refused flush would close the entity manager, and the
+     * transaction with it. The conversation's row must be there already.
+     *
+     * @param list<string> $attachments the photos and PDFs joined to the question
      */
-    public function add(Conversation $conversation, string $turnId, string $question): void
+    public function add(Conversation $conversation, string $turnId, string $question, ?ChoiceAnswers $answers = null, array $attachments = []): bool
     {
-        $this->getEntityManager()->persist(new Turn($turnId, $conversation, $question));
-        $this->getEntityManager()->flush();
+        return 1 === $this->getEntityManager()->getConnection()->executeStatement(
+            'INSERT INTO turn (id, conversation_id, status, question, answers, attachments, queued_at)
+                VALUES (:id, :conversation, :status, :question, :answers, :attachments, :now) ON CONFLICT DO NOTHING',
+            [
+                'id' => $turnId,
+                'conversation' => $conversation->getId(),
+                'status' => TurnStatus::Queued->value,
+                'question' => $question,
+                'answers' => $answers?->toMetadata(),
+                'attachments' => $attachments,
+                'now' => $this->clock->now(),
+            ],
+            ['conversation' => UuidType::NAME, 'answers' => Types::JSON, 'attachments' => Types::JSON, 'now' => Types::DATETIMETZ_IMMUTABLE],
+        );
     }
 
     public function get(string $turnId): ?Turn
@@ -53,34 +72,19 @@ class TurnRepository extends ServiceEntityRepository
     }
 
     /**
-     * Queued or running, oldest first.
-     *
-     * @return list<Turn>
+     * The conversation's turn queued or running, if any: one at most (index turn_one_active).
      */
-    public function active(Uuid $conversationId): array
+    public function active(Uuid $conversationId): ?Turn
     {
-        return $this->many($this->ofConversation($conversationId)
-            ->andWhere('t.status IN (:active)')
-            ->setParameter('active', array_map(static fn (TurnStatus $status): string => $status->value, TurnStatus::active()))
-            ->orderBy('t.queuedAt')
-            ->addOrderBy('t.id'));
+        return $this->one($this->activeOf($conversationId));
     }
 
     /**
-     * Whether a turn of the conversation sent before this one is running and alive (beaten since $aliveSince): this
-     * one must wait for it, whichever worker got the conversation's lock first (AgentTurnHandler). A dead one is
-     * not waited for: nothing would end it while every worker waits (OrphanTurnReaper runs between messages).
+     * The same, its row locked until the end of the transaction: no worker takes it meanwhile (ConversationDeleter).
      */
-    public function hasLiveTurnBefore(Uuid $conversationId, string $turnId, \DateTimeImmutable $queuedAt, \DateTimeImmutable $aliveSince): bool
+    public function lockActive(Uuid $conversationId): ?Turn
     {
-        return $this->countActive($this->ofConversation($conversationId)
-            ->andWhere('t.status = :running')
-            ->andWhere('t.heartbeatAt >= :aliveSince')
-            ->andWhere('t.queuedAt < :queuedAt OR (t.queuedAt = :queuedAt AND t.id < :id)')
-            ->setParameter('running', TurnStatus::Running->value)
-            ->setParameter('aliveSince', $aliveSince, Types::DATETIMETZ_IMMUTABLE)
-            ->setParameter('queuedAt', $queuedAt, Types::DATETIMETZ_IMMUTABLE)
-            ->setParameter('id', $turnId)) > 0;
+        return $this->one($this->activeOf($conversationId), LockMode::PESSIMISTIC_WRITE);
     }
 
     /**
@@ -128,6 +132,18 @@ class TurnRepository extends ServiceEntityRepository
     }
 
     /**
+     * Why the turn must stop: TurnFailure::STOPPED or MODEL_OFF once a stop was asked, null before. FAILED once the turn
+     * ended without its worker, or is gone: OrphanTurnReaper took a worker frozen for too long for a dead one and wrote
+     * its verdict, so the worker stops rather than call the model again for a turn already over.
+     */
+    public function stopKind(string $turnId): ?string
+    {
+        $turn = $this->get($turnId);
+
+        return $turn?->getStatus()->isActive() ? $turn->getStopRequested() : TurnFailure::FAILED;
+    }
+
+    /**
      * The first stop asked is kept (TurnFailure::STOPPED or MODEL_OFF).
      */
     public function requestStop(string $turnId, string $kind): void
@@ -143,20 +159,25 @@ class TurnRepository extends ServiceEntityRepository
      * Ends the turn if it is still in one of these statuses. False when it already ended (or was never there): a
      * worker finishing late after the reaper took its turn for an orphan, a stop racing a pickup.
      *
-     * @param list<TurnStatus> $from
+     * @param ?string                 $failure     a TurnFailure kind, null when it answered
+     * @param list<TurnStatus>        $from
+     * @param \DateTimeImmutable|null $silentSince only if its worker gave no sign of life since then: one that beats
+     *                                             again meanwhile keeps its turn
      */
-    public function finish(string $turnId, TurnStatus $status, ?TurnFailure $failure, array $from = [TurnStatus::Running]): bool
+    public function finish(string $turnId, TurnStatus $status, ?string $failure = null, array $from = [TurnStatus::Running], ?\DateTimeImmutable $silentSince = null): bool
     {
-        return 1 === $this->change($turnId, $from)
+        $change = $this->change($turnId, $from)
             ->set('t.status', ':status')
             ->set('t.finishedAt', ':now')
             ->set('t.failure', ':failure')
-            ->set('t.failureQuestion', ':question')
             ->setParameter('status', $status->value)
             ->setParameter('now', $this->clock->now(), Types::DATETIMETZ_IMMUTABLE)
-            ->setParameter('failure', $failure?->kind)
-            ->setParameter('question', $failure?->question)
-            ->getQuery()->execute();
+            ->setParameter('failure', $failure);
+        if ($silentSince instanceof \DateTimeImmutable) {
+            $change->andWhere('t.heartbeatAt < :limit')->setParameter('limit', $silentSince, Types::DATETIMETZ_IMMUTABLE);
+        }
+
+        return 1 === $change->getQuery()->execute();
     }
 
     /**
@@ -269,12 +290,17 @@ class TurnRepository extends ServiceEntityRepository
      */
     public function conversationsActiveOn(string $connector): array
     {
-        $conversations = [];
-        foreach ($this->many($this->activeWithConversation()->addSelect('c')->andWhere('c.connector = :connector')->setParameter('connector', $connector)) as $turn) {
-            $conversations[$turn->getConversation()->getId()->toRfc4122()] = $turn->getConversation();
-        }
+        return array_map(
+            static fn (Turn $turn): Conversation => $turn->getConversation(),
+            $this->many($this->activeWithConversation()->addSelect('c')->andWhere('c.connector = :connector')->setParameter('connector', $connector)),
+        );
+    }
 
-        return array_values($conversations);
+    private function activeOf(Uuid $conversationId): QueryBuilder
+    {
+        return $this->ofConversation($conversationId)
+            ->andWhere('t.status IN (:active)')
+            ->setParameter('active', array_map(static fn (TurnStatus $status): string => $status->value, TurnStatus::active()));
     }
 
     private function ofConversation(Uuid $conversationId): QueryBuilder
@@ -312,9 +338,13 @@ class TurnRepository extends ServiceEntityRepository
             ->setParameter('from', array_map(static fn (TurnStatus $status): string => $status->value, $from));
     }
 
-    private function one(QueryBuilder $query): ?Turn
+    private function one(QueryBuilder $query, ?LockMode $lock = null): ?Turn
     {
-        $turn = $query->setMaxResults(1)->getQuery()->setHint(Query::HINT_REFRESH, true)->getOneOrNullResult();
+        $query = $query->setMaxResults(1)->getQuery()->setHint(Query::HINT_REFRESH, true);
+        if ($lock instanceof LockMode) {
+            $query->setLockMode($lock);
+        }
+        $turn = $query->getOneOrNullResult();
 
         return $turn instanceof Turn ? $turn : null;
     }

@@ -4,9 +4,9 @@
 {% block title %}{{ 'nav.admin_failures'|trans }} · {{ parent() }}{% endblock %}
 
 {#
-    The messages the worker could not handle (FailureController, FailedMessages): read and
-    deleted, never retried, never their content (a turn carries its question). A list rather than a table: an error's
-    message is long, a table would scroll sideways on a phone.
+    The messages the worker could not handle (FailureController, FailedMessages): read and deleted, never retried,
+    never their content. A list rather than a table: an error's message is long, a table would scroll sideways on a
+    phone.
 #}
 {% block section_body %}
 <div class="admin-failures-actions d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

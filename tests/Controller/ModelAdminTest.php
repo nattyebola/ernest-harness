@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
-use App\Chat\TurnProgress;
 use App\Entity\Connector;
 use App\Entity\Conversation;
 use App\Entity\User;
@@ -12,6 +11,7 @@ use App\Model\ConnectorBackends;
 use App\Model\ConnectorType;
 use App\Model\ModelAvailability;
 use App\Model\ModelCatalog;
+use App\Repository\TurnRepository;
 use App\Repository\UserRepository;
 use App\Tests\MockOllama;
 use App\Tests\UsesConnectors;
@@ -334,7 +334,7 @@ final class ModelAdminTest extends WebTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($conversation);
         $entityManager->flush();
-        self::getContainer()->get(TurnProgress::class)->start($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Question');
+        self::getContainer()->get(TurnRepository::class)->add($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Question');
         $this->client->loginUser($this->user('admin@example.com', admin: true));
         $crawler = $this->client->request('GET', '/admin/connectors?connector='.$this->paid);
         $form = $crawler->filter('#connector-'.$this->paid.' form[action$="/delete"]');

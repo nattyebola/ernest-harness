@@ -4,18 +4,26 @@ declare(strict_types=1);
 
 namespace App\Tests\Chat;
 
+use App\Chat\ConversationDeleter;
 use App\Chat\LivePublisher;
-use App\Chat\TurnProgress;
+use App\Chat\OrphanTurnReaper;
 use App\Chat\TurnQueue;
 use App\Chat\TurnQueuePublisher;
 use App\Chat\TurnStopper;
 use App\Entity\Conversation;
 use App\Entity\User;
+use App\Repository\ConversationRepository;
+use App\Repository\TurnRepository;
 use App\Tests\UsesConnectors;
+use App\Tool\SandboxSessions;
 use App\User\UserManager;
+use App\Voice\TurnSpeech;
+use App\Workspace\Workspace;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
+use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
 use Symfony\Component\Mercure\MockHub;
 use Symfony\Component\Mercure\Update;
@@ -52,42 +60,23 @@ final class TurnQueueTest extends KernelTestCase
         $entityManager->flush();
         // Three users each send a question: a, then b, then c.
         foreach ($this->conversations as $name => $conversation) {
-            $this->progress()->start($conversation, $this->turn($name), 'Question '.$name);
+            $this->turns()->add($conversation, $this->turn($name), 'Question '.$name);
         }
     }
 
     public function testEachWaitingTurnKnowsHowManyPassBeforeIt(): void
     {
-        self::assertSame(0, $this->queue()->placeOf($this->turn('a'))['ahead'] ?? null);
-        self::assertSame(2, $this->queue()->placeOf($this->turn('c'))['ahead'] ?? null);
+        self::assertSame(0, $this->queue()->placeOf($this->turn('a')));
+        self::assertSame(2, $this->queue()->placeOf($this->turn('c')));
 
         // A worker takes a: it runs, b and c stay behind it.
-        self::assertTrue($this->progress()->claim($this->turn('a')));
+        self::assertTrue($this->turns()->claim($this->turn('a')));
 
         self::assertNull($this->queue()->placeOf($this->turn('a')), 'Taken by a worker: no longer waiting.');
-        self::assertSame(1, $this->queue()->placeOf($this->turn('b'))['ahead'] ?? null, 'The running turn goes first.');
-        self::assertSame(2, $this->queue()->placeOf($this->turn('c'))['ahead'] ?? null);
+        self::assertSame(1, $this->queue()->placeOf($this->turn('b')), 'The running turn goes first.');
+        self::assertSame(2, $this->queue()->placeOf($this->turn('c')));
         self::assertNull($this->queue()->placeOf('0193d1a0-0000-7000-8000-0000000000ff'));
-    }
-
-    /**
-     * A second question of a conversation waits for its first one, and its bubble says so rather than "1 request
-     * ahead of yours".
-     */
-    public function testASecondQuestionKnowsItWaitsForItsOwnConversation(): void
-    {
-        self::assertTrue($this->progress()->claim($this->turn('a')));
-        $this->progress()->start($this->conversations['a'], $this->turn('d'), 'Seconde question a');
-
-        self::assertSame(['ahead' => 1, 'own' => 0], $this->queue()->placeOf($this->turn('b')));
-        self::assertSame(['ahead' => 3, 'own' => 1], $this->queue()->placeOf($this->turn('d')), 'a runs, b and c were sent before it.');
-
-        $translator = self::getContainer()->get(TranslatorInterface::class);
-        $queued = static fn (int $ahead, int $own): string => $translator->trans('chat.queued', ['ahead' => $ahead, 'own' => $own, 'others' => $ahead - $own], locale: 'fr');
-        self::assertSame('En attente : 1 demande passe avant la vôtre', $queued(1, 0));
-        self::assertSame('En attente de la fin de votre question précédente', $queued(1, 1));
-        self::assertSame('En attente de la fin de votre question précédente et de 2 autres demandes', $queued(3, 1));
-        self::assertSame('En attente de la fin de vos 2 questions précédentes et d’une autre demande', $queued(3, 2));
+        self::assertSame('En attente : 1 demande passe avant la vôtre', self::getContainer()->get(TranslatorInterface::class)->trans('chat.queued', ['ahead' => 1], locale: 'fr'));
     }
 
     /**
@@ -100,8 +89,36 @@ final class TurnQueueTest extends KernelTestCase
         self::assertTrue($stopper->stop($this->conversations['b']));
 
         self::assertNull($this->queue()->placeOf($this->turn('b')));
-        self::assertSame(1, $this->queue()->placeOf($this->turn('c'))['ahead'] ?? null, 'Only a passes before it now.');
-        self::assertFalse($this->progress()->claim($this->turn('b')), 'A worker that picks its message up skips it.');
+        self::assertSame(1, $this->queue()->placeOf($this->turn('c')), 'Only a passes before it now.');
+        self::assertFalse($this->turns()->claim($this->turn('b')), 'A worker that picks its message up skips it.');
+    }
+
+    public function testDeletingAQueuedConversationMovesTheOthersUp(): void
+    {
+        $container = self::getContainer();
+        $hub = new MockHub('http://hub', new StaticTokenProvider('jwt'), function (Update $update): string {
+            $this->published[] = $update;
+
+            return 'id';
+        });
+        $deleter = new ConversationDeleter(
+            $container->get(ConversationRepository::class),
+            $this->turns(),
+            $container->get(OrphanTurnReaper::class),
+            $container->get(EntityManagerInterface::class),
+            $container->get(MessageStoreInterface::class),
+            $container->get(Workspace::class),
+            $container->get(Filesystem::class),
+            $container->get(SandboxSessions::class),
+            $container->get(TurnSpeech::class),
+            new TurnQueuePublisher($this->queue(), new LivePublisher($hub, new NullLogger())),
+        );
+
+        $deleter->delete($this->conversations['b']);
+
+        self::assertSame(1, $this->queue()->placeOf($this->turn('c')));
+        self::assertCount(2, $this->published, 'The bubbles of a and c show their place again.');
+        self::assertStringContainsString('#turn-'.$this->turn('c'), $this->published[1]->getData());
     }
 
     public function testWhenAWorkerTakesATurnEveryWaitingBubbleMovesUp(): void
@@ -111,7 +128,7 @@ final class TurnQueueTest extends KernelTestCase
 
             return 'id';
         });
-        self::assertTrue($this->progress()->claim($this->turn('a')));
+        self::assertTrue($this->turns()->claim($this->turn('a')));
 
         new TurnQueuePublisher($this->queue(), new LivePublisher($hub, new NullLogger()))->started($this->conversations['a'], $this->turn('a'));
 
@@ -136,8 +153,8 @@ final class TurnQueueTest extends KernelTestCase
         return self::getContainer()->get(TurnQueue::class);
     }
 
-    private function progress(): TurnProgress
+    private function turns(): TurnRepository
     {
-        return self::getContainer()->get(TurnProgress::class);
+        return self::getContainer()->get(TurnRepository::class);
     }
 }

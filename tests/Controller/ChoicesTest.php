@@ -7,8 +7,10 @@ namespace App\Tests\Controller;
 use App\Chat\ChoiceAnswers;
 use App\Chat\TurnMarker;
 use App\Entity\Conversation;
+use App\Entity\Turn;
 use App\Entity\User;
 use App\Message\AgentTurn;
+use App\Repository\TurnRepository;
 use App\Tests\UsesConnectors;
 use App\User\UserManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -118,11 +120,13 @@ final class ChoicesTest extends WebTestCase
     }
 
     /**
-     * @return list<AgentTurn> turns queued since the test began
+     * @return list<Turn> turns queued since the test began
      */
     private function turns(): array
     {
-        return array_values(array_filter(array_map(static fn (\Symfony\Component\Messenger\Envelope $envelope): object => $envelope->getMessage(), self::getQueuedMessages('async')), static fn (object $message): bool => $message instanceof AgentTurn));
+        self::assertQueuedMessageCount(\count($turns = self::getContainer()->get(TurnRepository::class)->findAll()), 'async', AgentTurn::class);
+
+        return $turns;
     }
 
     public function testTheLastAnswerShowsItsQuestionsAsAFormAndItsFigureAsAnImage(): void
@@ -167,8 +171,8 @@ final class ChoicesTest extends WebTestCase
 
         $turns = $this->turns();
         self::assertCount(1, $turns);
-        self::assertSame("1. No\n2. 4, 10 — because they end in 0, 2, 4…", $turns[0]->text);
-        $answers = ChoiceAnswers::fromMetadata($turns[0]->answers);
+        self::assertSame("1. No\n2. 4, 10 — because they end in 0, 2, 4…", $turns[0]->getQuestion());
+        $answers = $turns[0]->getAnswers();
         self::assertInstanceOf(ChoiceAnswers::class, $answers);
         self::assertSame($asked[1]->getId()->toRfc4122(), $answers->asked);
         self::assertSame([['chosen' => [1], 'other' => ''], ['chosen' => [0, 2], 'other' => "because they\nend in 0, 2, 4…"]], $answers->answers);
@@ -185,7 +189,7 @@ final class ChoicesTest extends WebTestCase
         [$conversation, $answer] = $asked;
         $store = self::getContainer()->get(MessageStoreInterface::class);
         $bag = $store->load($conversation->getId());
-        $store->save($bag->with(TurnMarker::question($turns[0]->text, $turns[0]->turnId, $answers)));
+        $store->save($bag->with(TurnMarker::question($turns[0]->getQuestion(), $turns[0]->getId(), $answers)));
         $crawler = $this->form([$conversation, $answer], open: false)->render()->crawler();
         self::assertSame(['1'], $crawler->filter('fieldset.chat-choices')->eq(0)->filter('input:checked')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
         self::assertSame(['0', '2'], $crawler->filter('fieldset.chat-choices')->eq(1)->filter('input:checked')->each(static fn (Crawler $input): string => (string) $input->attr('value')));
@@ -207,7 +211,7 @@ final class ChoicesTest extends WebTestCase
         $this->form($asked)->call('choose', ['option' => 1]);
         $turns = $this->turns();
         self::assertCount(1, $turns);
-        self::assertSame('Spanish', $turns[0]->text);
+        self::assertSame('Spanish', $turns[0]->getQuestion());
     }
 
     public function testNothingChosenOrAForgedValueSendsNothing(): void
@@ -221,7 +225,7 @@ final class ChoicesTest extends WebTestCase
         $this->form($asked)->set('chosen.0', ['0', '1'])->set('chosen.1', ['9'])->set('others.0', 'mine')->call('answer');
         $turns = $this->turns();
         self::assertCount(1, $turns);
-        self::assertSame("1. Yes\n2. (no answer)", $turns[0]->text);
+        self::assertSame("1. Yes\n2. (no answer)", $turns[0]->getQuestion());
     }
 
     public function testQuestionsPassedOverAreFrozenAndRefused(): void
@@ -236,6 +240,25 @@ final class ChoicesTest extends WebTestCase
         $form = $this->form($asked)->set('chosen.0', '0')->call('answer');
         self::assertCount(0, $this->turns());
         self::assertStringContainsString('no longer wait for an answer', $form->render()->crawler()->filter('.chat-choices-feedback')->text());
+    }
+
+    /**
+     * A message sent from another tab right before: its turn may fail and leave the questions open, so the answers are
+     * kept, only the sending is refused.
+     */
+    public function testAnswersSentWhileATurnRunsAreRefused(): void
+    {
+        $asked = $this->conversation(self::QUIZ);
+        $form = $this->form($asked)->set('chosen.0', '0');
+        self::getContainer()->get(TurnRepository::class)->add($asked[0], '019a0000-0000-7000-8000-000000000002', 'Never mind');
+
+        $form->call('answer');
+        $crawler = $form->render()->crawler();
+
+        self::assertQueuedMessageCount(0, 'async', AgentTurn::class);
+        self::assertStringContainsString('has not finished answering', $crawler->filter('.chat-choices-feedback')->text());
+        self::assertStringContainsString('"chosen":["0",[]]', (string) $crawler->filter('[data-live-props-value]')->attr('data-live-props-value'), 'What was ticked stays.');
+        self::assertCount(1, $crawler->filter('.chat-choices-submit'), 'To be sent again once the turn ended.');
     }
 
     public function testAnotherAccountCannotAnswer(): void

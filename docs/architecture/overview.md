@@ -96,12 +96,11 @@ sequenceDiagram
     participant S as sandbox
 
     B->>P: LiveAction NewConversation::send or ConversationView::send
-    P->>D: MessageSender::send: one transaction, turn row (queued) + AgentTurn message
+    P->>D: MessageSender::send: one transaction, conversation, turn row (queued), AgentTurn message
     P-->>B: redirect, or re-rendered ConversationView with the question
     B->>H: SSE subscription (private topic, JWT cookie)
     D->>W: AgentTurn delivered
     W->>D: claim the turn (queued -> running), stop check, availability
-    W->>V: conversation lock
     loop each model call
         W->>D: heartbeat
         W->>H: live_render signal (turn, context, files)
@@ -127,10 +126,10 @@ sequenceDiagram
 ```
 
 1. The first message goes through the Live Component `NewConversation::send()` (it creates the conversation, then
-   redirects to it), the next ones through `ConversationView::send()`. Both check the sharing limits and the
-   `chat_turns` rate limiter, then call `Chat\MessageSender::send()`, which writes the `turn` row and dispatches
-   `Message\AgentTurn` in one transaction.
-2. The worker's `MessageHandler\AgentTurnHandler` claims the turn, takes the conversation lock and runs it through
+   redirects to it), the next ones through `ConversationView::send()`. Both ask
+   `Chat\MessageSender::refusal()` (a turn still active, the sharing limits, the `chat_turns` rate limiter), then call
+   `send()`, which writes the conversation, its `turn` row and the `Message\AgentTurn` message in one transaction.
+2. The worker's `MessageHandler\AgentTurnHandler` claims the turn and runs it through
    `Chat\TurnRunner` with a `LiveTurnObserver` ([worker.md](worker.md)).
 3. The observer writes the turn's progress (`Chat\TurnProgress`) and `Chat\LivePublisher` publishes a private Turbo
    Stream `live_render` signal: the ids of the Live Components to re-render, never HTML. The browser
@@ -150,7 +149,7 @@ would hold a FrankenPHP thread and die with the connection (a phone going to sle
 | Namespace | Content |
 |---|---|
 | `Attachment/` | Photos and PDFs joined to a question: reduction (`PhotoReducer`), description, sending them to the model (`AttachmentsInputProcessor`, `AttachmentNormalizer`) |
-| `Chat/` | Turn plumbing: `MessageSender`, `TurnRunner`, `TurnProgress`, `TurnHeartbeat`, `TurnStopper`, `OrphanTurnReaper`, `LivePublisher`, `ConversationLocks`, `TranscriptBuilder`, `ConversationSearch`, `ConversationDeleter`; guards in `Chat/Guard/` |
+| `Chat/` | Turn plumbing: `MessageSender`, `TurnRunner`, `TurnProgress`, `TurnHeartbeat`, `TurnStopper`, `TurnCloser`, `OrphanTurnReaper`, `LivePublisher`, `TranscriptBuilder`, `ConversationSearch`, `ConversationDeleter`; guards in `Chat/Guard/` |
 | `Clock/` | `UninterruptedClock` (sleeps that survive SIGALRM), localized dates |
 | `Command/` | Console commands: `agent:chat`, `agent:ping`, `mercure:ping`, `app:user:create`, `app:workspace:prune`, `app:maps:build`, `eval:run`, `eval:compare` |
 | `Context/` | The context window: compaction, summaries, tool-result eviction, token estimate and calibration, injected context (clock, work directory), message store schema |

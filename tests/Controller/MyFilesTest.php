@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
-use App\Chat\TurnProgress;
 use App\Entity\Conversation;
 use App\Entity\User;
+use App\Repository\TurnRepository;
 use App\Tests\Isolation\TestFiles;
 use App\Tests\UsesConnectors;
 use App\Twig\Components\FileManager;
@@ -169,7 +169,7 @@ final class MyFilesTest extends WebTestCase
     {
         $owner = $this->user('marie@example.com');
         $conversation = $this->conversationOf($owner);
-        self::getContainer()->get(TurnProgress::class)->start($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Question');
+        self::getContainer()->get(TurnRepository::class)->add($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Question');
         $this->write($owner, 'notes.txt', 'n');
 
         $manager = $this->manager($owner);

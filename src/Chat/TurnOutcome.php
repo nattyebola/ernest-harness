@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Chat;
 
-use App\Context\ContextOverflow;
-use App\Sharing\LimitReached;
 use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
 
 /**
@@ -33,24 +31,18 @@ final class TurnOutcome
         return '' === trim($text) ? self::EMPTY : self::ANSWERED;
     }
 
+    /**
+     * The failure's kind (TurnFailure::kindOf()), the tool limit told apart: the page shows it as any failure.
+     */
     public static function ofError(\Throwable $error): string
     {
-        if ($error instanceof TurnStopped) {
-            return $error->kind;
-        }
-        $limit = LimitReached::in($error);
-        if ($limit instanceof LimitReached) {
-            return $limit->kind;
-        }
-        if (ContextOverflow::isCausedBy($error)) {
-            return self::CONTEXT_FULL;
-        }
-        for ($e = $error; $e instanceof \Throwable; $e = $e->getPrevious()) {
+        $kind = TurnFailure::kindOf($error);
+        for ($e = $error; self::FAILED === $kind && $e instanceof \Throwable; $e = $e->getPrevious()) {
             if ($e instanceof MaxIterationsExceededException) {
                 return self::TOOL_LIMIT;
             }
         }
 
-        return self::FAILED;
+        return $kind;
     }
 }

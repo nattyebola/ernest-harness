@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Eval;
 
-use App\Chat\TurnFailure;
 use App\Chat\TurnObserver;
 use App\Chat\TurnRetry;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -30,13 +29,8 @@ final readonly class SilentTurnObserver implements TurnObserver
     {
     }
 
-    public function stopRequested(): bool
+    public function stopKind(): null
     {
-        return false;
-    }
-
-    public function stopKind(): string
-    {
-        return TurnFailure::STOPPED;
+        return null;
     }
 }

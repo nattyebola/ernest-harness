@@ -10,14 +10,14 @@ use App\Model\ModelAvailability;
 
 /**
  * Which questions of the agent (```choices blocks) still wait for an answer: those of the
- * last text of the thread's last bubble, when no turn is running and the conversation's model can answer. Any other
- * is shown frozen: answered, or passed over by a message typed in the composer.
+ * last text of the thread's last bubble, when the conversation's model can answer. Any other is shown frozen: answered,
+ * or passed over by a message typed in the composer. So are these while a turn runs (ConversationView), which refuses
+ * any message (MessageSender).
  */
 final readonly class OpenChoices
 {
     public function __construct(
         private TranscriptBuilder $transcript,
-        private TurnProgress $progress,
         private ModelAvailability $availability,
         private TextSegments $segments,
     ) {
@@ -28,8 +28,7 @@ final readonly class OpenChoices
      */
     public function of(Conversation $conversation): ?string
     {
-        if ([] !== $this->progress->active($conversation->getId())
-            || !$this->availability->isAvailableFor($conversation->getOwner(), $conversation->getConnector())) {
+        if (!$this->availability->isAvailableFor($conversation->getOwner(), $conversation->getConnector())) {
             return null;
         }
 

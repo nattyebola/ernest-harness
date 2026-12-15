@@ -73,7 +73,7 @@ final readonly class ChoiceAnswers
     }
 
     /**
-     * Read back from metadata (or from the queued turn, AgentTurn): null when absent or not in this shape.
+     * Read back from metadata (or from the turn's row): null when absent or not in this shape.
      */
     public static function fromMetadata(mixed $value): ?self
     {

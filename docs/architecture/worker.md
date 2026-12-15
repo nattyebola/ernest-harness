@@ -39,48 +39,63 @@ All transports are Doctrine queues in PostgreSQL (`MESSENGER_TRANSPORT_DSN=doctr
 `Messenger\FailedMessages` reads the `failed` transport through Messenger's receiver API (at most the 100 oldest, shown
 newest first) for the admin section "Failures" (`Admin\FailureController`, `/admin/failures`); their count is a badge
 on that menu entry. Messages are **deleted, never retried from the site** (a turn is not idempotent, a trial costs
-tokens), and their content is never shown (a turn carries its question). From the console:
+tokens), and their content is never shown. From the console:
 `bin/console messenger:failed:show` and `messenger:failed:remove`.
 
 ## From the send to the claim
 
-`Chat\MessageSender::send()` (called by the Live Components `NewConversation` and `ConversationView`) stores the
-attachments, flushes, then **in one transaction** writes the turn's row, queued with its question
-(`TurnProgress::start()`), and dispatches `AgentTurn` (conversation id, turn id, text, choices answered, the `scratch/`
-paths of the photos and PDFs to show the model). A failed dispatch leaves no queued turn that no worker would take.
+**One turn at a time per conversation**: at most one of its turns is queued or running, whatever the number of workers.
+The partial unique index `turn_one_active` guarantees it, and a message sent meanwhile is refused, not queued.
+
+`Chat\MessageSender` serves the three forms that send a message (`NewConversation`, `ConversationView`, `ChoicesForm`):
+
+1. **`refusal()`** says why a message would not go, as the suffix of the `chat.*` text shown: `busy` (after reaping the
+   conversation's own orphan, so that a dead worker holds it 90 s at most), a sharing limit, `rate_limited`. In that
+   order: a refused message never uses up the account's budget of messages. The text and the chosen files stay in the
+   form ([front.md](front.md)).
+2. **`send()`** stores the attachments, then **in one transaction** writes the conversation, its transcriptions, the
+   turn's row (`TurnRepository::add()`, an `INSERT … ON CONFLICT DO NOTHING`) and the `AgentTurn` message, which carries
+   the turn's id only: the question, the choices answered and the `scratch/` paths of the photos and PDFs to show the
+   model are on the row. Two sends at the same moment are decided by the index: the second one waits for the first
+   one's commit, then gets `ConversationBusyException`, shown as `busy`. A send that fails leaves nothing: no empty
+   conversation, no turn no worker would take, no file. After the commit, a signal (`LivePublisher::CONVERSATION`) shows
+   the question and blocks the composer on the conversation's other pages.
 
 `MessageHandler\AgentTurnHandler::__invoke()`:
 
-1. **Claim** (`TurnProgress::claim()`, one conditional UPDATE queued → running). Refused for a turn stopped while
-   queued, taken by another worker, or already ended as an orphan or lost turn: the message is skipped, logged, and
-   nothing lands in "Failures". Then the heartbeat starts (`TurnHeartbeat::start()`).
-2. Reloads the conversation, moves the queue's bubbles up (`TurnQueuePublisher::started()`).
-3. **Stop asked right as it was claimed**: ended at once with the note the site would have written
-   (`TurnStopper::endUnrun()`), before the availability check whose note would replace it. The model is never called.
-4. **Availability** (`ModelAvailability::isAvailableFor()`): a connector turned off, unavailable or taken away from the
-   account ends the turn `failed` with a `turn_metrics` row (`recordUnrun()`), no exception.
-5. **Conversation lock** (`ConversationLocks::of()`, Valkey, TTL 90 s): one turn at a time per conversation. While
-   another worker runs the conversation, it tries once a second and keeps beating meanwhile (never `acquire(true)`).
-   Got while a turn sent before this one is running and alive (`TurnRepository::hasLiveTurnBefore()`, several workers),
-   it is released again: questions run in the order they were sent. From then on, each heartbeat also refreshes the
-   lock.
-6. Conversation deleted while waiting: skipped. Otherwise `OrphanTurnReaper::reapIn()` closes the conversation's
-   orphans in the history first, then `CurrentConversation` and `WorkspaceScope` are set (commands run in the owner's
-   folder, with this conversation's directory as `scratch/`).
-7. Runs the turn: `TurnProgress::begin()` records `stored_before` (the history's length before the turn), the question
+1. **Claim** (`TurnRepository::claim()`, one conditional UPDATE queued → running). Refused for a turn stopped while
+   queued, taken by another worker, already ended as an orphan or lost turn, or deleted with its conversation: the
+   message is skipped, logged, and nothing lands in "Failures". Then the heartbeat starts (`TurnHeartbeat::start()`).
+2. Moves the queue's bubbles up (`TurnQueuePublisher::started()`).
+3. **Not run at all**: a stop asked right as it was claimed (its note first), or a connector turned off, unavailable or
+   taken away from the account (`ModelAvailability::isAvailableFor()`, ends `failed`). `TurnCloser::endUnrun()`, no
+   exception; the model is never called.
+4. Sets `CurrentConversation` and `WorkspaceScope` (commands run in the owner's folder, with this conversation's
+   directory as `scratch/`).
+5. Runs the turn: `TurnRepository::begin()` records `stored_before` (the history's length before the turn), the question
    is marked (`TurnMarker::question()`: turn id, choices answered, attachments described), then `TurnRunner::run()`
    with a `LiveTurnObserver`.
-8. **On failure**: the kind comes from the exception (`LimitReached` → its sharing kind, `TurnStopped` → `stopped` or
-   `model_off`, a context overflow → `context_full`, anything else → `failed`). If the question was stored, the history
-   closes the turn itself with a harness note (`Chat\FailedTurn`: an assistant message marked `harness_failure`, text
-   `agent.turn_failed.<kind>` in `prompts`, read by the model next turn); otherwise the note goes on the turn's row with
-   the question. Overflow, stop and sharing limits end quietly; any other error is thrown again (the message goes to
-   `failed`).
-9. **`finally`**: looks up the photos of the ```image subjects the answers name (`BankImages::prepare()`, before the
-   page shows the answers as final), writes the final status (`TurnProgress::finish()` with
-   `TurnStatus::endedBy($kind)`; refused when the reaper already ended the turn: its verdict stays), signals the
-   conversation, files, context and conversation list, resets the scope and the current conversation, releases the
-   lock.
+6. **On failure**: `TurnFailure::kindOf()`, the one place that classifies an exception (worker, console, metrics):
+   `LimitReached` → its sharing kind, `TurnStopped` → `stopped` or `model_off`, a context overflow → `context_full`,
+   anything else → `failed`. Only the last one is thrown again (the message goes to `failed`). `turn_metrics` also tells
+   `tool_limit` apart (`TurnOutcome::ofError()`), shown as `failed`.
+7. **`finally`**: looks up the photos of the ```image subjects the answers name (`BankImages::prepare()`, before the
+   page shows the answers as final), ends the turn (`TurnCloser::close()`, refused when the reaper already did: its
+   verdict stays), signals the conversation, files, context and conversation list, resets the scope and the current
+   conversation.
+
+### Ending a turn: `TurnCloser`
+
+`Chat\TurnCloser` is the only code that ends a turn; a new reason to end one calls it.
+
+- `close()`: **one transaction** for the row's final status (`TurnProgress::finish()`, conditional) and, on a failure,
+  the note that closes the history (`Chat\FailedTurn`: an assistant message marked `harness_failure`, text
+  `agent.turn_failed.<kind>` in `prompts`, read by the model next turn). The row is what keeps the conversation busy:
+  no other turn starts before the history is closed, a process killed in between leaves neither, and a refused end
+  touches no history, which may be the next turn's by then. A history that cannot be closed, or a turn that failed
+  before it stored its question, shows the note of the row instead (`TurnProgress::lastFailure()`).
+- `endUnrun()`: the same for a turn `TurnRunner` did not run to its end (stopped or lost while queued, its model
+  unavailable, its worker dead), plus its `turn_metrics` row, the page's signal and the queue's.
 
 ## `TurnRunner`: one turn
 
@@ -98,7 +113,7 @@ never in one caller**; a new observer hook is a method of `TurnObserver`.
 - Records the `turn_metrics` row, failed turns included (a failure is recorded, then thrown again)
   ([back.md](back.md#model_call-and-turn_metrics)). `SentSystemPrompt` notes the hash of the system prompt the first
   model call actually sent.
-- The caller keeps what is its own: the turn's row and heartbeat, the lock, availability, `WorkspaceScope`,
+- The caller keeps what is its own: the turn's row and heartbeat, availability, `WorkspaceScope`,
   `FailedTurn`, display.
 
 | Observer | Caller | Does |
@@ -132,19 +147,19 @@ guards check the new answer.
 ### Stopping a turn
 
 `Chat\TurnStopper` serves two callers: the composer's Stop button or Escape (`ConversationView::stop()`) and an admin
-turning a connector off (`TurnStopper::stopTurnsOn()`, every conversation with a turn active on it). It writes
-`turn.stop_requested` with its kind (`stopped` or `model_off`, the first one kept), only while the turn is queued or
-running. Cooperative, never a killed process:
+turning a connector off (`TurnStopper::stopTurnsOn()`, every conversation with a turn active on it). It ends a turn
+whose worker died (`OrphanTurnReaper::reapSilent()`), else writes `turn.stop_requested` with its kind (`stopped` or
+`model_off`, the first one kept), only while the turn is queued or running. Cooperative, never a killed process:
 
-- **Queued**: the site ends it at once (`endUnrun()`: status `stopped`, a `turn_metrics` row, the bubbles behind it
-  move up); a worker that later picks up its message cannot claim it.
-- **Running**: `TurnRunner` asks `TurnObserver::stopRequested()` before the first call, before a retry and on every
-  progress of the execution (request sent, each streamed delta, tool call); `LiveTurnObserver` reads the row at most
-  every 200 ms, afresh before each model call and tool. Then `$execution->cancel()` closes the HTTP response being
+- **Queued**: the site ends it at once (`TurnCloser::endUnrun()`, status `stopped`); a worker that later picks up its
+  message cannot claim it.
+- **Running**: `TurnRunner` asks `TurnObserver::stopKind()` (null: go on) before the first call, before a retry and on
+  every progress of the execution (request sent, each streamed delta, tool call); `LiveTurnObserver` reads the row at
+  most every 200 ms, afresh before each model call and tool. Then `$execution->cancel()` closes the HTTP response being
   read and the runner throws `TurnStopped` **before** the guards (a cancelled stream often ends empty). A tool about to
   run is skipped; a running command is interrupted through `StopSignal` (`RunCommand` polls the sandbox in 0.25 s steps
-  and kills the conversation's shell). The question and finished tool rounds stay in the history; the text being
-  written is dropped.
+  and kills the conversation's shell). The question and finished tool rounds stay in the history; the text being written
+  is dropped.
 - A cancelled stream never reaches its last chunk: its `model_call` row is settled later from OpenRouter
   (`GenerationCostRequested`, 90 s).
 
@@ -186,11 +201,14 @@ One row per turn sent from the site (`Entity\Turn`, `Repository\TurnRepository`)
 
 | Column | Meaning |
 |---|---|
-| `status` | `TurnStatus`: `queued`, `running` (claimed, waiting for the lock included), `finished`, `failed`, `stopped` |
-| `question`, `failure`, `failure_question` | The question; the note shown when the turn ended without an answer, with the question when the history does not hold it |
+| `status` | `TurnStatus`: `queued`, `running` (claimed), `finished`, `failed`, `stopped` |
+| `question`, `answers`, `attachments` | The question; the choices it answers, if any (`ChoiceAnswers`); the photos and PDFs joined to it |
+| `failure` | Why it ended without an answer (a `TurnFailure` kind). Whether the page still has to show it, and with the question, is read from the history (`TurnProgress::lastFailure()`) |
 | `stored_before` | Where the turn starts in the history (null until it begins) |
 | `stop_requested` | `stopped` or `model_off` |
 | `queued_at`, `started_at`, `finished_at`, `heartbeat_at` | Dates |
+
+Index `turn_one_active`: unique on `conversation_id` where the status is `queued` or `running`.
 
 **Every change is one conditional UPDATE, never a read-then-write**: `claim()` only while queued, `begin()`, `beat()`
 only while running, `requestStop()` only while active, `finish(…, $from)` only from the given statuses (running by
@@ -203,31 +221,31 @@ Where the rest of a turn's state lives:
 |---|---|---|
 | `turn` | Status, question, `stored_before`, stop request, failure, heartbeat | site (send, stop), worker (claim, begin, beats, end), `OrphanTurnReaper` |
 | `turns.cache` (Valkey) | The text being written and the calls announced, up to five writes a second, deleted at the end | worker |
-| Valkey lock `conversation-<id>` | The conversation lock, 90 s, refreshed by each beat | worker |
 | `messenger_messages` | The `AgentTurn` message, written in the same transaction as the row; never read by the harness | site, worker |
 | `turn_metrics` | One row per turn, at the end or `recordUnrun()` | worker, site (stop while queued) |
 
-`Chat\TurnProgress` is the one service the page and the worker go through for both supports (`state()`,
-`partialText()`, `active()`, `lastFailure()`). `Chat\TurnQueue` / `TurnQueuePublisher` read the queue from the `turn`
-table (queued turns by `queued_at`, then id, plus the running ones) and tell each waiting bubble how many turns are
-ahead and whether one is of its own conversation; republished when a worker takes a turn, when a queued turn is stopped
-and when an orphan is reaped.
+`Chat\TurnProgress` holds the live text and what combines it with the row or the history (`state()`, `active()`,
+`partialText()`, `finish()`, `lastFailure()`); what only concerns the row goes through `TurnRepository`.
+`Chat\TurnQueue` / `TurnQueuePublisher` read the queue from the `turn` table (queued turns by `queued_at`, then id, plus
+the running ones) and tell each waiting bubble how many turns are ahead; republished when a worker takes a turn, when a
+queued turn is stopped or deleted with its conversation, and when an orphan is reaped.
 
 ### Heartbeat, orphans and lost turns
 
-- **Heartbeat** (`Chat\TurnHeartbeat`): writes `turn.heartbeat_at` and refreshes the conversation lock. It beats before
-  each model call and tool (`LiveTurnObserver`), every second while waiting for the lock, and on every SIGALRM
-  (`EventListener\TurnHeartbeatListener` on `ConsoleAlarmEvent`), which also comes during a model call that blocks for
-  minutes. It never throws (it may run from a signal handler).
+- **Heartbeat** (`Chat\TurnHeartbeat`): writes `turn.heartbeat_at`. It beats before each model call and tool
+  (`LiveTurnObserver`) and on every SIGALRM (`EventListener\TurnHeartbeatListener` on `ConsoleAlarmEvent`), which also
+  comes during a model call that blocks for minutes. It never throws (it may run from a signal handler).
 - **Orphan** = running without a heartbeat for 90 s (`TurnHeartbeat::SILENCE`, a killed or frozen worker).
-  `OrphanTurnReaper::reap()`, triggered by `EventListener\OrphanTurnReaperListener` at worker start then every 60 s
-  (busy or idle, only in a worker consuming `async`), fails it in one conditional UPDATE, closes its history with
-  `FailedTurn` only if the conversation's lock is free, records `turn_metrics` and refreshes the page. The conversation's
-  next turn also closes it once it holds the lock (`reapIn()`): with one worker, the reaper only runs between two
-  messages. The orphan's message, handed out again by Messenger after `redeliver_timeout` (1 h), is skipped by the claim.
-  A worker that comes back after the verdict stops at its next stop check.
-- **Lost** = queued for 90 s while the worker is idle (no message on any of its transports): its message was unreadable
+  `OrphanTurnReaper::reap()`, triggered by `EventListener\OrphanTurnReaperListener` at worker start then every 10 s
+  (busy or idle, only in a worker consuming `async`), ends it with `TurnCloser::endUnrun()`, only if it is still silent
+  at that moment. With one worker the reaper only runs between two messages: what an orphan would hold up (a new
+  message, a stop, a deletion) reaps its conversation's first (`reapSilent()`). The orphan's message, handed out again
+  by Messenger after `redeliver_timeout` (1 h), is skipped by the claim. A worker that comes back after the verdict
+  stops at its next stop check and ends nothing.
+- **Lost** = queued for 15 s (`OrphanTurnReaper::LOST_AFTER`) while the worker is idle (no message on any of its
+  transports), which wakes up every 10 s at least (`get_notify_timeout`, `messenger.yaml`): its message was unreadable
   or deleted from "Failures". Failed with its question as the note. Never detected by reading Messenger's tables.
+  Until then its conversation is busy; Stop ends it at once.
 - The same pass deletes rows of turns ended more than a day ago (`OrphanTurnReaper::KEEP_ENDED`).
 
 ### The SIGALRM keepalive

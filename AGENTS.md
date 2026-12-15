@@ -126,6 +126,10 @@ things work lives in `docs/`: **read the relevant document before touching its d
 
 - **A turn's state is one row of the `turn` table; every change is one conditional UPDATE** (`TurnRepository`), never a
   read-then-write. Details: `docs/architecture/worker.md`.
+- **One queued or running turn per conversation** (index `turn_one_active`): a message sent meanwhile is refused with
+  its text and files kept (`MessageSender::refusal()`), never queued behind.
+- **A turn ends through `TurnCloser` only** (status and history note in one transaction), its failure named by
+  `TurnFailure::kindOf()` only.
 
 ### Answers and rendering
 

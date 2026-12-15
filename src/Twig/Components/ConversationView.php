@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
+use App\Chat\ConversationBusyException;
 use App\Chat\MessageSender;
 use App\Chat\OpenChoices;
 use App\Chat\TranscriptBuilder;
@@ -13,7 +14,6 @@ use App\Chat\TurnProgress;
 use App\Chat\TurnState;
 use App\Chat\TurnStopper;
 use App\Entity\Conversation;
-use App\Entity\User;
 use App\Form\MessageType;
 use App\Model\ModelAvailability;
 use App\Repository\ModelCallRepository;
@@ -38,11 +38,11 @@ use Symfony\UX\LiveComponent\ComponentWithFormTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * The conversation page's main column: model header, stored thread, active turns (Turn children), message form.
+ * The conversation page's main column: model header, stored thread, active turn (a Turn child), message form.
  *
  * Usage: <twig:ConversationView id="conversation" :conversationId="conversation.id.toRfc4122" />
- * Re-rendered after a send (its own action) and when the worker signals the end of a turn or a compaction
- * (live_render on #conversation). Between the two, only the Turn children re-render: Live Components skip
+ * Re-rendered after a send (its own action, and a signal for the conversation's other pages) and when the worker signals
+ * the end of a turn or a compaction (live_render on #conversation). Between the two, only the Turn child re-renders: Live Components skip
  * a child whose props did not change.
  */
 #[AsLiveComponent]
@@ -65,19 +65,16 @@ final class ConversationView extends AbstractController
     #[LiveProp]
     public int $sent = 0;
 
-    /** Set by send() when the account's turn budget is spent (this render only). */
-    public bool $rateLimited = false;
-
-    /** Set by send() when a sharing limit refuses the turn (TurnFailure kind, this render only). */
-    public ?string $limitReached = null;
+    /** Why the last send sent nothing (MessageSender::refusal(), this render only): chat.<refusal> is shown. */
+    public ?string $refusal = null;
 
     /** @var list<FileRefused> Attachments refused by the last send, which then sent nothing (this render only). */
     public array $refused = [];
 
     private ?Conversation $conversation = null;
 
-    /** @var list<TurnState>|null */
-    private ?array $active = null;
+    /** Read once per render, like the entries. */
+    private ?TurnState $active = null;
 
     /** @var list<TranscriptEntry>|null */
     private ?array $entries = null;
@@ -148,8 +145,8 @@ final class ConversationView extends AbstractController
     }
 
     /**
-     * Sends the message, with its attachments if any (MessageSender). A refused attachment sends nothing: the
-     * text stays in the form.
+     * Sends the message, with its attachments if any (MessageSender). Refused (a turn still runs, a limit, an
+     * attachment), it sends nothing: the text stays in the form, the chosen files too (attachments_controller.js).
      */
     #[LiveAction]
     public function send(Request $request): void
@@ -157,20 +154,11 @@ final class ConversationView extends AbstractController
         // Invalid (empty text, model withdrawn meanwhile): re-rendered with the errors.
         $this->submitForm();
 
-        $user = $this->getUser();
+        $conversation = $this->conversation();
         /** @var array{text: string, connector?: string, transcriptions?: ?string} $data */
         $data = $this->getForm()->getData();
-        // Before the rate limit: a refused turn must not use up the account's budget of turns.
-        $this->limitReached = $user instanceof User ? $this->sender->limitFor($user, $data['connector'] ?? $this->conversation()->getConnector()) : null;
-        if (null !== $this->limitReached) {
-            $this->logger->info('Chat turn refused by a sharing limit.', ['conversation' => $this->conversationId, 'limit' => $this->limitReached]);
-
-            return;
-        }
-        if (!$user instanceof User || !$this->sender->withinBudget($user)) {
-            $this->logger->info('Chat turn refused by the rate limiter.', ['conversation' => $this->conversationId]);
-            $this->rateLimited = true;
-
+        $this->refusal = $this->sender->refusal($conversation->getOwner(), $data['connector'] ?? $conversation->getConnector(), $conversation);
+        if (null !== $this->refusal) {
             return;
         }
 
@@ -179,7 +167,6 @@ final class ConversationView extends AbstractController
             return;
         }
 
-        $conversation = $this->conversation();
         if (isset($data['connector']) && $data['connector'] !== $conversation->getConnector()) {
             $conversation->changeConnector($data['connector']);
         }
@@ -187,6 +174,10 @@ final class ConversationView extends AbstractController
             $this->sender->send($conversation, $data['text'], $attachments, MessageSender::transcriptionIds($data['transcriptions'] ?? null));
         } catch (FileRefused $refused) {
             $this->refused[] = $refused;
+
+            return;
+        } catch (ConversationBusyException) {
+            $this->refusal = MessageSender::BUSY;
 
             return;
         }
@@ -234,18 +225,18 @@ final class ConversationView extends AbstractController
      */
     public function getOpenChoices(): ?string
     {
-        return [] === $this->getActive() && $this->isAvailable() ? $this->openChoices->inThread($this->getEntries()) : null;
+        return !$this->getActive() instanceof TurnState && $this->isAvailable() ? $this->openChoices->inThread($this->getEntries()) : null;
     }
 
     /**
-     * The composer's Stop button, or Escape: stops every turn of the conversation, running or queued
-     * (TurnStopper); the composer says so until the running one ends (isStopping()).
+     * The composer's Stop button, or Escape: stops the conversation's turn, running or queued (TurnStopper); the
+     * composer says so until a running one ends (isStopping()).
      */
     #[LiveAction]
     public function stop(): void
     {
         $this->stopper->stop($this->conversation());
-        $this->logger->info('Turns stopped by the user.', ['conversation' => $this->conversationId]);
+        $this->logger->info('Turn stopped by the user.', ['conversation' => $this->conversationId]);
         $this->active = null;
         $this->entries = null;
     }
@@ -255,7 +246,9 @@ final class ConversationView extends AbstractController
      */
     public function isStopping(): bool
     {
-        return array_any($this->getActive(), static fn (TurnState $turn): bool => $turn->started() && null !== $turn->stopRequested);
+        $turn = $this->getActive();
+
+        return true === $turn?->started() && null !== $turn->stopRequested;
     }
 
     public function getConversation(): Conversation
@@ -264,21 +257,16 @@ final class ConversationView extends AbstractController
     }
 
     /**
-     * Stored messages before the first running turn: those of the running turns are shown by their Turn.
+     * Stored messages before the running turn: its own are shown by its Turn.
      *
      * @return list<TranscriptEntry>
      */
     public function getEntries(): array
     {
-        $running = array_values(array_filter($this->getActive(), static fn (TurnState $turn): bool => $turn->started()));
-
-        return $this->entries ??= $this->transcript->fold($this->transcript->build($this->conversation(), until: $running[0]->storedBefore ?? null));
+        return $this->entries ??= $this->transcript->fold($this->transcript->build($this->conversation(), until: $this->getActive()?->storedBefore));
     }
 
-    /**
-     * @return list<TurnState>
-     */
-    public function getActive(): array
+    public function getActive(): ?TurnState
     {
         return $this->active ??= $this->progress->active($this->conversation()->getId());
     }

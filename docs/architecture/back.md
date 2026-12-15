@@ -34,7 +34,7 @@ statement until the rollback, so read the first error (see AGENTS.md, Traps).
 |---|---|---|
 | `User` | `"user"` | Account: email, roles, password hash, locale, time zone, theme, `modelAccess` (connectors allowed), `tokenShares`, voice and microphone preferences ([users](../users.md)) |
 | `Conversation` | `conversation` | UUID v7, owner, title, dates, connector key (column `agent`) |
-| `Turn` | `turn` | One row per turn sent from the site: status, question, `stored_before`, stop request, failure note, heartbeat ([worker.md](worker.md#the-turn-table)) |
+| `Turn` | `turn` | One row per turn sent from the site: status, question and what goes with it, `stored_before`, stop request, failure, heartbeat; one queued or running at most per conversation ([worker.md](worker.md#the-turn-table)) |
 | `Connector` | `connector` | A model offered: type, model, providers, switch, pending download, system prompt override ([connectors](../connectors.md)) |
 | `ModelCall` | `model_call` | One row per billed model call (below) |
 | `TurnMetrics` | `turn_metrics` | One row per turn, no text (below) |
@@ -122,12 +122,15 @@ Losing any of them costs nothing but a recomputation (a new probe, a new 429 tea
 
 | Lock key | Owner | Purpose |
 |---|---|---|
-| `conversation-<id>` | `Chat\ConversationLocks::of()` | One turn at a time per conversation, TTL 90 s refreshed by the turn's heartbeat ([worker.md](worker.md#heartbeat-orphans-and-lost-turns)) |
 | `eval-series-<label>` | `Eval\EvalRunner::lockOf()` | A trial writing its results, or the series' deletion (milliseconds, never a whole trial) |
 | `voice-connector-<type>` | `Model\VoiceConnectors` | Create the speech/transcription connector once |
 | `users-admins` | `User\UserManager` | Never remove the last administrator |
 | `bank-image-<key>` | `Image\BankImages` | One Wikimedia lookup per subject |
 | `TurnSpeech::lockKey()` | `Voice\TurnSpeech` | Synthesize each speech chunk once |
+
+One turn at a time per conversation needs no lock: the `turn` table's index decides, and a deletion
+(`Chat\ConversationDeleter`) locks the conversation's and its active turn's rows (`SELECT … FOR UPDATE`) in its
+transaction, so that neither a send nor a claim gets in between.
 
 The sandbox has locks of its own (files in its tmpfs, per conversation and global): [sandbox.md](sandbox.md).
 
@@ -137,7 +140,7 @@ The sandbox has locks of its own (files in its tmpfs, per conversation and globa
 
 | Limiter | Policy | Consumed by |
 |---|---|---|
-| `chat_turns` | sliding window, 10 a minute, key `user-<id>` | `MessageSender::withinBudget()`, for the first message (`NewConversation`) and the next ones (`ConversationView`): one budget per account. A refused send shows `chat.rate_limited` and keeps the text. The sharing limits (`MessageSender::limitFor()`) are checked first, without using up that budget |
+| `chat_turns` | sliding window, 10 a minute, key `user-<id>` | `MessageSender::refusal()`, for every message (`NewConversation`, `ConversationView`, `ChoicesForm`): one budget per account. A refused send shows `chat.rate_limited` and keeps the text. A turn still active and the sharing limits are checked first, without using up that budget |
 | `transcriptions` | sliding window, 10 a minute | `TranscriptionController` ([voice](../voice.md)) |
 | `csp_reports` | sliding window, 30 a minute per client IP | `CspReportController` ([security](../security.md)) |
 | `wikimedia` | token bucket, burst 5, then 2 a second, pool `ratelimits.cache` | `Image\WikimediaRateLimitedClient`: one bucket for the whole harness |
@@ -173,7 +176,7 @@ What a model call carries is kept under the model's window; the history in the s
 | Piece | Role |
 |---|---|
 | `ContextWindows` | The window of the current model: `app.context_windows` first, then for OpenRouter the smallest window of the pinned providers (the model's own without providers), then the default (16 384). `toolOutputBudget()`: 15 % of the window for one tool output |
-| `ConversationCompactor` + `CompactionInputProcessor` (priority 10) | Above `window × app.compaction_threshold` (0.7), summarizes everything before the last 2 user turns with the conversation's own model (`PlatformSummarizer`: a direct platform call, no tools, no processors). Incremental; stored in the bag's metadata (`compaction`: summary, covered, last answer; `compactions`: the history shown in the thread). A failed summary is logged and the turn continues uncompacted; `LimitReached` goes through |
+| `ConversationCompactor` + `CompactionInputProcessor` (priority 10) | Above `window × app.compaction_threshold` (0.7), summarizes everything before the last 2 user turns (a turn starts at a real question: a guard's retry belongs to the turn it retries, and the cut never falls on one) with the conversation's own model (`PlatformSummarizer`: a direct platform call, no tools, no processors). Incremental; stored in the bag's metadata (`compaction`: summary, covered, last answer; `compactions`: the history shown in the thread). A failed summary is logged and the turn continues uncompacted; `LimitReached` goes through |
 | `SummaryInjectionInputProcessor` (−50) | Sends system prompt + summary (+ last answer) + uncovered messages: a copy, the store untouched |
 | `ToolResultEviction` + `ToolResultEvictionListener` (`InvocationEvent`) | Above the threshold, replaces the oldest tool results with a one-line `context.evicted` note, never the last round; copy only |
 | `TokenEstimator` | Characters ÷ `CHARS_PER_TOKEN` (3.5), plus fixed costs for attachments |

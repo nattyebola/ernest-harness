@@ -6,16 +6,17 @@ namespace App\Tests\Chat;
 
 use App\Attachment\Attachment;
 use App\Attachment\Attachments;
-use App\Chat\ConversationLocks;
 use App\Chat\CurrentConversation;
 use App\Chat\FailedTurn;
 use App\Chat\Guard\EmptyAnswer;
 use App\Chat\Guard\UngroundedAmounts;
 use App\Chat\LivePublisher;
+use App\Chat\MessageSender;
 use App\Chat\ModelRoundLogger;
 use App\Chat\OrphanTurnReaper;
 use App\Chat\StopSignal;
 use App\Chat\TranscriptBuilder;
+use App\Chat\TurnCloser;
 use App\Chat\TurnFailure;
 use App\Chat\TurnHeartbeat;
 use App\Chat\TurnMarker;
@@ -28,7 +29,6 @@ use App\Chat\TurnRetry;
 use App\Chat\TurnRunner;
 use App\Chat\TurnStatus;
 use App\Chat\TurnStopped;
-use App\Chat\TurnStopper;
 use App\Entity\Conversation;
 use App\Entity\ModelCall;
 use App\Entity\SharingSetting;
@@ -143,38 +143,38 @@ final class AgentTurnHandlerTest extends KernelTestCase
         );
 
         $live = new LivePublisher($this->hub(), new NullLogger());
+        $queue = new TurnQueuePublisher($container->get(TurnQueue::class), $live);
+        $turns = $container->get(TurnRepository::class);
+        $progress = $container->get(TurnProgress::class);
 
         return new AgentTurnHandler(
             new ServiceLocator([$agentName => static fn (): AgentInterface => $agent]),
-            $container->get(ConversationRepository::class),
             $container->get(EntityManagerInterface::class),
             $live,
             $current ?? new CurrentConversation(),
             $scope ?? new WorkspaceScope(),
-            $container->get(ConversationLocks::class),
             $availability ?? $container->get(ModelAvailability::class),
             $container->get(ModelCatalog::class),
             $container->get('ai.message_store.doctrine.dbal.conversations'),
             new NullLogger(),
-            $container->get(TurnProgress::class),
-            $container->get(FailedTurn::class),
+            $progress,
+            $turns,
+            new TurnCloser($container->get(EntityManagerInterface::class), $turns, $progress, $container->get(FailedTurn::class), $container->get(TurnMetricsRecorder::class), $live, $queue),
             $runner,
             $container->get(ClockInterface::class),
             $container->get(BankImages::class),
             $container->get(Attachments::class),
             $container->get(TurnHeartbeat::class),
-            new TurnQueuePublisher($container->get(TurnQueue::class), $live),
-            $container->get(TurnStopper::class),
-            $container->get(TurnMetricsRecorder::class),
-            $container->get(TurnRepository::class),
-            $container->get(OrphanTurnReaper::class),
+            $queue,
         );
     }
 
     /**
-     * What the site does when the message is sent (ConversationView::send()).
+     * What the site does when the message is sent (MessageSender::send()).
+     *
+     * @param list<string> $attachments
      */
-    private function send(Conversation $conversation, string $text = 'Bonjour'): AgentTurn
+    private function send(Conversation $conversation, string $text = 'Bonjour', array $attachments = []): AgentTurn
     {
         // A test that sends several messages reuses the turn id the hub watches: the ended row goes first.
         $container = self::getContainer();
@@ -183,9 +183,9 @@ final class AgentTurnHandlerTest extends KernelTestCase
             $container->get(EntityManagerInterface::class)->remove($previous);
             $container->get(EntityManagerInterface::class)->flush();
         }
-        $container->get(TurnProgress::class)->start($conversation, '0193d1a0-0000-7000-8000-000000000001', $text);
+        self::assertTrue($container->get(TurnRepository::class)->add($conversation, '0193d1a0-0000-7000-8000-000000000001', $text, attachments: $attachments));
 
-        return new AgentTurn($conversation->getId()->toRfc4122(), '0193d1a0-0000-7000-8000-000000000001', $text);
+        return new AgentTurn('0193d1a0-0000-7000-8000-000000000001');
     }
 
     private function turnStatus(string $turnId = '0193d1a0-0000-7000-8000-000000000001'): ?TurnStatus
@@ -321,8 +321,7 @@ final class AgentTurnHandlerTest extends KernelTestCase
             })());
         }]);
 
-        $this->send($conversation, 'Explique');
-        $this->handler($agent, scope: $container->get(WorkspaceScope::class))(new AgentTurn($conversation->getId()->toRfc4122(), '0193d1a0-0000-7000-8000-000000000001', 'Explique', null, ['scratch/cours.jpg', 'scratch/exercices.pdf', 'scratch/notes.txt', 'scratch/absent.jpg']));
+        $this->handler($agent, scope: $container->get(WorkspaceScope::class))($this->send($conversation, 'Explique', ['scratch/cours.jpg', 'scratch/exercices.pdf', 'scratch/notes.txt', 'scratch/absent.jpg']));
 
         self::assertInstanceOf(UserMessage::class, $question);
         self::assertEquals([
@@ -388,7 +387,7 @@ final class AgentTurnHandlerTest extends KernelTestCase
         }
         self::assertSame(['conversation', 'files-button', 'file-manager', 'context-status', 'conversation-list'], end($signals), 'At the end, the page re-renders the thread, the files, the gauges and the list of conversations.');
         $progress = $container->get(TurnProgress::class);
-        self::assertSame([], $progress->active($conversation->getId()), 'Finished: the turn leaves the page\'s active turns.');
+        self::assertNull($progress->active($conversation->getId()), 'Finished: the turn leaves the page\'s active turns.');
         self::assertNull($progress->lastFailure($conversation->getId()));
         self::assertGreaterThanOrEqual($updatedBefore, $conversation->getUpdatedAt());
         self::assertSame(TurnStatus::Finished, $this->turnStatus(), 'Turn finished: no more waiting bubble on reload.');
@@ -396,7 +395,7 @@ final class AgentTurnHandlerTest extends KernelTestCase
 
     /**
      * The hub lives in the php container; restarting it during a turn must not fail a turn already paid
-     * for, nor skip the end of the turn (pending turn, scope, conversation lock). The page catches up on reconnect.
+     * for, nor skip the end of the turn (its row, the scope). The page catches up on reconnect.
      */
     public function testAnUnreachableMercureHubNeverFailsTheTurn(): void
     {
@@ -424,12 +423,11 @@ final class AgentTurnHandlerTest extends KernelTestCase
         $metrics = $container->get(TurnMetricsRepository::class)->findBy(['conversationId' => $conversation->getId()]);
         self::assertSame([TurnOutcome::ANSWERED], array_map(static fn (TurnMetrics $row): string => $row->getOutcome(), $metrics), 'The turn ran to its answer.');
         $progress = $container->get(TurnProgress::class);
-        self::assertSame([], $progress->active($conversation->getId()));
+        self::assertNull($progress->active($conversation->getId()));
         self::assertNull($progress->lastFailure($conversation->getId()), 'No failure note: the turn succeeded.');
         self::assertSame(TurnStatus::Finished, $this->turnStatus());
         self::assertNull($current->get(), 'The current conversation is cleared.');
         self::assertNull($scope->user(), 'The scope is cleared.');
-        self::assertTrue($container->get(ConversationLocks::class)->of($conversation->getId()->toRfc4122())->acquire(), 'The conversation lock is released: the next turn can run.');
     }
 
     public function testATurnOnADisabledModelNeverReachesIt(): void
@@ -469,7 +467,7 @@ final class AgentTurnHandlerTest extends KernelTestCase
         $metrics = $container->get(TurnMetricsRepository::class)->findBy(['conversationId' => $conversation->getId()]);
         self::assertSame([[TurnOutcome::FAILED, 0]], array_map(static fn (TurnMetrics $row): array => [$row->getOutcome(), $row->getModelCalls()], $metrics), 'A turn that never ran has its figures too.');
         $progress = $container->get(TurnProgress::class);
-        self::assertSame([], $progress->active($conversation->getId()), 'No bubble spinning forever.');
+        self::assertNull($progress->active($conversation->getId()), 'No bubble spinning forever.');
         self::assertEquals(new TurnFailure(TurnFailure::FAILED, 'Bonjour'), $progress->lastFailure($conversation->getId()), 'The failure shows with its question.');
     }
 
@@ -530,7 +528,6 @@ final class AgentTurnHandlerTest extends KernelTestCase
             yield new TextDelta('Les fleuves de France sont ');
             throw new TransportException('Operation timed out after 300000 milliseconds with 1234 bytes received');
         })())]);
-        $locks = $container->get(ConversationLocks::class);
 
         $handler = $this->handler($agent);
 
@@ -542,33 +539,29 @@ final class AgentTurnHandlerTest extends KernelTestCase
 
         self::assertSame(['conversation', 'files-button', 'file-manager', 'context-status', 'conversation-list'], array_last($this->signals()));
         $progress = $container->get(TurnProgress::class);
-        self::assertSame([], $progress->active($conversation->getId()), 'The partial answer is gone: the turn is over.');
+        self::assertNull($progress->active($conversation->getId()), 'The partial answer is gone: the turn is over.');
         // The fake agent stores nothing: the question would be lost, the failure note shows it.
         self::assertEquals(new TurnFailure(TurnFailure::FAILED, 'Bonjour'), $progress->lastFailure($conversation->getId()));
-
-        $lock = $locks->of($conversation->getId()->toRfc4122());
-        self::assertTrue($lock->acquire(), 'The lock is released: the conversation\'s next turn can start.');
-        $lock->release();
+        self::assertFalse($container->get(TurnRepository::class)->hasActiveIn($conversation), 'The conversation takes its next message.');
     }
 
     /**
      * The model's call fails after a tool round was saved. The history ends the turn with the harness's
      * note (the model will read it on the next turn), and the thread shows it instead of the TurnProgress note.
-     * The question carries its turn id; the turn runs, its conversation's lock held, until the end.
+     * The question carries its turn id; the turn runs, its conversation busy, until the end.
      */
     public function testATurnThatFailsAfterAToolRoundIsClosedInTheHistory(): void
     {
         $container = self::getContainer();
         $store = $container->get('ai.message_store.doctrine.dbal.conversations');
-        $locks = $container->get(ConversationLocks::class);
         $turns = $container->get(TurnRepository::class);
         /** @var \ArrayObject<string, bool> $seen */
         $seen = new \ArrayObject();
-        $agent = new readonly class($store, $locks, $turns, $seen) implements AgentInterface {
+        $agent = new readonly class($store, $turns, $seen) implements AgentInterface {
             /**
              * @param \ArrayObject<string, bool> $seen
              */
-            public function __construct(private MessageStoreInterface $store, private ConversationLocks $locks, private TurnRepository $turns, private \ArrayObject $seen)
+            public function __construct(private MessageStoreInterface $store, private TurnRepository $turns, private \ArrayObject $seen)
             {
             }
 
@@ -576,7 +569,6 @@ final class AgentTurnHandlerTest extends KernelTestCase
             {
                 \assert($input instanceof MessageBag);
                 $store = $this->store;
-                $this->seen['lockHeld'] = !$this->locks->of($input->getId()->toRfc4122())->acquire();
                 $this->seen['running'] = TurnStatus::Running === $this->turns->get('0193d1a0-0000-7000-8000-000000000001')?->getStatus();
 
                 return new Execution(static function () use ($input, $store): \Generator {
@@ -613,11 +605,7 @@ final class AgentTurnHandlerTest extends KernelTestCase
         self::assertSame(['user', 'tool', 'failure'], array_map(static fn ($entry): string => $entry->kind, $container->get(TranscriptBuilder::class)->build($conversation)));
 
         self::assertTrue($seen['running'] ?? null, 'Running while the model is called.');
-        self::assertTrue($seen['lockHeld'] ?? null, 'The conversation\'s lock is held during the turn.');
         self::assertSame(TurnStatus::Failed, $this->turnStatus());
-        $lock = $locks->of($conversation->getId()->toRfc4122());
-        self::assertTrue($lock->acquire(), 'Released at the end.');
-        $lock->release();
     }
 
     /**
@@ -631,11 +619,11 @@ final class AgentTurnHandlerTest extends KernelTestCase
         $progress = $container->get(TurnProgress::class);
         /** @var \ArrayObject<string, bool> $seen */
         $seen = new \ArrayObject();
-        $agent = new readonly class($store, $progress, $seen) implements AgentInterface {
+        $agent = new readonly class($store, $container->get(TurnRepository::class), $seen) implements AgentInterface {
             /**
              * @param \ArrayObject<string, bool> $seen
              */
-            public function __construct(private MessageStoreInterface $store, private TurnProgress $progress, private \ArrayObject $seen)
+            public function __construct(private MessageStoreInterface $store, private TurnRepository $turns, private \ArrayObject $seen)
             {
             }
 
@@ -643,16 +631,16 @@ final class AgentTurnHandlerTest extends KernelTestCase
             {
                 \assert($input instanceof MessageBag);
                 $store = $this->store;
-                $progress = $this->progress;
+                $turns = $this->turns;
                 $seen = $this->seen;
 
-                return new Execution(static function () use ($input, $store, $progress, $seen): \Generator {
+                return new Execution(static function () use ($input, $store, $turns, $seen): \Generator {
                     $store->save($input);
                     yield new Progress(Progress::STAGE_MODEL_REQUEST, 'Invoking model.', 'qwen3:14b');
                     $toolCall = new ToolCall('call-1', 'run_command', ['command' => 'ls scratch']);
                     $store->save($input->with(Message::ofAssistant($toolCall))->with(Message::ofToolCall($toolCall, 'a.txt')));
                     // The user clicks Stop while the command runs.
-                    $progress->requestStop('0193d1a0-0000-7000-8000-000000000001');
+                    $turns->requestStop('0193d1a0-0000-7000-8000-000000000001', TurnFailure::STOPPED);
                     yield new Progress(Progress::STAGE_MODEL_REQUEST, 'Invoking model.', 'qwen3:14b');
                     $seen['secondCall'] = true;
                     yield new Progress(Progress::STAGE_DELTA, '', new TextDelta('Trop tard'));
@@ -673,7 +661,7 @@ final class AgentTurnHandlerTest extends KernelTestCase
         self::assertSame(TurnFailure::STOPPED, FailedTurn::kindOf($messages[3]));
         self::assertInstanceOf(AssistantMessage::class, $messages[3]);
         self::assertStringStartsWith('[Note du harness', $messages[3]->asText() ?? '', 'The model reads it on the next turn.');
-        self::assertSame([], $progress->active($conversation->getId()));
+        self::assertNull($progress->active($conversation->getId()));
         self::assertNull($progress->lastFailure($conversation->getId()), 'The thread shows the stored note.');
         self::assertSame(TurnStatus::Stopped, $this->turnStatus());
         $metrics = $container->get(TurnMetricsRepository::class)->findBy(['conversationId' => $conversation->getId()]);
@@ -712,7 +700,7 @@ final class AgentTurnHandlerTest extends KernelTestCase
                     $toolCall = new ToolCall('call-1', 'run_command', ['command' => 'ls scratch']);
                     $store->save($input->with(Message::ofAssistant($toolCall))->with(Message::ofToolCall($toolCall, 'a.txt')));
                     // The worker freezes while the command runs; the reaper takes its turn for an orphan.
-                    $turns->finish('0193d1a0-0000-7000-8000-000000000001', TurnStatus::Failed, new TurnFailure(TurnFailure::FAILED, null));
+                    $turns->finish('0193d1a0-0000-7000-8000-000000000001', TurnStatus::Failed, TurnFailure::FAILED);
                     yield new Progress(Progress::STAGE_MODEL_REQUEST, 'Invoking model.', 'qwen3:14b');
                     $seen['secondCall'] = true;
                     yield new Progress(Progress::STAGE_DELTA, '', new TextDelta('Trop tard'));
@@ -733,10 +721,10 @@ final class AgentTurnHandlerTest extends KernelTestCase
     }
 
     /**
-     * One worker, restarted mid-turn: the conversation's next message comes before the reaper's next run. The orphan
-     * is closed in the history before the next turn reads it, never left open under it.
+     * One worker, restarted mid-turn: the conversation's next message comes before the reaper's next run. It is not
+     * refused: the orphan is closed in the history first, never left open under the next turn.
      */
-    public function testTheNextTurnClosesTheConversationsOrphanFirst(): void
+    public function testTheNextMessageClosesTheConversationsOrphanFirst(): void
     {
         $container = self::getContainer();
         $entityManager = $container->get(EntityManagerInterface::class);
@@ -751,10 +739,10 @@ final class AgentTurnHandlerTest extends KernelTestCase
         $entityManager->flush();
         // The orphan: started, a tool round stored, then its worker died two minutes ago.
         $orphan = '0193d1a0-0000-7000-8000-000000000009';
-        $progress = $container->get(TurnProgress::class);
-        $progress->start($conversation, $orphan, 'Liste mes fichiers');
-        self::assertTrue($progress->claim($orphan));
-        $progress->begin($orphan, 0);
+        $turns = $container->get(TurnRepository::class);
+        $turns->add($conversation, $orphan, 'Liste mes fichiers');
+        self::assertTrue($turns->claim($orphan));
+        $turns->begin($orphan, 0);
         $container->get(Connection::class)->executeStatement('UPDATE turn SET heartbeat_at = ? WHERE id = ?', [new \DateTimeImmutable('-120 seconds'), $orphan], ['datetimetz_immutable', 'guid']);
         $ls = new ToolCall('0', 'run_command', ['command' => 'ls scratch']);
         $store->save(MessageBag::forId($conversation->getId(), Message::ofUser('Liste mes fichiers'), Message::ofAssistant($ls), Message::ofToolCall($ls, 'a.txt')));
@@ -787,11 +775,54 @@ final class AgentTurnHandlerTest extends KernelTestCase
             }
         };
 
-        $this->handler($agent)($this->send($conversation));
+        $sender = $container->get(MessageSender::class);
+        self::assertNull($sender->refusal($owner, $conversation->getConnector(), $conversation), 'A dead worker does not hold the conversation.');
+        $sender->send($conversation, 'Bonjour');
+        $queued = self::getQueuedMessages('async')[0]->getMessage();
+        self::assertInstanceOf(AgentTurn::class, $queued);
+        $this->handler($agent)($queued);
 
         self::assertSame(TurnFailure::FAILED, $seen['last'] ?? null, 'Closed before the next question.');
         self::assertSame(TurnStatus::Failed, $this->turnStatus($orphan));
-        self::assertSame(TurnStatus::Finished, $this->turnStatus());
+        self::assertSame(TurnStatus::Finished, $this->turnStatus($queued->turnId));
+    }
+
+    /**
+     * A worker frozen for longer than TurnHeartbeat::SILENCE comes back while the conversation's next turn runs in
+     * another worker, and its model call fails: it neither ends nor closes anything, the history is the next turn's.
+     */
+    public function testAWorkerTakenForDeadLeavesTheNextTurnsHistoryAlone(): void
+    {
+        $container = self::getContainer();
+        $store = $container->get('ai.message_store.doctrine.dbal.conversations');
+        $turns = $container->get(TurnRepository::class);
+        $next = '0193d1a0-0000-7000-8000-000000000002';
+        $agent = new MockAgent(['Bonjour' => static function () use ($container, $store, $turns, $next): StreamResult {
+            $conversation = $turns->get('0193d1a0-0000-7000-8000-000000000001')?->getConversation();
+            self::assertNotNull($conversation);
+            $store->save(MessageBag::forId($conversation->getId(), Message::ofUser('Bonjour')));
+            $container->get(Connection::class)->executeStatement("UPDATE turn SET heartbeat_at = NOW() - INTERVAL '2 minutes' WHERE id = ?", ['0193d1a0-0000-7000-8000-000000000001']);
+            self::assertSame(1, $container->get(OrphanTurnReaper::class)->reapSilent($conversation));
+            self::assertTrue($turns->add($conversation, $next, 'Et ensuite ?'), 'Free again.');
+            self::assertTrue($turns->claim($next));
+            $turns->begin($next, 2);
+            $store->save($store->load($conversation->getId())->with(Message::ofUser('Et ensuite ?')));
+
+            throw new TransportException('Operation timed out');
+        }]);
+
+        try {
+            $this->runTurnWith($agent);
+            self::fail('The failure must bubble up to Messenger.');
+        } catch (TransportException) {
+        }
+
+        $conversation = $container->get(ConversationRepository::class)->findAll()[0];
+        $messages = $store->load($conversation->getId())->getMessages();
+        self::assertCount(3, $messages);
+        self::assertSame(TurnFailure::FAILED, FailedTurn::kindOf($messages[1]), 'The reaper closed the first turn.');
+        self::assertInstanceOf(UserMessage::class, $messages[2], 'Nothing written after the next turn\'s question.');
+        self::assertSame(TurnStatus::Running, $this->turnStatus($next));
     }
 
     /**
@@ -818,12 +849,12 @@ final class AgentTurnHandlerTest extends KernelTestCase
         }]);
         $turn = $this->send($conversation);
         $progress = $container->get(TurnProgress::class);
-        $progress->requestStop('0193d1a0-0000-7000-8000-000000000001');
+        $container->get(TurnRepository::class)->requestStop('0193d1a0-0000-7000-8000-000000000001', TurnFailure::STOPPED);
 
         $this->handler($agent)($turn);
 
         self::assertFalse($called);
-        self::assertSame([], $progress->active($conversation->getId()));
+        self::assertNull($progress->active($conversation->getId()));
         self::assertNull($progress->lastFailure($conversation->getId()), 'Not a failure: the user asked for it.');
         self::assertSame([['turn-0193d1a0-0000-7000-8000-000000000001'], ['conversation']], $this->signals());
         self::assertSame(TurnStatus::Stopped, $this->turnStatus());
@@ -902,6 +933,7 @@ final class AgentTurnHandlerTest extends KernelTestCase
         $container = self::getContainer();
         $entityManager = $container->get(EntityManagerInterface::class);
         $progress = $container->get(TurnProgress::class);
+        $turns = $container->get(TurnRepository::class);
         $owner = new User();
         $owner->setEmail('marie@example.com');
         $container->get(UserManager::class)->changePassword($owner, 'un-mot-de-passe-solide');
@@ -913,17 +945,17 @@ final class AgentTurnHandlerTest extends KernelTestCase
         $entityManager->persist($other);
         $entityManager->flush();
         $turn = $this->send($conversation);
-        $progress->start($other, '0193d1a0-0000-7000-8000-000000000002', 'Salut');
+        $turns->add($other, '0193d1a0-0000-7000-8000-000000000002', 'Salut');
 
         $container->get(ModelAvailability::class)->setEnabled($connector, false, 'admin@example.com');
 
-        self::assertSame([], $progress->active($conversation->getId()));
+        self::assertNull($progress->active($conversation->getId()));
         $failure = $progress->lastFailure($conversation->getId());
         self::assertSame(TurnFailure::MODEL_OFF, $failure?->kind);
         self::assertSame('Bonjour', $failure->question, 'The question is shown above the note: it was never stored.');
         self::assertSame(TurnStatus::Stopped, $this->turnStatus());
-        self::assertSame(['0193d1a0-0000-7000-8000-000000000002'], array_map(static fn ($state): string => $state->turnId, $progress->active($other->getId())), 'Another connector\'s turns go on.');
-        self::assertFalse($progress->stopRequested('0193d1a0-0000-7000-8000-000000000002'));
+        self::assertSame('0193d1a0-0000-7000-8000-000000000002', $progress->active($other->getId())?->turnId, 'Another connector\'s turns go on.');
+        self::assertNull($turns->stopKind('0193d1a0-0000-7000-8000-000000000002'));
 
         $called = false;
         $agent = new MockAgent(['Bonjour' => static function () use (&$called): string {
@@ -952,7 +984,7 @@ final class AgentTurnHandlerTest extends KernelTestCase
         $entityManager->persist($conversation);
         $entityManager->flush();
         $turn = $this->send($conversation);
-        self::assertTrue($container->get(TurnProgress::class)->claim($turn->turnId));
+        self::assertTrue($container->get(TurnRepository::class)->claim($turn->turnId));
 
         $agent = new MockAgent(['Bonjour' => 'Ne doit pas répondre']);
         $this->handler($agent)($turn);

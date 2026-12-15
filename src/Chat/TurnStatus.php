@@ -11,7 +11,7 @@ enum TurnStatus: string
 {
     // Sent, waiting for a worker.
     case Queued = 'queued';
-    // Taken by a worker (waiting for its conversation's lock included), which beats until it ends.
+    // Taken by a worker, which beats until it ends.
     case Running = 'running';
     case Finished = 'finished';
     // Ended without an answer: an error, a full context, a sharing limit, an orphan.
@@ -29,6 +29,11 @@ enum TurnStatus: string
             TurnFailure::STOPPED, TurnFailure::MODEL_OFF => self::Stopped,
             default => self::Failed,
         };
+    }
+
+    public function isActive(): bool
+    {
+        return \in_array($this, self::active(), true);
     }
 
     /**

@@ -4,8 +4,8 @@ import { setTooltip } from '../bootstrap/tooltips.js';
 /*
  * The composer's microphone (chat/_microphone.html.twig): one touch starts
  * recording, a second one stops it; the audio goes to chat_transcription, whose text is written into the text area,
- * then sent right away when the account wants it (sendValue). No built-in way records the microphone: hence this
- * controller (MediaRecorder).
+ * then sent right away when the account wants it (sendValue) and no turn runs (busyValue). No built-in way records the
+ * microphone: hence this controller (MediaRecorder).
  *
  * The transcription's ModelCall id goes into the form's hidden "transcriptions" field: sent with the message, it brings
  * the cost to the turn, under its bubble, and tells the page that the question was spoken (answers read aloud
@@ -170,6 +170,7 @@ export default class extends Controller {
         send: Boolean,
         conversation: String,
         busy: Boolean,
+        wait: String,
         wake: Object,
         start: String,
         stop: String,
@@ -466,8 +467,10 @@ export default class extends Controller {
             this.callsTarget.value = this.callsTarget.value ? `${this.callsTarget.value},${call}` : String(call);
             this.callsTarget.dispatchEvent(new Event('input', { bubbles: true }));
         }
-        show('idle');
-        if (this.sendValue) {
+        // A turn runs: the question stays in the text area, said so, to be sent once it ends.
+        const waiting = this.sendValue && this.busyValue;
+        show(waiting ? 'message' : 'idle', waiting ? this.waitValue : '');
+        if (this.sendValue && !waiting) {
             area.form.requestSubmit();
         } else {
             area.focus();

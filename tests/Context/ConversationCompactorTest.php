@@ -6,6 +6,7 @@ namespace App\Tests\Context;
 
 use App\Chat\FailedTurn;
 use App\Chat\TurnFailure;
+use App\Chat\TurnRetry;
 use App\Context\Compaction;
 use App\Context\ContextWindows;
 use App\Context\ConversationCompacted;
@@ -93,6 +94,87 @@ final class ConversationCompactorTest extends TestCase
         self::assertSame('- résumé des vieux tours', $compactor->summary($conversation));
         self::assertCount(7, $conversation, 'The stored history is never rewritten.');
         self::assertSame('claude-opus-5-5', $conversation->getMetadata()->get(ConversationCompactor::MODEL_KEY));
+    }
+
+    /**
+     * Two guard retries in the turn in progress: they belong to it, and never push its question and its tool rounds,
+     * nor the turn before it, into the summary.
+     */
+    public function testGuardRetriesNeverPushTheCurrentTurnIntoTheSummary(): void
+    {
+        $compactor = $this->compactor(new RecordingSummarizer(), window: 1000);
+        $call = new ToolCall('call_2', 'run_command', ['command' => 'grep -rn Total scratch/']);
+        $conversation = new MessageBag(
+            Message::ofUser('Que contient le workspace ?'),
+            Message::ofAssistant('Un README et un dossier src.'),
+            Message::ofUser('Lis le README.'),
+            Message::ofAssistant('Le README présente un projet de démo.'),
+            Message::ofUser('Quel est le total ?'),
+            Message::ofAssistant($call),
+            Message::ofToolCall($call, str_repeat('scratch/a.txt:3: Total 1 234.56 ', 200)),
+            Message::ofAssistant('Environ 5 000 €.'),
+            new TurnRetry('ungrounded_amounts')->message('Calcule avec une commande.'),
+            Message::ofAssistant('Toujours environ 5 000 €.'),
+            new TurnRetry('undrawable_maps')->message('Corrige la carte.'),
+        );
+
+        self::assertTrue($compactor->compactIfNeeded($conversation, 'qwen3:14b'));
+
+        self::assertSame(\array_slice($conversation->getMessages(), 2), $compactor->pendingMessages($conversation), 'The previous turn, then the whole current one: question, tool round, refused answers, retries.');
+    }
+
+    public function testRetriesOfAnOlderTurnDoNotCountAsKeptTurns(): void
+    {
+        $compactor = $this->compactor(new RecordingSummarizer());
+        $conversation = new MessageBag(
+            Message::ofUser('Que contient le workspace ?'),
+            Message::ofAssistant('Un README.'),
+            Message::ofUser('Lis le README.'),
+            Message::ofAssistant(''),
+            new TurnRetry('empty_answer')->message('Continue la tâche.'),
+            Message::ofAssistant('Le README présente un projet de démo.'),
+            Message::ofUser('Merci, et le dossier src ?'),
+        );
+
+        self::assertTrue($compactor->compact($conversation, 'qwen3:14b'));
+
+        self::assertSame(\array_slice($conversation->getMessages(), 2), $compactor->pendingMessages($conversation), 'Two whole turns kept, the retried one from its question.');
+    }
+
+    public function testTheSummarizerDoesNotTakeAGuardRetryForTheUser(): void
+    {
+        $summarizer = new RecordingSummarizer();
+        $conversation = new MessageBag(
+            Message::ofUser('Lis le README.'),
+            Message::ofAssistant(''),
+            new TurnRetry('empty_answer')->message('Continue la tâche.'),
+            Message::ofAssistant('Un projet de démo.'),
+            Message::ofUser('Quel est le total ?'),
+            Message::ofAssistant('5 000 €'),
+            Message::ofUser('Merci.'),
+        );
+
+        self::assertTrue($this->compactor($summarizer)->compact($conversation, 'qwen3:14b'));
+
+        self::assertStringContainsString('User : Lis le README.', $summarizer->prompts[0]);
+        self::assertStringContainsString('Harness check : Continue la tâche.', $summarizer->prompts[0]);
+    }
+
+    public function testTwoQuestionsAndTheirRetriesLeaveNothingToSummarize(): void
+    {
+        $summarizer = new RecordingSummarizer();
+        $conversation = new MessageBag(
+            Message::ofUser('Lis le README.'),
+            Message::ofAssistant('Un projet de démo.'),
+            Message::ofUser('Quel est le total ?'),
+            Message::ofAssistant(''),
+            new TurnRetry('empty_answer')->message('Continue la tâche.'),
+            Message::ofAssistant('5 000 €'),
+            new TurnRetry('ungrounded_amounts')->message('Calcule avec une commande.'),
+        );
+
+        self::assertFalse($this->compactor($summarizer)->compact($conversation, 'qwen3:14b'));
+        self::assertSame([], $summarizer->prompts);
     }
 
     public function testManualCompactionReusesTheModelRememberedByTheConversation(): void
@@ -254,14 +336,6 @@ final class ConversationCompactorTest extends TestCase
         self::assertCount(2, $events);
         self::assertTrue($events[1]->conversationId->equals($conversation->getId()));
         self::assertEquals($compactor->history($conversation)[1], $events[1]->compaction);
-    }
-
-    public function testAConversationCompactedBeforeTheHistoryShowsItsSummaryAtTheCut(): void
-    {
-        $conversation = $this->conversation();
-        $conversation->getMetadata()->add(ConversationCompactor::METADATA_KEY, ['summary' => '- ancien résumé', 'covered' => 2]);
-
-        self::assertEquals([new Compaction(2, 2, '- ancien résumé', null)], $this->compactor(new RecordingSummarizer())->history($conversation));
     }
 
     public function testFailingSummarizerLeavesConversationUntouched(): void

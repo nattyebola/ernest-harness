@@ -1,12 +1,13 @@
 {# Message composer of ConversationView and NewConversation (Live: sent with the "send" action, attachments included).
    One framed box: text area on top, attachments chosen as chips, then attach | model | context | send; the "thinking"
    badge sits on its top-right border while a turn of the conversation is running or queued.
-   Variables: form, sent (new ids after each send), refused, rateLimited, limitReached (a sharing limit), busy, context
-   (optional: the conversation's id, for its "Context" button, ContextButton), stopping (optional: the user stopped the running turn, which has
-   not ended yet), microphone (optional: {send, conversation}, chat/_microphone.html.twig; null without it), idle
-   (optional: what the status says, visually hidden, once no turn runs: "The agent answered", or how the last turn
-   ended; announced when it replaces "Thinking…", never on page load). While busy, a Stop button (and Escape) stops
-   the conversation's turns. #}
+   Variables: form, sent (new ids after each send), refused (files), refusal (why nothing was sent, a chat.* key), busy,
+   context (optional: the conversation's id, for its "Context" button, ContextButton), stopping (optional: the user
+   stopped the running turn, which has not ended yet), microphone (optional: {send, conversation},
+   chat/_microphone.html.twig; null without it), idle (optional: what the status says, visually hidden, once no turn
+   runs: "The agent answered", or how the last turn ended; announced when it replaces "Thinking…", never on page load).
+   While busy, a Stop button (and Escape) stops the conversation's turn, and the next message can be written, with its
+   files, but not sent. #}
 {% if form.connector is defined and form.connector.vars.choices is empty %}
     <p class="text-body-secondary">{{ 'model.none_available'|trans }}</p>
 {% else %}
@@ -14,14 +15,11 @@
     {# Why the last send sent nothing. Always rendered, empty otherwise: a live region announces changes to an element
        already there, never one inserted with its text. #}
     <div class="composer-feedback" role="status">
-        {%- if rateLimited -%}
-            <div class="alert alert-warning mb-2">{{ 'chat.rate_limited'|trans }}</div>
+        {%- if refusal -%}
+            <div class="alert alert-warning mb-2">{{ ('chat.' ~ refusal)|trans }}</div>
         {%- endif -%}
-        {%- if limitReached ?? null -%}
-            <div class="alert alert-warning mb-2">{{ ('chat.' ~ limitReached)|trans }}</div>
-        {%- endif -%}
-        {%- for refusal in refused -%}
-            <div class="small text-danger-emphasis mb-1" id="{{ attachments_id }}-refused-{{ loop.index }}">{{ refusal.message|trans(refusal.parameters) }}</div>
+        {%- for file in refused -%}
+            <div class="small text-danger-emphasis mb-1" id="{{ attachments_id }}-refused-{{ loop.index }}">{{ file.message|trans(file.parameters) }}</div>
         {%- endfor -%}
     </div>
     {% set microphone = microphone ?? null %}
@@ -37,7 +35,7 @@
     } %}
     <div class="composer"
         {%- if microphone %} data-controller="microphone" data-microphone-url-value="{{ path('chat_transcription') }}"
-            data-microphone-busy-value="{{ working ? 'true' : 'false' }}" data-microphone-wake-value="{{ wake_word|json_encode }}"
+            data-microphone-busy-value="{{ working ? 'true' : 'false' }}" data-microphone-wait-value="{{ 'chat.busy'|trans }}" data-microphone-wake-value="{{ wake_word|json_encode }}"
             data-microphone-wake-hint-value="{{ 'chat.microphone_wake_hint'|trans }}" data-microphone-wake-hint-off-value="{{ 'chat.microphone_wake_hint_off'|trans }}"
             data-microphone-wake-listening-value="{{ 'chat.microphone_wake_listening'|trans }}" data-microphone-wake-off-value="{{ 'chat.microphone_wake_off'|trans }}"
             data-microphone-wake-unsupported-value="{{ 'chat.microphone_wake_unsupported'|trans }}"
@@ -122,13 +120,15 @@
             {% endif %}
             {{ form_rest(form) }}
         {{ form_end(form) }}
-        {# data-skip-morph: replaced whole on each re-render, so that the controller lists the chosen files again (and
-           follows the model chosen meanwhile). A photo or PDF the model will see as such carries an eye: the
-           kinds the conversation's model reads, attachment_kinds(). #}
+        {# data-skip-morph: its content is replaced on each re-render, and the controller lists the chosen files again
+           (following the model chosen meanwhile), after giving the input back the ones a refused send emptied it of.
+           A photo or PDF the model will see as such carries an eye: the kinds the conversation's model reads,
+           attachment_kinds(). #}
         {% set chat_connector = form.connector is defined
             ? (form.connector.vars.value is not empty ? form.connector.vars.value : (form.connector.vars.choices|first).value ?? null)
             : (conversation.connector ?? null) %}
         <div class="composer-files" data-skip-morph data-controller="attachments" data-attachments-input-value="{{ attachments_id }}"
+             data-attachments-keep-value="{{ refused is empty ? 'true' : 'false' }}"
              data-attachments-kinds-value="{{ attachment_kinds(chat_connector)|json_encode }}"
              data-attachments-image-value="{{ 'chat.attachment_seen_image'|trans }}"
              data-attachments-pdf-value="{{ 'chat.attachment_seen_pdf'|trans({max: constant('App\\Attachment\\Attachment::MAX_PDF_PAGES')}) }}">
@@ -156,8 +156,10 @@
                 <span class="visually-hidden">{{ 'chat.stop'|trans }}</span>
             </button>
         {% endif %}
-        {# form="…": a submit button outside the form still submits it (and Ctrl+Enter in the text area). #}
-        <button type="submit" form="message-form-{{ sent }}" class="composer-send btn btn-sm btn-primary" data-bs-toggle="tooltip" data-bs-title="{{ 'chat.send_shortcut'|trans }}" data-loading="addAttribute(disabled)">
+        {# form="…": a submit button outside the form still submits it (and Ctrl+Enter in the text area, which does
+           nothing while the button is disabled). Disabled while a turn runs: one at a time; without data-loading then,
+           which would enable the button again at the end of any request. #}
+        <button type="submit" form="message-form-{{ sent }}" class="composer-send btn btn-sm btn-primary" data-bs-toggle="tooltip" data-bs-title="{{ 'chat.send_shortcut'|trans }}" {{ working ? 'disabled' : 'data-loading="addAttribute(disabled)"'|raw }}>
             {{ ux_icon('bi:arrow-up', {width: '1rem', height: '1rem'}) }}
             <span class="visually-hidden">{{ 'chat.send'|trans }}</span>
         </button>

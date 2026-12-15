@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Chat;
 
 use App\Entity\Conversation;
+use App\Entity\Turn;
 use App\Entity\TurnMetrics;
 use App\Model\ModelCatalog;
 use App\Model\ModelSelection;
@@ -105,8 +106,10 @@ final readonly class TurnMetricsRecorder
      *
      * @param string $outcome TurnOutcome::STOPPED, MODEL_OFF or FAILED
      */
-    public function recordUnrun(Conversation $conversation, string $turnId, \DateTimeImmutable $queuedAt, string $outcome): void
+    public function recordUnrun(Turn $turn, string $outcome): void
     {
+        $conversation = $turn->getConversation();
+        $queuedAt = $turn->getQueuedAt();
         try {
             $connector = $conversation->getConnector();
             try {
@@ -126,7 +129,7 @@ final readonly class TurnMetricsRecorder
                 retries: [],
                 userId: $conversation->getOwner()->getId(),
                 conversationId: $conversation->getId(),
-                turnId: $turnId,
+                turnId: $turn->getId(),
             ));
             $this->entityManager->flush();
         } catch (\Throwable $e) {
