@@ -73,8 +73,10 @@ final class ConversationView extends AbstractController
 
     private ?Conversation $conversation = null;
 
-    /** Read once per render, like the entries. */
+    /** Read once per render, like the entries: null is an answer too (no turn), hence the flag. */
     private ?TurnState $active = null;
+
+    private bool $activeRead = false;
 
     /** @var list<TranscriptEntry>|null */
     private ?array $entries = null;
@@ -192,8 +194,7 @@ final class ConversationView extends AbstractController
         $this->isValidated = false;
         $this->validatedFields = [];
         ++$this->sent;
-        $this->active = null;
-        $this->entries = null;
+        $this->stale();
     }
 
     /**
@@ -216,8 +217,7 @@ final class ConversationView extends AbstractController
     #[LiveListener(self::ANSWERED)]
     public function answered(): void
     {
-        $this->active = null;
-        $this->entries = null;
+        $this->stale();
     }
 
     /**
@@ -237,8 +237,7 @@ final class ConversationView extends AbstractController
     {
         $this->stopper->stop($this->conversation());
         $this->logger->info('Turn stopped by the user.', ['conversation' => $this->conversationId]);
-        $this->active = null;
-        $this->entries = null;
+        $this->stale();
     }
 
     /**
@@ -268,7 +267,12 @@ final class ConversationView extends AbstractController
 
     public function getActive(): ?TurnState
     {
-        return $this->active ??= $this->progress->active($this->conversation()->getId());
+        if (!$this->activeRead) {
+            $this->active = $this->progress->active($this->conversation()->getId());
+            $this->activeRead = true;
+        }
+
+        return $this->active;
     }
 
     public function getFailure(): ?TurnFailure
@@ -307,6 +311,16 @@ final class ConversationView extends AbstractController
     private function getDataModelValue(): string
     {
         return 'norender|*';
+    }
+
+    /**
+     * The conversation changed during this request: its turn and entries are read again.
+     */
+    private function stale(): void
+    {
+        $this->active = null;
+        $this->activeRead = false;
+        $this->entries = null;
     }
 
     private function conversation(): Conversation

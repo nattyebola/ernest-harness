@@ -99,7 +99,7 @@ final readonly class Connectors
             throw new \InvalidArgumentException(\sprintf('"%s" is not an Ollama model name.', $model));
         }
         $model = OllamaModels::canonical($model);
-        if ($model === $connector->getModel() && null === $connector->getPendingModel()) {
+        if (OllamaModels::isSame($model, $connector->getModel() ?? '') && null === $connector->getPendingModel()) {
             return new VramCheck(VramCheck::FITS);
         }
         $check = $this->fit->check($model);
@@ -210,7 +210,7 @@ final readonly class Connectors
      */
     public function deleteUnusedModel(string $model): bool
     {
-        if (\in_array($model, $this->usedModels(), true)) {
+        if ($this->isUsed($model, $this->usedModels())) {
             return false;
         }
         if ($this->turnsOnLocalModels()) {
@@ -242,7 +242,7 @@ final readonly class Connectors
         $used = $this->usedModels();
         $unused = [];
         foreach ($this->ollama->stored() ?? [] as $name => $model) {
-            if (!\in_array($name, $used, true)) {
+            if (!$this->isUsed($name, $used)) {
                 $unused[$name] = $model['size'];
             }
         }
@@ -264,6 +264,14 @@ final readonly class Connectors
     public function isEvaluated(Connector $connector): bool
     {
         return null !== $connector->getId() && array_any($this->evalSeries->open(), static fn (EvalSeries $series): bool => $series->getConnector() === $connector->getKey());
+    }
+
+    /**
+     * @param list<string> $used usedModels()
+     */
+    private function isUsed(string $model, array $used): bool
+    {
+        return array_any($used, static fn (string $name): bool => OllamaModels::isSame($name, $model));
     }
 
     /**

@@ -28,6 +28,7 @@ use App\Tests\Attachment\TestPhotos;
 use App\Tests\Isolation\TestFiles;
 use App\Tests\MockOllama;
 use App\Tests\UsesConnectors;
+use App\Twig\Components\ConversationView;
 use App\Twig\Components\FilesButton;
 use App\User\UserManager;
 use App\Workspace\Workspace;
@@ -259,7 +260,7 @@ final class ConversationControllerTest extends WebTestCase
         self::assertSame([], $this->dispatchedTurns());
         self::assertSame('Ernest has not finished answering: wait for the answer, or stop it, before sending.', $rendered->filter('.composer-feedback[role="status"] .alert-warning')->text());
         self::assertSame('Et les dossiers ?', $rendered->filter('textarea#message_text_0:not([disabled])')->text(), 'Still there, in the same text area.');
-        self::assertCount(1, $rendered->filter('input#attachments-0'), 'The same input: the browser gives it its files back (attachments_controller.js).');
+        self::assertCount(1, $rendered->filter('input#attachments-0'), 'The same input: the browser keeps its files (attachments_controller.js).');
         self::assertSame('true', $rendered->filter('[data-controller="attachments"]')->attr('data-attachments-keep-value'));
         self::assertFileDoesNotExist(self::getContainer()->get(Workspace::class)->conversationDirectoryOf($owner, $conversation->getId()).'/notes.txt');
         self::assertCount(1, $rendered->filter('#turn-0193d1a0-0000-7000-8000-000000000001'), 'The page shows the turn it did not know.');
@@ -271,6 +272,24 @@ final class ConversationControllerTest extends WebTestCase
         self::getContainer()->get(TurnProgress::class)->finish('0193d1a0-0000-7000-8000-000000000001', TurnStatus::Finished, from: TurnStatus::active());
         $view->call('send');
         self::assertSame('Et les dossiers ?', $this->dispatchedTurns()[0]->getQuestion(), 'Sent as it was typed.');
+    }
+
+    /**
+     * No turn is an answer too: read again, a turn sent meanwhile from another page would show next to an open form.
+     */
+    public function testARenderReadsTheActiveTurnOnce(): void
+    {
+        $owner = $this->user('marie@example.com');
+        $conversation = $this->conversationOf($owner);
+        $this->client->loginUser($owner);
+        $component = $this->view($conversation)->component();
+        self::assertInstanceOf(ConversationView::class, $component);
+
+        self::assertNull($component->getActive());
+        self::getContainer()->get(TurnRepository::class)->add($conversation, '0193d1a0-0000-7000-8000-000000000001', 'Depuis un autre onglet');
+        self::assertNull($component->getActive(), 'The same state for the whole render.');
+        $component->answered();
+        self::assertNotNull($component->getActive(), 'Read again once the conversation changed.');
     }
 
     /**

@@ -242,9 +242,10 @@ queued turn is stopped or deleted with its conversation, and when an orphan is r
   message, a stop, a deletion) reaps its conversation's first (`reapSilent()`). The orphan's message, handed out again
   by Messenger after `redeliver_timeout` (1 h), is skipped by the claim. A worker that comes back after the verdict
   stops at its next stop check and ends nothing.
-- **Lost** = queued for 15 s (`OrphanTurnReaper::LOST_AFTER`) while the worker is idle (no message on any of its
-  transports), which wakes up every 10 s at least (`get_notify_timeout`, `messenger.yaml`): its message was unreadable
-  or deleted from "Failures". Failed with its question as the note. Never detected by reading Messenger's tables.
+- **Lost** = queued for 15 s (`OrphanTurnReaper::LOST_AFTER`) while the worker has been idle for 5 s (no message
+  on any of its transports; just after its last one, another worker may hold the turn's message and not have claimed it
+  yet), which wakes up every 10 s at least (`get_notify_timeout`, `messenger.yaml`): its message was unreadable or
+  deleted from "Failures". Failed with its question as the note. Never detected by reading Messenger's tables.
   Until then its conversation is busy; Stop ends it at once.
 - The same pass deletes rows of turns ended more than a day ago (`OrphanTurnReaper::KEEP_ENDED`).
 

@@ -44,15 +44,16 @@ final readonly class OrphanTurnReaper
     }
 
     /**
-     * @param bool $idle the worker found no message to handle: a turn queued for long has lost its message
+     * @param bool $idle the worker has found no message to handle for a few seconds (OrphanTurnReaperListener): a turn
+     *                   queued for long has lost its message
      *
      * @return int number of orphaned or lost turns handled
      */
     public function reap(bool $idle = false): int
     {
         $reaped = $this->reapSilent();
-        // A message is claimed within milliseconds of being handed out, the margin is generous. Only while still queued:
-        // a worker claiming it right now keeps it.
+        // A message is claimed within milliseconds of being handed out, and this worker has been idle for seconds: no
+        // other one holds it. Only while still queued: a worker claiming it right now keeps it.
         foreach ($idle ? $this->turns->queuedBefore($this->secondsAgo(self::LOST_AFTER)) : [] as $turn) {
             if ($this->closer->endUnrun($turn, TurnFailure::FAILED, [TurnStatus::Queued])) {
                 ++$reaped;

@@ -98,16 +98,17 @@ final readonly class ConversationDeleter
             return $queued;
         });
 
-        // After the commit: if the database refuses, the files stay; no turn can write to them any more.
-        // Filesystem::remove deletes symlinks without following their target.
-        $this->filesystem->remove($directories);
-        foreach ($conversations as $conversation) {
-            // Its shell in the sandbox, which would otherwise live 10 more minutes.
-            $this->sessions->stop($conversation->getId());
-        }
         if ($queued) {
             // The turns that waited behind it move up.
             $this->queue->waiting();
         }
+        foreach ($conversations as $conversation) {
+            // Its shell in the sandbox, before the files: a job it left in the background would write new ones while they
+            // are removed, and make the removal fail.
+            $this->sessions->stop($conversation->getId());
+        }
+        // After the commit: if the database refuses, the files stay. Last, as it may throw.
+        // Filesystem::remove deletes symlinks without following their target.
+        $this->filesystem->remove($directories);
     }
 }

@@ -12,8 +12,8 @@ use Symfony\Contracts\Service\ResetInterface;
  * The conversation (and turn) being processed in the worker, for services that cannot reach it otherwise
  * (symfony/ai's events, such as a tool call's, carry no conversation).
  *
- * The turn id is needed apart from the conversation: a conversation may have several turns, one running and others
- * queued behind it.
+ * The turn id is needed apart from the conversation: its turns follow one another, and each one's model calls, costs
+ * and metrics are recorded under its own id.
  *
  * A call can also be made for an account outside any conversation (forAccount()): a question spoken into the
  * microphone before its conversation exists, priced at the model chosen for it.

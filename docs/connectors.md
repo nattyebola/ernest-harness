@@ -85,7 +85,8 @@ answer blocks), so OpenRouter is the default; run the evals before relying on on
 `Connectors::download()` checks the name (`OllamaModels::NAME_PATTERN`; a name starting with a host must start with
 `hf.co` or `huggingface.co`, `OllamaModels::HOSTS`), makes it Ollama's own (`qwen3` → `qwen3:latest`; a name of
 Ollama's registry is lowercased, since the registry ignores the case: `OpenLLM-France/X:8B` → `openllm-france/x:8b`;
-a Hugging Face name keeps its case), checks the VRAM
+a Hugging Face name keeps its case; names are compared with `OllamaModels::isSame()`, case ignored, as Ollama does on
+its disk), checks the VRAM
 rule, sets `Connector::$pendingModel` and dispatches `Message\OllamaPullRequested` on the `async` transport: the worker
 downloads it (`MessageHandler\OllamaPullHandler`, `/api/pull` streamed, idle timeout 120 s, no maximum duration), so a
 chat turn waits for a download to finish. Progress is written at most once a second to `downloads.cache`

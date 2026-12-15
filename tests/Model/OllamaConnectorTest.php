@@ -92,6 +92,26 @@ final class OllamaConnectorTest extends WebTestCase
         self::assertNull(self::getContainer()->get(OllamaDownloads::class)->progressOf((int) $connector->getId()), 'The progress is forgotten at the end.');
     }
 
+    /**
+     * Ollama keeps a model under the case it was first downloaded with, and finds it whatever the case asked.
+     */
+    public function testAModelStoredWithCapitalsIsTheSameModel(): void
+    {
+        $key = self::ollama('qwen3:14b-q4_K_M');
+        $other = self::ollama('gemma4:12b');
+        MockOllama::$stored = ['qwen3:14b-q4_K_M' => ['size' => 9000, 'tools' => true], 'gemma4:12b' => ['size' => 8000, 'tools' => true]];
+
+        $this->downloadNow($key, 'qwen3:14b-q4_K_M');
+        self::assertCount(0, self::getQueuedMessages('async'), 'The model it already has.');
+
+        $this->downloadNow($other, 'qwen3:14b-Q4_K_M');
+        self::assertSame('qwen3:14b-q4_k_m', $this->connector($other)->getModel());
+        $this->actions()->delete($this->connector($key));
+
+        self::assertContains('qwen3:14b-q4_K_M', $this->storedModels(), 'Still used by the other connector.');
+        self::assertArrayNotHasKey('qwen3:14b-q4_K_M', $this->actions()->unusedModels());
+    }
+
     public function testTheFormerModelWaitsForTheTurnsStillRunningOnALocalModel(): void
     {
         $key = self::ollama('qwen3:14b');

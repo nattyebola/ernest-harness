@@ -32,6 +32,7 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Event\ConsoleAlarmEvent;
@@ -127,8 +128,18 @@ final class OrphanTurnReaperTest extends KernelTestCase
         self::assertSame(1, self::getContainer()->get(TurnQueue::class)->placeOf('0193d1a0-0000-7000-8000-000000000002'));
 
         self::assertSame(0, $this->reaper()->reap(idle: false), 'A busy worker may still have it ahead in its queue.');
-        $listener = new OrphanTurnReaperListener($this->reaper(), new NativeClock());
-        $listener->onWorkerRunning(new WorkerRunningEvent(new Worker(['async' => new InMemoryTransport()], new MessageBus()), true));
+        $clock = new MockClock();
+        $listener = new OrphanTurnReaperListener($this->reaper(), $clock);
+        $worker = new Worker(['async' => new InMemoryTransport()], new MessageBus());
+        $listener->onWorkerRunning(new WorkerRunningEvent($worker, true));
+        self::assertSame(TurnStatus::Queued, $this->turns()->get(self::TURN)?->getStatus(), 'Idle for an instant: another worker may be about to claim it.');
+        $clock->sleep(10);
+        $listener->onWorkerRunning(new WorkerRunningEvent($worker, false));
+        $clock->sleep(10);
+        $listener->onWorkerRunning(new WorkerRunningEvent($worker, true));
+        self::assertSame(TurnStatus::Queued, $this->turns()->get(self::TURN)->getStatus(), 'It handled a message meanwhile: idle anew.');
+        $clock->sleep(10);
+        $listener->onWorkerRunning(new WorkerRunningEvent($worker, true));
 
         self::assertSame(TurnStatus::Failed, self::getContainer()->get(TurnRepository::class)->get(self::TURN)?->getStatus());
         self::assertEquals(new TurnFailure(TurnFailure::FAILED, 'Bonjour'), $this->progress()->lastFailure($this->conversation->getId()), 'Never started: the question shows with the failure.');

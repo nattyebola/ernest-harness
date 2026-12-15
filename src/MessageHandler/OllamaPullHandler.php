@@ -69,7 +69,8 @@ final readonly class OllamaPullHandler
             $this->downloads->forget($message->connectorId);
         }
 
-        if (!($this->models->stored()[$message->model]['tools'] ?? true)) {
+        $stored = array_find($this->models->stored() ?? [], static fn (array $model, string $name): bool => OllamaModels::isSame($name, $message->model));
+        if (!($stored['tools'] ?? true)) {
             $this->settle($message, null, Connector::NO_TOOLS);
             $this->actions->deleteUnusedModel($message->model);
 
@@ -85,7 +86,7 @@ final readonly class OllamaPullHandler
             return;
         }
         $this->logger->info(\sprintf('Connector %d now uses the Ollama model %s.', $message->connectorId, $message->model));
-        if (null !== $replaced && $replaced !== $message->model) {
+        if (null !== $replaced && !OllamaModels::isSame($replaced, $message->model)) {
             $this->actions->deleteUnusedModel($replaced);
         }
     }

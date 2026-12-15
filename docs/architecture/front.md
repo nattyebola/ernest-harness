@@ -118,7 +118,7 @@ A hand-written controller exists only where no Live, Turbo or Bootstrap mechanis
 | `follow_controller.js` | Keeps the end of the thread in view under the docked composer (`ResizeObserver`; scrolling up stops it, a send resumes it); keeps `--composer-dock-height` and `--chat-header-height` on `<html>` (scroll padding); sets `html.site-nav-away` once the site's navbar is out of view (`IntersectionObserver`), which shows the menu button in the floating header; sets `history.scrollRestoration = 'manual'` so a reload of `#latest` starts at the end. No built-in way pins a page to its end |
 | `submit_shortcut_controller.js` | Ctrl/Cmd+Enter submits the message form (wired in `App\Form\MessageType`), nothing while the send button is disabled (a request, a turn) nor for a held key; focuses an `autofocus` text area a re-render put back |
 | `stop_shortcut_controller.js` | Escape anywhere clicks the composer's Stop, except while a drawer, dialog or dropdown is open (`body.modal-open`, `[aria-modal="true"]`, `.show`) or the key was already handled |
-| `attachments_controller.js` | Shows the files chosen in the composer's hidden input as chips, an eye on those the model will see; gives them back to the input when a refused send or an error (500) made Live empty it, unless one of them was the refusal (`keep`); on a `data-skip-morph` element |
+| `attachments_controller.js` | Shows the files chosen in the composer's hidden input as chips, an eye on those the model will see; takes the input back from Live once a request carries its files (Live would send them again with every later request and empty the input), so they stay chosen until a send succeeds or one of them is refused (`keep`); on a `data-skip-morph` element |
 | `file_drop_controller.js` | Makes the file manager's modal and `/files` card a drop zone; a drop fills `input.file-pick-input` and fires `input` then `change`, as a choice does |
 | `clipboard_controller.js` | Copies a value (Clipboard API, secure context only), shows `copied` / `copy-failed` for 1.5 s with its tooltip and a `role="status"`; without a secure context sets `html[data-clipboard="none"]` and CSS hides the copy buttons |
 | `microphone_controller.js` | Records a question and the wake word; see [`../voice.md`](../voice.md) |
@@ -131,7 +131,6 @@ A hand-written controller exists only where no Live, Turbo or Bootstrap mechanis
 | `assets/bootstrap/dropdowns.js` | A dropdown closed by choosing an item gives the focus back to its toggle (Bootstrap does it on Escape only) |
 | `assets/bootstrap/enlarge.js` | The shared full-screen `#enlarge-modal` (`chat/layout.html.twig`) for diagrams, figures, maps, images and scenes: the picture itself is the toggle (`button.markdown-enlarge`, `data-enlarge`) |
 | `assets/live/focus.js` | Puts the focus back after a Live re-render or a Turbo visit took it away (below) |
-| `assets/live/request_error.js` | Turns Live's `response:error` hook (a 500: nothing is re-rendered) into the DOM event `app:live-error` on the component's element, for the controllers inside it (`attachments_controller.js`) |
 | `assets/answer/pending.js` | Shared by the drawing controllers: a block that cannot be drawn keeps its skeleton with a message |
 
 ### Focus after a re-render (`assets/live/focus.js`)

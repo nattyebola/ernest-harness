@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { getComponent } from '@symfony/ux-live-component';
 import { setTooltip } from '../bootstrap/tooltips.js';
 
 /*
@@ -15,69 +16,61 @@ import { setTooltip } from '../bootstrap/tooltips.js';
  * Make this element data-skip-morph: each Live re-render replaces its content, and the new list shows the input's files
  * again (a send gives the input a new id, so the new list starts empty).
  *
- * Live empties a file input after the request that carried its files, even when the server sent nothing (a turn still
- * running, a limit) and after an error (500), which re-renders nothing: the files chosen are given back to it then,
- * unless one of them was refused (keepValue).
+ * Live notes the input of a `files|send` for good: it would send its files again with every later request (a re-render,
+ * Stop), and empty it after each one, even when the server sent nothing (a turn still running, a limit) or failed (500).
+ * So the input is taken back from Live as soon as a request carries its files (requestStarted()): they leave with the
+ * next send only, and stay chosen until a send succeeds or one of them is refused (keepValue).
  */
 // As App\Attachment\Attachment::IMAGE_TYPES and PDF_TYPE. The browser's type comes from the name: a hint only, the
 // server reads the content.
 const KINDS = { 'image/jpeg': 'image', 'image/png': 'image', 'image/webp': 'image', 'application/pdf': 'pdf' };
 
-/** The files chosen in each input: an input of the same id on another page is another element. */
-const chosen = new WeakMap();
+/** What Live holds instead of the input once its files are sent: no files to send, nothing to empty. */
+const NO_FILES = document.createElement('input');
 
 export default class extends Controller {
     static targets = ['list', 'seen'];
     static values = { input: String, keep: Boolean, kinds: Array, image: String, pdf: String };
 
     initialize() {
-        this.changed = this.changed.bind(this);
-        this.failed = this.failed.bind(this);
+        this.show = this.show.bind(this);
+        this.requestStarted = this.requestStarted.bind(this);
     }
 
-    connect() {
-        // assets/live/request_error.js
-        document.addEventListener('app:live-error', this.failed);
+    async connect() {
+        const component = await getComponent(this.element.closest('[data-controller~="live"]'));
+        // Left meanwhile (Turbo).
+        if (this.element.isConnected) {
+            this.component = component;
+            this.component.on('request:started', this.requestStarted);
+        }
     }
 
     disconnect() {
-        document.removeEventListener('app:live-error', this.failed);
-        this.input?.removeEventListener('change', this.changed);
+        this.component?.off('request:started', this.requestStarted);
+        this.input?.removeEventListener('change', this.show);
     }
 
     // On connection, and each time a re-render replaced the list.
     listTargetConnected() {
-        this.input?.removeEventListener('change', this.changed);
-        this.input = document.getElementById(this.inputValue);
-        this.input?.addEventListener('change', this.changed);
-        if (!this.keepValue) {
-            chosen.delete(this.input);
+        const input = document.getElementById(this.inputValue);
+        // Sent (the input has a new id) or refused: no longer chosen.
+        if (this.input && (this.input !== input || !this.keepValue)) {
+            this.input.value = '';
         }
-        this.giveBack();
+        this.input?.removeEventListener('change', this.show);
+        this.input = input;
+        this.input?.addEventListener('change', this.show);
         this.show();
     }
 
-    failed(event) {
-        if (event.target.contains(this.element)) {
-            this.giveBack();
-        }
-    }
-
-    /** The files chosen, to the input Live emptied. */
-    giveBack() {
-        const files = chosen.get(this.input) ?? [];
-        if (files.length > 0 && 0 === this.input.files.length) {
-            const transfer = new DataTransfer();
-            files.forEach((file) => transfer.items.add(file));
-            this.input.files = transfer.files;
-            // As a choice does: Live sends the files it noted on this event.
+    /** Live has read the files of this request already: what changes here is for the next ones. */
+    requestStarted({ files }) {
+        if (this.input && this.input.name in files) {
+            this.component.files(this.input.name, NO_FILES);
+            // As a choice does: Live notes the input for the next `files|send`.
             this.input.dispatchEvent(new Event('change', { bubbles: true }));
         }
-    }
-
-    changed() {
-        chosen.set(this.input, Array.from(this.input.files));
-        this.show();
     }
 
     show() {

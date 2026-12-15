@@ -15,6 +15,7 @@ use App\Model\ModelCatalog;
 use App\Model\OllamaDownloads;
 use App\Model\OllamaFit;
 use App\Model\OllamaMemory;
+use App\Model\OllamaModels;
 use App\Repository\ConnectorRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -370,7 +371,7 @@ final class ConnectorList extends AbstractController
             'up' => $up[$connector->getType()->value] ?? false,
             'progress' => null === $connector->getPendingModel() || null === $connector->getId() ? null : $this->downloads->progressOf($connector->getId()),
             // null: not applicable (online model, no model yet) or unknown (Ollama unreachable).
-            'loaded' => ConnectorType::Ollama === $connector->getType() && null !== $loaded && null !== $connector->getModel() ? \in_array($connector->getModel(), $loaded, true) : null,
+            'loaded' => ConnectorType::Ollama === $connector->getType() && null !== $loaded && null !== $connector->getModel() ? array_any($loaded, static fn (string $name): bool => OllamaModels::isSame($name, $connector->getModel())) : null,
         ], $connectors);
 
         return $this->state = ['rows' => $rows, 'up' => $up];

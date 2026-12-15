@@ -72,6 +72,15 @@ final readonly class OllamaModels
     }
 
     /**
+     * Whether two names are one model for Ollama, which ignores the case of the names on its disk: it keeps the one the
+     * model was first downloaded under ("qwen3:14b-q4_K_M"), whatever the case asked since.
+     */
+    public static function isSame(string $name, string $other): bool
+    {
+        return u($name)->ignoreCase()->equalsTo($other);
+    }
+
+    /**
      * @return array<string, array{size: int, tools: bool}>|null models on disk by name, or null if Ollama does not answer
      */
     public function stored(): ?array

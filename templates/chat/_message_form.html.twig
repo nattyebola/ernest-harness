@@ -121,7 +121,7 @@
             {{ form_rest(form) }}
         {{ form_end(form) }}
         {# data-skip-morph: its content is replaced on each re-render, and the controller lists the chosen files again
-           (following the model chosen meanwhile), after giving the input back the ones a refused send emptied it of.
+           (following the model chosen meanwhile); a refused send keeps them, unless one of them was refused.
            A photo or PDF the model will see as such carries an eye: the kinds the conversation's model reads,
            attachment_kinds(). #}
         {% set chat_connector = form.connector is defined

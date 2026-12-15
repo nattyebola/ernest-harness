@@ -115,6 +115,12 @@ final class DeletionTest extends WebTestCase
         $conversation = $this->conversationOf($marie);
         $this->client->loginUser($marie);
         MockOllama::reset();
+        $filesWhenStopped = null;
+        MockOllama::$onRequest = function (string $method, string $url) use ($conversation, &$filesWhenStopped): void {
+            if (str_ends_with($url, '/session/stop')) {
+                $filesWhenStopped = is_dir($this->workDirectories[$conversation->getId()->toRfc4122()]);
+            }
+        };
 
         $crawler = $this->client->request('GET', '/');
         $this->client->submit($crawler->filter('form[action="/conversations/'.$conversation->getId().'/delete"]')->form());
@@ -124,6 +130,7 @@ final class DeletionTest extends WebTestCase
         $stops = array_values(array_filter(MockOllama::$requests, static fn (array $request): bool => str_ends_with($request['url'], '/session/stop')));
         self::assertCount(1, $stops, 'Its shell in the sandbox is stopped now, not after 10 minutes idle.');
         self::assertSame(['conversation' => $conversation->getId()->toRfc4122()], json_decode($stops[0]['body'], true));
+        self::assertTrue($filesWhenStopped, 'Stopped before its files go: a background job would write new ones meanwhile.');
         self::assertFileExists($this->workspace()->directoryOf($marie).'/rapport.md', 'The user\'s files remain.');
     }
 
