@@ -71,7 +71,18 @@ final class QuotaTest extends SandboxTestCase
     public function testASessionsBackgroundJobIsStoppedBetweenCommands(): void
     {
         $session = ['session' => true, 'quota_bytes' => 1024 * 1024];
-        $started = $this->bash('(for i in $(seq 400); do head -c 1000000 /dev/zero > scratch/f$i; sleep 0.02; done) >/dev/null 2>&1 & echo started', $session);
+        // One process, not a shell loop starting one per file: every jail shares the same process limit (debt X3), and
+        // LimitsTest's fork bomb, running next to this test, would stall the loop long before its growth is seen.
+        $job = <<<'BASH'
+            python3 -c '
+            import time
+            for i in range(400):
+                with open(f"scratch/f{i}", "wb") as file:
+                    file.write(bytes(1_000_000))
+                time.sleep(0.02)
+            ' >/dev/null 2>&1 & echo started
+            BASH;
+        $started = $this->bash($job, $session);
         self::assertSame("started\n", $started['stdout']);
 
         // The watch reads scratch/ every 2 s: over the quota once, then grown by more than SessionWatch::GROWTH_BYTES.

@@ -131,7 +131,7 @@ Some tests guard a project rule rather than a feature; when one fails, fix the c
 | Tool | Configuration |
 |---|---|
 | PHPStan | `phpstan.dist.neon`: level max on `src/`, `tests/`, `sandbox/`, `evals/`, `migrations/`; reads the dev container (`var/cache/dev/App_KernelDevDebugContainer.xml`); 2 processes at most, 512 MB each; cache in `var/cache/phpstan` |
-| Rector | `rector.php`: PHP sets from `composer.json`, Symfony and PHPUnit sets from `composer.lock`, attributes, dead code, code quality, type declarations; same paths; 2 processes; cache in `var/cache/rector` |
+| Rector | `rector.php`: PHP sets from `composer.json`, Symfony and PHPUnit sets from `composer.lock`, attributes, dead code, code quality, type declarations; same paths; 2 processes, jobs of 4 files (memory, with a cold cache as in CI); cache in `var/cache/rector` |
 | php-cs-fixer | `.php-cs-fixer.dist.php`: `@Symfony`, everything but `var/` and `workspace/`; `setUnsupportedPhpVersionAllowed(true)` (its "supports PHP syntax only up to PHP 8.5" warning is expected, see [technical-debt.md](technical-debt.md)); 2 processes |
 
 **PHPStan and Rector need the compiled dev container**: if it is missing, run `bin/console cache:warmup` first. Never
