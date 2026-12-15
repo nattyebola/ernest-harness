@@ -75,15 +75,20 @@ final class QuotaTest extends SandboxTestCase
         self::assertSame("started\n", $started['stdout']);
 
         // The watch reads scratch/ every 2 s: over the quota once, then grown by more than SessionWatch::GROWTH_BYTES.
-        $deadline = microtime(true) + 20;
+        // Stopped = no new file for 5 s, longer than between two readings: on a busy machine (CI), the job alone may
+        // pause for a second without having been stopped.
+        $files = 0;
+        $since = $start = microtime(true);
         do {
-            usleep(500_000);
-            $before = new Finder()->files()->in($this->scratch)->name('f*')->count();
-            usleep(500_000);
-            $after = new Finder()->files()->in($this->scratch)->name('f*')->count();
-        } while ($after > $before && microtime(true) < $deadline);
+            usleep(250_000);
+            $count = new Finder()->files()->in($this->scratch)->name('f*')->count();
+            if ($count > $files) {
+                $files = $count;
+                $since = microtime(true);
+            }
+        } while (microtime(true) - $since < 5 && microtime(true) - $start < 60);
 
-        self::assertLessThan(400, $after, 'The background job was never stopped.');
+        self::assertLessThan(400, $files, 'The background job was never stopped.');
         self::assertSame('restarted', $this->bash('true', $session)['session']);
     }
 
