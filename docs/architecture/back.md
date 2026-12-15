@@ -112,7 +112,7 @@ process, emptied before each test by `TestValkey`).
 | `ratelimits.cache` | 1 day | OpenRouter rate limits learned from a 429 and their token buckets (`OpenRouterRateLimits`), the `wikimedia` limiter | site, worker, console |
 | `backends.cache` | 30 s | Whether Ollama answers (`Model\ConnectorBackends`; 10 s after a failure) | site, worker, console |
 | `maps.cache` | 1 day | Maps drawn from ```map blocks (`MapBlock`); the only pool that grows with use | site, worker (guard `UndrawableMaps`) |
-| `cache.app` | per item | The rate limiters without a pool of their own (`chat_turns`, `transcriptions`, `csp_reports`), used reset links (`login_link`), Doctrine's result cache (unused) | site, worker |
+| `cache.app` | per item | The rate limiters without a pool of their own (`chat_turns`, `transcriptions`, `csp_reports`), Doctrine's result cache (unused) | site, worker |
 
 Losing any of them costs nothing but a recomputation (a new probe, a new 429 teaching the limit, a map drawn again).
 

@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Chat\TurnMarker;
 use App\Chat\TurnProgress;
 use App\Chat\TurnStatus;
+use App\Controller\TranscriptionController;
 use App\Entity\Conversation;
 use App\Entity\ModelCall;
 use App\Entity\ModelCallKind;
@@ -400,6 +401,24 @@ final class TranscriptionTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
 
         self::assertCount(0, $this->transcriptionCalls());
+    }
+
+    public function testARecordingOverTheLimitIsRefusedBeforeAnyPaidCall(): void
+    {
+        $this->client->loginUser($this->owner());
+        $header = new Filesystem()->readFile($this->audio);
+
+        new Filesystem()->dumpFile($this->audio, str_pad($header, TranscriptionController::MAX_BYTES + 1, "\0"));
+        $answer = $this->speak(['connector' => $this->paid]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertIsArray($answer);
+        self::assertArrayHasKey('error', $answer);
+        self::assertCount(0, $this->transcriptionCalls());
+
+        new Filesystem()->dumpFile($this->audio, str_pad($header, TranscriptionController::MAX_BYTES, "\0"));
+        $this->speak(['connector' => $this->paid]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $this->transcriptionCalls());
     }
 
     public function testRefusedRequests(): void

@@ -88,6 +88,35 @@ final class PasswordResetTest extends WebTestCase
         self::assertSelectorNotExists('.alert-info');
     }
 
+    public function testAnotherAccountLoggingInDoesNotInheritTheReset(): void
+    {
+        $paul = $this->user('paul@example.com');
+        $this->user('zoe@example.com');
+        $this->client->loginUser($this->user('admin@example.com', admin: true));
+        $link = $this->createLink($paul);
+        $this->client->getCookieJar()->clear();
+        $this->client->request('POST', $link);
+        $this->client->followRedirect();
+        self::assertSelectorNotExists('input[name="change_password[currentPassword]"]');
+
+        // Zoe logs in, in the same browser and session, while Paul's 15 minutes still run.
+        $this->client->request('POST', '/login', ['_username' => 'zoe@example.com', '_password' => 'un-mot-de-passe-solide', '_csrf_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseRedirects('/');
+
+        $this->client->request('GET', '/profile/password');
+        self::assertSelectorExists('input[name="change_password[currentPassword]"]');
+        self::assertSelectorNotExists('.alert-info');
+        $form = $this->createLiveComponent('PasswordForm', [], $this->client);
+        $this->client->catchExceptions(true);
+        $form->submitForm(['change_password' => ['newPassword' => [
+            'first' => 'choisi-sans-l-ancien',
+            'second' => 'choisi-sans-l-ancien',
+        ]]], 'change');
+        self::assertResponseStatusCodeSame(422);
+        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        self::assertTrue($hasher->isPasswordValid($this->account('zoe@example.com'), 'un-mot-de-passe-solide'));
+    }
+
     public function testALinkIsUsedOnlyOnce(): void
     {
         $paul = $this->user('paul@example.com');

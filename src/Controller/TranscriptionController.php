@@ -50,8 +50,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class TranscriptionController extends AbstractController
 {
     public const string HEADER = 'X-Microphone';
-    /** A minute of speech is well under 1 MB (webm/opus, mp4/aac); the browser stops recording at 60 s. */
-    public const int MAX_BYTES = 5 * 1024 * 1024;
+    /** Twice the browser's longest recording: 60 s at 64 kbit/s, about 480 KB (microphone_controller.js). */
+    public const int MAX_BYTES = 1024 * 1024;
 
     #[Route('/transcription', name: 'chat_transcription', methods: ['POST'])]
     #[IsGranted('IS_AUTHENTICATED')]

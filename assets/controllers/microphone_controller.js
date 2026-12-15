@@ -26,6 +26,9 @@ import { setTooltip } from '../bootstrap/tooltips.js';
 
 const MAX_SECONDS = 60;
 const LONG_PRESS_MS = 600;
+// Plenty for speech, and said rather than left to the browser, whose default can go over what TranscriptionController
+// accepts (MAX_BYTES, 1 MB): a minute is then about 480 KB everywhere.
+const BITS_PER_SECOND = 64_000;
 // What the browser records, in this order: webm/opus (Chrome, Firefox), mp4/aac (Safari), ogg.
 const TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
 
@@ -378,7 +381,7 @@ export default class extends Controller {
             }
         }
         const type = TYPES.find((candidate) => MediaRecorder.isTypeSupported(candidate));
-        const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+        const recorder = new MediaRecorder(stream, { audioBitsPerSecond: BITS_PER_SECOND, ...(type ? { mimeType: type } : {}) });
         recording = { recorder, stream, shared, handsFree, chunks: [], started: Date.now(), timer: null, cancelled: false, empty: false };
         recorder.addEventListener('dataavailable', (event) => recording?.chunks.push(event.data));
         recorder.addEventListener('stop', () => {

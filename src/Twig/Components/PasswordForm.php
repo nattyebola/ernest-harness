@@ -41,7 +41,7 @@ final class PasswordForm extends AbstractController
      */
     public function isResetting(): bool
     {
-        return $this->reset->allowed();
+        return $this->reset->allowed($this->user());
     }
 
     #[LiveAction]
@@ -66,7 +66,7 @@ final class PasswordForm extends AbstractController
     protected function instantiateForm(): FormInterface
     {
         // Live Components protect their actions themselves (POST with a custom Accept header).
-        return $this->createForm(ChangePasswordType::class, null, ['csrf_protection' => false, 'ask_current' => !$this->reset->allowed()]);
+        return $this->createForm(ChangePasswordType::class, null, ['csrf_protection' => false, 'ask_current' => !$this->reset->allowed($this->user())]);
     }
 
     /**

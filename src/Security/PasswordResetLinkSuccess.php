@@ -32,8 +32,8 @@ final readonly class PasswordResetLinkSuccess implements AuthenticationSuccessHa
         if ($user instanceof User) {
             $user->voidResetLinks();
             $this->entityManager->flush();
+            $this->reset->allow($user);
         }
-        $this->reset->allow();
 
         return new RedirectResponse($this->urls->generate('app_profile_password'));
     }

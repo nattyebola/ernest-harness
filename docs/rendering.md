@@ -77,8 +77,11 @@ flowchart LR
   browser. Mermaid is a single-file build committed in `assets/lib/mermaid-<version>/` (`DiagramBlock::LIBRARY`),
   outside the importmap, loaded as a classic `<script>` only when a diagram is drawn (allowed by the CSP's
   `'strict-dynamic'`).
-- `securityLevel: 'strict'` (labels are text), `suppressErrorRendering`, one render at a time; theme `base` fed with
-  the Bootstrap theme's computed colours.
+- `securityLevel: 'strict'` (no script, no click handler), `suppressErrorRendering`, one render at a time; theme `base`
+  fed with the Bootstrap theme's computed colours.
+- A drawing holds nothing to follow or fill in: `LABELS` (Mermaid's `dompurifyConfig`, which the diagram's own
+  configuration cannot change) cleans the labels' HTML, and `insert()`, the only way a drawing enters the page, replaces
+  each link with a plain group. Why: [security.md](security.md), "Model output in the page".
 - The drawing is itself the button that enlarges it in the shared `#enlarge-modal`; "Show the code" under it. A wide
   `flowchart LR` is small on a phone: enlarging it is the answer.
 - `slow()` is true: the drawn answer is `data-live-ignore` (by the message id), so Live re-renders never redraw it.

@@ -16,10 +16,24 @@ import { failed } from '../answer/pending.js';
  * chat/_diagram.html.twig: the drawing, then the block itself in a collapse (the drawing's text alternative). A block
  * Mermaid cannot read stays code, with a note above it.
  *
- * securityLevel 'strict': labels are text (HTML encoded, no script, no click handler); the diagram comes from the model,
- * which reads the user's files (prompt injection). Colors: Mermaid's 'base' theme fed with the Bootstrap theme's own
- * colors, read from the page, so a diagram follows the 26 themes, light or dark (a theme change reloads the page).
+ * The diagram comes from the model, which reads the user's files (prompt injection). securityLevel 'strict': no script,
+ * no click handler; but it keeps links, and a label's HTML with its forms, images and data-* attributes (Stimulus,
+ * Bootstrap). A drawing leads nowhere: LABELS removes those from the labels, insert() the links Mermaid draws itself.
+ *
+ * Colors: Mermaid's 'base' theme fed with the Bootstrap theme's own colors, read from the page, so a diagram follows the
+ * 26 themes, light or dark (a theme change reloads the page).
  */
+
+/*
+ * What Mermaid's own DOMPurify leaves of a label's HTML, before the label is ever put in the page (Mermaid measures it
+ * there): no link, form or image, no data-* attribute. `style` is Mermaid's own default, which this replaces.
+ */
+const LABELS = {
+    FORBID_TAGS: ['style', 'a', 'area', 'form', 'button', 'input', 'select', 'textarea', 'img', 'picture', 'audio', 'video', 'svg'],
+    // MathML elements take a link too (Firefox follows it), table cells a background image
+    FORBID_ATTR: ['href', 'xlink:href', 'background'],
+    ALLOW_DATA_ATTR: false,
+};
 
 // Every render gets an id of its own: Mermaid scopes the diagram's styles and markers by it
 let renders = 0;
@@ -74,7 +88,7 @@ export default class extends Controller {
 
         const figure = this.figureTarget.content.firstElementChild.cloneNode(true);
         const drawing = figure.querySelector('[data-diagram-drawing]');
-        drawing.innerHTML = svg;
+        insert(drawing, svg);
         name(drawing.querySelector('svg'), drawing.dataset.label);
 
         // The collapse needs an id for its toggle (Bootstrap's data API keeps aria-expanded)
@@ -108,7 +122,7 @@ export default class extends Controller {
             if (shown !== enlarged) {
                 return;
             }
-            body.innerHTML = svg;
+            insert(body, svg);
             const drawing = body.querySelector('svg');
             name(drawing, figure.querySelector('[data-diagram-drawing]')?.dataset.label);
             // Mermaid fits it to its container (width 100%, max-width its own size): here, its own size
@@ -135,6 +149,29 @@ function render(code, element, url) {
     queue = run.catch(() => {});
 
     return run;
+}
+
+/*
+ * The only way a drawing enters the page: parsed apart, its links undone, then moved in. A link of a drawing (`click A
+ * href "…"`, `link`, a kanban ticket…) never shows its address, where every other link of an answer does
+ * (ExternalLinksExtension): a click could send data away. A group takes its place and not its children alone: Mermaid
+ * positions a node by the attributes of its link.
+ */
+function insert(container, svg) {
+    const parsed = document.createElement('template');
+    parsed.innerHTML = svg;
+    for (const link of parsed.content.querySelectorAll('a')) {
+        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        for (const attribute of [...link.attributes]) {
+            if (!['href', 'target'].includes(attribute.localName)) {
+                link.removeAttributeNode(attribute);
+                group.setAttributeNode(attribute);
+            }
+        }
+        group.append(...link.childNodes);
+        link.replaceWith(group);
+    }
+    container.replaceChildren(parsed.content);
 }
 
 // Mermaid's script, added once to the page; a failed load is tried again by the next diagram
@@ -166,6 +203,9 @@ function settings(element) {
     return {
         startOnLoad: false,
         securityLevel: 'strict',
+        dompurifyConfig: LABELS,
+        // Added to Mermaid's own list: what the diagram's own configuration (`%%{init: …}%%`, front matter) cannot change
+        secure: ['dompurifyConfig'],
         // An unreadable diagram throws, and draws no error diagram of Mermaid's own (we keep the code instead)
         suppressErrorRendering: true,
         theme: 'base',

@@ -26,7 +26,8 @@ use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpException;
  * A GET without CSRF token, admins only. A cross-site <audio> does not carry the session cookie (SameSite=Lax), but a
  * top-level navigation does, and this URL holds nothing secret: another site could make an admin's browser pay for
  * samples. So a request the browser marks as coming from another site (Sec-Fetch-Site) is refused; the page's own
- * <audio> is "same-origin".
+ * <audio> is "same-origin". So is an image or a link the model puts in an answer (a diagram's `img:` node): only what
+ * the browser asks for an <audio> (Sec-Fetch-Dest) is served.
  */
 #[IsGranted('ROLE_ADMIN')]
 final class VoiceSampleController extends AbstractController
@@ -43,7 +44,8 @@ final class VoiceSampleController extends AbstractController
         #[MapQueryParameter] string $voice = '',
     ): Response {
         // Absent (an older browser, a test client): allowed, the admin rule still applies.
-        if (\in_array($request->headers->get('Sec-Fetch-Site'), ['cross-site', 'same-site'], true)) {
+        if (\in_array($request->headers->get('Sec-Fetch-Site'), ['cross-site', 'same-site'], true)
+            || 'audio' !== $request->headers->get('Sec-Fetch-Dest', 'audio')) {
             throw $this->createAccessDeniedException();
         }
         try {

@@ -45,9 +45,20 @@ final class VoiceSampleTest extends WebTestCase
         $this->client->loginUser($user);
     }
 
-    private function listen(string $voice = 'fr_marie_happy', string $from = 'same-origin'): void
+    private function listen(string $voice = 'fr_marie_happy', string $from = 'same-origin', string $for = 'audio'): void
     {
-        $this->client->request('GET', '/admin/voice/sample?'.http_build_query(['model' => 'mistralai/voxtral-mini-tts-3-0', 'provider' => 'mistral/eu', 'voice' => $voice]), server: ['HTTP_SEC_FETCH_SITE' => $from]);
+        $this->client->request('GET', '/admin/voice/sample?'.http_build_query(['model' => 'mistralai/voxtral-mini-tts-3-0', 'provider' => 'mistral/eu', 'voice' => $voice]), server: ['HTTP_SEC_FETCH_SITE' => $from, 'HTTP_SEC_FETCH_DEST' => $for]);
+    }
+
+    public function testAnImageOrALinkOfAnAnswerPaysForNothing(): void
+    {
+        $this->login();
+
+        foreach (['image', 'document'] as $for) {
+            $this->listen(for: $for);
+            self::assertResponseStatusCodeSame(403);
+        }
+        self::assertCount(0, $this->speechCalls());
     }
 
     /**
@@ -156,10 +167,6 @@ final class VoiceSampleTest extends WebTestCase
         $this->listen(from: 'same-site');
         self::assertResponseStatusCodeSame(403);
         self::assertCount(0, $this->speechCalls());
-
-        // Typed in the address bar: the admin's own request.
-        $this->listen(from: 'none');
-        self::assertResponseIsSuccessful();
     }
 
     public function testTheFormPlaysTheChosenVoice(): void

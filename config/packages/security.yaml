@@ -30,7 +30,7 @@ security:
                 always_remember_me: true
             # Reset links created by an admin (admin_user_edit, PasswordResetLink):
             # Symfony's login links, no bundle. Signed with the password, so the first new password voids them; used
-            # once (remembered in cache.app, Valkey); 5 hours. check_post_only: opening the link
+            # once (signature_properties below); 5 hours. check_post_only: opening the link
             # shows a button, so that a messaging app's preview does not use it up. Then the account chooses a new
             # password without the former one (PasswordResetLinkSuccess, PasswordReset).
             login_link:
