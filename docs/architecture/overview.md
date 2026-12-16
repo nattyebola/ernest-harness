@@ -201,8 +201,8 @@ them. Commands and setup: [operations](../operations.md) and [installation](../i
   update published on :8080 reaches browsers subscribed on :443. Check a Caddyfile change with
   `frankenphp validate`; `frankenphp adapt` does not provision the hub and misses that error.
 - Hub settings: `transport local` (no history), JWT issuer and key from `secrets/mercure_jwt_secret`, cookie
-  `mercure_access_token`, fixed `resource_identifier` (the same token works on `localhost` and `127.0.0.1`), no
-  anonymous subscribers. Topics and cookies: [security](../security.md).
+  `__Secure-mercure_access_token` (`mercure_access_token` in development, plain HTTP: `MERCURE_COOKIE_NAME`), fixed
+  `resource_identifier` (the same token works on `localhost` and `127.0.0.1`), no anonymous subscribers. Topics and cookies: [security](../security.md).
 
 ## Early Hints
 

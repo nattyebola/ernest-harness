@@ -49,7 +49,8 @@ rewritten in command output).
   audio it cached and its storages, on a shared device. Not `"cookies"`: the language and folded-panel cookies stay; the
   session is invalidated by the logout itself and mercure-bundle drops the Mercure cookie (`clear_cookie_on_logout`).
 - The Mercure subscriber JWT is a cookie that lives 12 hours (`default_cookie_lifetime`), granting the owner's
-  conversation topics only (`ConversationTopic::ownedBy()`).
+  conversation topics only (`ConversationTopic::ownedBy()`). In production its name starts with `__Secure-`: browsers
+  refuse it unless it was set over HTTPS, so a plain HTTP page cannot plant another one.
 
 ## Password reset links (no mailer)
 

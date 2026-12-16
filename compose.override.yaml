@@ -17,6 +17,9 @@ services:
         watch /app/config/**/*.{yaml,php}
         watch /app/translations/*.xlf
         watch /app/templates/**/*.twig
+      # Plain HTTP: mercure-bundle drops the cookie's "__Secure-" prefix in debug, the hub has to read the same name
+      # (frankenphp/Caddyfile).
+      MERCURE_COOKIE_NAME: mercure_access_token
     volumes:
       # The code, from the host (the prod image carries its own).
       - .:/app

@@ -62,9 +62,10 @@
 		}
 		# No "anonymous" directive: every subscriber presents a JWT (cookie set by ConversationController through
 		# mercure-bundle's Authorization), restricted to the topics of its owner's conversations.
-		# Name of the cookie set by mercure-bundle (protocol 1.0). Without this directive, the hub only accepts
-		# the JWT in the Authorization header, and the browser (EventSource) cannot send one.
-		cookie_name mercure_access_token
+		# Name of the cookie set by mercure-bundle, which must be the same here or every subscription answers 401.
+		# The "__Secure-" prefix makes browsers refuse the cookie unless it was set over HTTPS. Development is plain HTTP:
+		# the bundle drops the prefix in debug, and compose.override.yaml tells the hub.
+		cookie_name {$MERCURE_COOKIE_NAME:__Secure-mercure_access_token}
 		# Audience ("aud") expected in the JWTs, fixed: without it, the hub would derive it from each request's
 		# host, and the same token would be rejected depending on whether localhost or 127.0.0.1 is opened.
 		# Must match MERCURE_RESOURCE_ID on the Symfony side (.env).
