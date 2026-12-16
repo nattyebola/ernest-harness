@@ -45,9 +45,9 @@
 		# name), so an update the worker publishes on :8080 reaches the browsers subscribed on :443. `frankenphp adapt`
 		# does not see the error, `frankenphp validate` does.
 		name ernest
-		# No history: the bolt transport would keep every update without limit (its "size" defaults to 0, unlimited, in
-		# Mercure 1.1.6). The page never needs a replay: when its subscription (re)opens, the components the hub feeds
-		# re-render once from the server (assets/turbo/live_render.js).
+		# No history: the bolt transport would keep updates on disk (the last 10,000 by default since Mercure 1.1.7). The
+		# page never needs a replay: when its subscription (re)opens, the components the hub feeds re-render once from the
+		# server (assets/turbo/live_render.js).
 		transport local
 		# Recent Mercure: each JWT key is bound to a trusted issuer ("iss" claim).
 		# Must match MERCURE_JWT_ISSUER on the Symfony side (.env). The key is the file secrets/mercure_jwt_secret (Compose

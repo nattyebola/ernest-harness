@@ -4,7 +4,7 @@
 # Exact versions: a rebuild never brings a new FrankenPHP, PHP or Composer by surprise.
 # The cost: security fixes no longer arrive on their own; check for new releases from time to time.
 # Upgrading = read the release notes, change the tag, `docker compose build --pull`, `composer qa` (docs/operations.md).
-FROM dunglas/frankenphp:1.14.0-php8.6.0 AS base
+FROM dunglas/frankenphp:1.14.1-php8.6.0 AS base
 
 WORKDIR /app
 
@@ -12,8 +12,6 @@ WORKDIR /app
 # pdo_pgsql: the application's database (PostgreSQL).
 # No APCu, on purpose: in worker mode the kernel stays loaded and cache.system is already
 # read from OPcache; the Messenger worker runs in CLI (APCu off there); shared pools must span containers (Valkey).
-# redis (phpredis): the client of Valkey, where the shared cache pools and the locks live.
-# Pinned to a release candidate: 6.3.0, the latest stable, does not compile against PHP 8.6 (debt D2).
 # pcntl: messenger:consume catches SIGTERM (docker stop, restart, up -d, a host reboot) and stops after the message in
 # progress, instead of being killed in the middle of a turn (compose.yaml, worker's stop_grace_period).
 # gd and exif: a photo joined to a message is turned upright, reduced and re-encoded without its metadata (GPS) before
@@ -25,10 +23,17 @@ RUN install-php-extensions \
         mbstring \
         pcntl \
         pdo_pgsql \
-        redis-6.4.0RC3 \
         zip
 
-COPY --from=composer:2.11.3 /usr/bin/composer /usr/bin/composer
+# redis (phpredis): the client of Valkey, where the shared cache pools and the locks live. Installed by PIE, PECL's
+# replacement (PHP images no longer ship pecl), mounted for this step only; the sources it leaves in /config/pie are
+# removed. After zip, which PIE needs to unpack the extension.
+# Pinned to a release candidate: 6.3.0, the latest stable, does not compile against PHP 8.6 (debt D2).
+RUN --mount=type=bind,from=ghcr.io/php/pie:1.6.4-bin,source=/pie,target=/usr/local/bin/pie \
+    pie install --no-interaction phpredis/phpredis:6.4.0RC3 \
+    && rm -rf /config/pie
+
+COPY --from=composer:2.11.4 /usr/bin/composer /usr/bin/composer
 
 # Same UID/GID as the host user: files written in the mounted var/ and workspace/ are not owned by root.
 ARG UID=1000

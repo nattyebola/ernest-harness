@@ -163,7 +163,7 @@ either. Check for new releases now and then, read their release notes, then:
 | Image | Where the tag is | Then |
 |---|---|---|
 | FrankenPHP (PHP) and Composer | `Dockerfile` | `docker compose build --pull php`, test suite ([testing.md](testing.md)), `up -d` |
-| phpredis (a release candidate, see [technical-debt.md](technical-debt.md)) | `Dockerfile`, `install-php-extensions` | `docker compose build php`, test suite, `up -d` |
+| phpredis (a release candidate, see [technical-debt.md](technical-debt.md)) | `Dockerfile`, `pie install`; PIE itself is pinned there too (`ghcr.io/php/pie:<version>-bin`) | `docker compose build php`, test suite, `up -d` |
 | Sandbox (`php:…-cli-alpine…`), its Alpine packages, `odfpy` (version and SHA-256) | `sandbox/Dockerfile` | `docker compose build --pull sandbox`, `up -d sandbox`, sandbox tests |
 | PostgreSQL | `compose.yaml`, service `postgres` | Minor: new tag, `docker compose pull postgres`, `up -d` with no running turn. Major: `pg_dump`, then `pg_restore` into a new volume |
 | Valkey | `compose.yaml`, service `valkey` | No running turn, `docker compose pull valkey`, `up -d valkey` (the restart empties it) |

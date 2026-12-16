@@ -228,13 +228,14 @@ final class ChoicesTest extends WebTestCase
 
     /**
      * What the browser sends when ConversationView renders again and opens its form (TestLiveComponent has no way to):
-     * the props the parent may change, signed.
+     * the props the parent may change, signed for this child (its id).
      */
     private function openedByParent(TestLiveComponent $form): Crawler
     {
+        $child = $form->render()->crawler()->filter('[data-live-props-value]');
         $fromParent = self::getContainer()->get('ux.live_component.component_hydrator')
-            ->addChecksumToData(['open' => true], 'ChoicesForm', LiveComponentHydrator::CHECKSUM_SLOT_PROPS_FROM_PARENT);
-        $props = json_decode((string) $form->render()->crawler()->filter('[data-live-props-value]')->attr('data-live-props-value'), true, flags: \JSON_THROW_ON_ERROR);
+            ->addChecksumToData(['open' => true], 'ChoicesForm', LiveComponentHydrator::CHECKSUM_SLOT_PROPS_FROM_PARENT, (string) $child->attr('id'));
+        $props = json_decode((string) $child->attr('data-live-props-value'), true, flags: \JSON_THROW_ON_ERROR);
         $this->client->request('POST', '/_components/ChoicesForm', ['data' => json_encode(['props' => $props, 'propsFromParent' => $fromParent], \JSON_THROW_ON_ERROR)]);
         self::assertResponseIsSuccessful();
 
