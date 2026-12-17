@@ -208,17 +208,19 @@ them. Commands and setup: [operations](../operations.md) and [installation](../i
 
 `EventListener\EarlyHintsListener` sends a `103 Early Hints` on page navigations (`GET` with
 `Sec-Fetch-Dest: document`), after the firewall (priority 7) so the account's theme is known: the Bootswatch
-stylesheet(s) of the theme and what `importmap('app')` preloads (stylesheets as `preload`, modules as
-`modulepreload`), nothing else. It uses Symfony's `sendEarlyHints()` through `ControllerHelper` (symfony/web-link);
-under the CLI it does nothing.
+stylesheet(s) of the theme and those `importmap('app')` preloads, nothing else. It uses Symfony's `sendEarlyHints()`
+through `ControllerHelper` (symfony/web-link); under the CLI it does nothing.
 
-- PHP copies a 103's headers into the final response; the listener removes `Link` afterwards, because Chrome reading
-  `modulepreload` links before the import map breaks every module. The hints belong to the 103 only.
+- **Never a module in the 103**: it arrives before the import map, so the module's imports are fetched without their
+  version (404) and Firefox refuses the map; no module runs. It is a race, seen on some machines only. The page's
+  `modulepreload` links, after the map, are enough.
+- PHP copies a 103's headers into the final response; the listener removes `Link` afterwards: the hints belong to the
+  103 only.
 - Browsers read a 103 over HTTP/2 or HTTP/3 only. Behind a proxy, the proxy must pass it on.
 
 ```bash
 curl -s -i -H 'Sec-Fetch-Dest: document' http://localhost:8080/login
-# 103 Early Hints first, then the 200, whose Link header holds no modulepreload
+# 103 Early Hints first, then the 200; neither Link header holds a modulepreload
 ```
 
 ## How to verify

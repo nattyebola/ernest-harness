@@ -10,13 +10,12 @@ use Symfony\Component\HttpClient\HttpClient;
 
 /**
  * Against the running server (FrankenPHP, `http://php:8080`), since the CLI sends no 103: PHP copies a 103's headers
- * into the final response, and Chrome would then read the modulepreload links before the import map, so that no
- * module would run on a full page load. The hints belong to the 103 only (EarlyHintsListener). Skipped when the server
- * does not answer.
+ * into the final response. The hints belong to the 103 only (EarlyHintsListener), and a module is never announced
+ * before the import map. Skipped when the server does not answer.
  */
 final class EarlyHintsServerTest extends TestCase
 {
-    public function testTheFinalResponseCarriesNoModulePreload(): void
+    public function testTheFinalResponseCarriesNoHint(): void
     {
         try {
             $response = HttpClient::create()->request('GET', 'http://php:8080/login', [

@@ -164,11 +164,12 @@ focus on the anchor of a visit: the empty `#latest` span names the text area (`m
   (`GoogleFontsImportRemover`), remove `var/cache/dev/asset_mapper` and `var/cache/test/asset_mapper` (a full
   `cache:clear` would crash a running turn).
 - **Early Hints**: `App\EventListener\EarlyHintsListener` sends a `103` on page navigations only (`GET` with
-  `Sec-Fetch-Dest: document`) through Symfony's `sendEarlyHints()`, announcing exactly what `<head>` links: the theme's
-  stylesheets (with their `media`) and what `importmap('app')` preloads, with the same URLs. It removes `Link` from the
-  final response (PHP copies the 103's headers): there the `modulepreload` links came before the import map and no
-  module ran. A new render-blocking file in `base.html.twig` must be announced there too. Browsers read a 103 over
-  HTTP/2 and HTTP/3 only. Tests: `EarlyHintsListenerTest`, `EarlyHintsServerTest`.
+  `Sec-Fetch-Dest: document`) through Symfony's `sendEarlyHints()`, announcing exactly the stylesheets `<head>` links:
+  the theme's (with their `media`) and those `importmap('app')` preloads, with the same URLs. Never a module:
+  preloaded before the import map, it loads its imports without their version (404) and Firefox refuses the map. It
+  removes `Link` from the final response (PHP copies the 103's headers). A new stylesheet in `base.html.twig` must be
+  announced there too. Browsers read a 103 over HTTP/2 and HTTP/3 only. Tests: `EarlyHintsListenerTest`,
+  `EarlyHintsServerTest`.
 
 ## Themes: Bootstrap and Bootswatch
 

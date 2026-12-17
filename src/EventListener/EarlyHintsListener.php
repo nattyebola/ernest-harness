@@ -18,11 +18,13 @@ use Symfony\Component\WebLink\Link;
 use function Symfony\Component\String\u;
 
 /**
- * Early Hints (103): before a page is built, tells the browser which stylesheets and modules it will need, so
- * that it fetches them while the server works (session, database, Live Components).
+ * Early Hints (103): before a page is built, tells the browser which stylesheets it will need, so that it fetches
+ * them while the server works (session, database, Live Components).
  *
  * The page's own render-blocking files only: the account's Bootswatch theme (theme_stylesheets(), as base.html.twig
- * links it) and what importmap('app') preloads (its stylesheets, the entry point and its eager imports). Browsers
+ * links it) and the stylesheets importmap('app') preloads. Never a module: a modulepreload received before the page's
+ * import map resolves its imports without it ("./turbo/confirm.js", a 404: only the versioned file exists), and Firefox
+ * then refuses the import map, so no module runs. The page's own modulepreload links come after the map. Browsers
  * read a 103 on navigations only (Sec-Fetch-Dest: document), and over HTTP/2 or HTTP/3: FrankenPHP sends it, through
  * a proxy too (compose.proxy.yaml). Sent by Symfony's own sendEarlyHints() (AbstractController's, as a service:
  * ControllerHelper); under the CLI (tests, console) PHP cannot send one and it does nothing.
@@ -56,9 +58,8 @@ final readonly class EarlyHintsListener
 
         ($this->sendEarlyHints)($this->links());
 
-        // PHP copies a 103's headers into the final response (RFC 8297 allows it). There, Chrome reads the
-        // modulepreload links before the page's import map, fails to resolve "bootstrap" and no module runs: Stimulus,
-        // Turbo and Live dead on every full page load. The hints belong to the 103 only.
+        // PHP copies a 103's headers into the final response (RFC 8297 allows it), where the page already announces its
+        // own stylesheets. The hints belong to the 103 only.
         // Native call: no Symfony component removes a header PHP already holds.
         header_remove('Link');
     }
@@ -77,17 +78,13 @@ final readonly class EarlyHintsListener
         }
 
         foreach ($this->importMap->getImportMapData([self::ENTRY_POINT]) as $entry) {
-            if (!($entry['preload'] ?? false)) {
+            if (!($entry['preload'] ?? false) || 'css' !== $entry['type']) {
                 continue;
             }
 
             // Paths as ImportMapRenderer writes them in the page, or the browser would fetch the file twice.
             $url = $this->packages->getUrl(u($entry['path'])->trimStart('/')->toString());
-            if ('css' === $entry['type']) {
-                $links[] = new Link(Link::REL_PRELOAD, $url)->withAttribute('as', 'style');
-            } elseif ('js' === $entry['type']) {
-                $links[] = new Link(Link::REL_MODULEPRELOAD, $url);
-            }
+            $links[] = new Link(Link::REL_PRELOAD, $url)->withAttribute('as', 'style');
         }
 
         return $links;

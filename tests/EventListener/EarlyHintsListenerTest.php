@@ -47,19 +47,27 @@ final class EarlyHintsListenerTest extends WebTestCase
         self::assertCount(0, array_filter(array_keys($links), static fn (string $href): bool => str_contains($href, '/flatly/') || str_contains($href, '/darkly/')));
     }
 
-    public function testEveryModuleThePagePreloadsIsAnnouncedAndNothingElse(): void
+    /**
+     * A module announced before the import map loads its imports without it (404), and Firefox refuses the map.
+     */
+    public function testEveryStylesheetThePageLinksIsAnnouncedAndNoModule(): void
     {
         $client = self::createClient();
         $client->request('GET', '/login', server: ['HTTP_SEC_FETCH_DEST' => 'document']);
         $page = $client->getCrawler();
 
-        $modules = array_keys($this->hrefs(self::getContainer()->get(EarlyHintsListener::class)->links(), 'modulepreload'));
+        $links = self::getContainer()->get(EarlyHintsListener::class)->links();
 
-        $preloaded = $page->filter('link[rel="modulepreload"]')->each(static fn ($link): string => (string) $link->attr('href'));
-        self::assertNotEmpty($preloaded);
-        sort($preloaded);
-        sort($modules);
-        self::assertSame($preloaded, $modules);
+        foreach ($links as $link) {
+            self::assertSame(['preload'], array_values($link->getRels()), $link->getHref());
+            self::assertSame('style', $link->getAttributes()['as'] ?? null, $link->getHref());
+        }
+        $linked = $page->filter('link[rel="stylesheet"]')->each(static fn ($link): string => (string) $link->attr('href'));
+        self::assertNotEmpty($linked);
+        $announced = array_keys($this->hrefs($links, 'preload'));
+        sort($linked);
+        sort($announced);
+        self::assertSame($linked, $announced);
     }
 
     /**
