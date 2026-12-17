@@ -8,10 +8,11 @@
     under "Show the code", a <details> that grows as it is written and stays open across Live re-renders (matched by
     id). Busy and named for screen readers by an indeterminate <progress> (Modern Web Guidance, spinner), the skeleton
     itself hidden from them.
+    data-follow-stop: the answer's first question, where the page stops following (follow_controller.js).
     segment: its TextSegment (type, text, pending); id: unique on the page.
 #}
 {%- set placeholder = segment.pending -%}
-<div class="answer-pending" data-answer-pending aria-busy="true">
+<div class="answer-pending" data-answer-pending aria-busy="true"{{ segment.question and segment.number == 0 ? ' data-follow-stop' }}>
     <progress class="visually-hidden" aria-label="{{ placeholder.label|trans }}"></progress>
     <div class="answer-pending-room"{% if placeholder.maxWidth %} style="max-width: {{ placeholder.maxWidth }}"{% endif %}>
         <div class="answer-pending-skeleton placeholder-glow" aria-hidden="true">

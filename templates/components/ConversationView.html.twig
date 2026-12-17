@@ -8,6 +8,8 @@
         {% set entries = this.entries %}
         {# The agent's questions waiting for an answer, if any: their form is open (chat/_part.html.twig, ChoicesForm). #}
         {% set openChoices = this.openChoices %}
+        {# Their number in the conversation: the color of their band (ChoicesForm::getGroups()). #}
+        {% set questionsBefore = this.questionsBefore %}
         {% for entry in entries %}
             {% include 'chat/_entry.html.twig' %}
         {% endfor %}

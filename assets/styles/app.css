@@ -227,13 +227,17 @@
     color: var(--bs-primary-text-emphasis);
 }
 .chat-user a,
-.chat-user a:hover {
+.chat-user a:hover,
+.chat-question a:not(.btn),
+.chat-question a:not(.btn):hover {
     color: inherit;
     text-decoration: underline;
 }
-.chat-user :not(pre) > code { color: inherit; }
+.chat-user :not(pre) > code,
+.chat-question :not(pre) > code { color: inherit; }
 /* A highlighted block keeps the page's text color on its own background (the emphasis color read 3.2:1 on Slate's). */
-.chat-user pre[data-lang] { color: var(--bs-body-color); }
+.chat-user pre[data-lang],
+.chat-question pre[data-lang] { color: var(--bs-body-color); }
 @media (min-width: 576px) {
     .chat-msg { max-width: 85%; }
 }
@@ -402,8 +406,41 @@
 
 /* The agent's questions (ChoicesForm, chat/_choices.html.twig): each answer a whole row of a
    list group (the label is the target), a lone question's answers as buttons that wrap; 44px for a finger. */
+/* Each question with its wording and its answers, on a band of one of two colors in turn over the whole conversation
+   (ChoicesForm::getGroups()): the theme's info and warning, the same rule for every theme. Of Bootstrap's subtle pairs
+   that do not say right or wrong, the two farthest apart at worst over the 26 themes (primary and info are one color in
+   Minty); their text is the pair's own emphasis (6.5:1 at worst). The band reaches into the bubble's padding, so its
+   text stays aligned with the rest; its border is what remains in forced colours. */
+.chat-question {
+    margin: 0 -.5rem .75rem;
+    padding: .5rem;
+    border: var(--bs-border-width) solid var(--chat-question-border);
+    border-radius: .75rem;
+    background: var(--chat-question-bg);
+    color: var(--chat-question-color);
+}
+.chat-question-odd {
+    --chat-question-bg: var(--bs-info-bg-subtle);
+    --chat-question-border: var(--bs-info-border-subtle);
+    --chat-question-color: var(--bs-info-text-emphasis);
+}
+.chat-question-even {
+    --chat-question-bg: var(--bs-warning-bg-subtle);
+    --chat-question-border: var(--bs-warning-border-subtle);
+    --chat-question-color: var(--bs-warning-text-emphasis);
+}
+.chat-question > .chat-choices { margin-bottom: 0; }
+/* A lone question's buttons, on the page's background like the rows of a list: their text was measured on it. */
+.chat-question .btn-quiet {
+    --bs-btn-bg: var(--bs-body-bg);
+    --bs-btn-disabled-bg: var(--bs-body-bg);
+}
+/* A question, or its wording while it is written, where the page stops following (follow_controller.js), clear of the floating header. */
+.chat-question,
+.chat-text :is(p, ul, ol, blockquote, .table-responsive, h1, h2, h3, h4, h5, h6) { scroll-margin-top: .5rem; }
 .chat-choices { min-width: 0; margin: 0 0 1rem; }
-.chat-choices-hint { margin-bottom: .25rem; }
+.chat-choices-hint { margin-bottom: .25rem; color: var(--bs-secondary-color); }
+.chat-question .chat-choices-hint { color: inherit; }
 .chat-choice { display: flex; align-items: flex-start; gap: .75rem; cursor: pointer; }
 .chat-choice .form-check-input { flex-shrink: 0; margin-top: .2em; }
 .chat-choices[disabled] .chat-choice { cursor: default; }

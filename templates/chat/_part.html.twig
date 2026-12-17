@@ -22,6 +22,7 @@
                 conversationId: this.conversationId,
                 messageId: entry.messageId,
                 text: entry.text,
+                before: (questionsBefore ?? {})[entry.messageId] ?? 0,
                 open: (openChoices ?? null) == entry.messageId,
             }) }}
         {%- elseif final -%}

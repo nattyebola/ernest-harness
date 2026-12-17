@@ -11,8 +11,12 @@ use App\Markdown\Block\ServerBlock;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
+use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
 use League\CommonMark\Extension\Table\TableExtension;
+use League\CommonMark\Node\Block\AbstractBlock;
 use League\CommonMark\Node\Block\Document;
+use League\CommonMark\Node\Block\Paragraph;
+use League\CommonMark\Node\Node;
 use League\CommonMark\Parser\MarkdownParser;
 
 /**
@@ -113,6 +117,37 @@ final readonly class TextSegments
     public function questions(string $markdown): array
     {
         return array_values(array_filter($this->of($markdown), static fn (TextSegment $segment): bool => $segment->isQuestion()));
+    }
+
+    /**
+     * A Markdown piece cut before its last paragraph, what words the question that follows it: with its heading, and
+     * with what comes after it (a list, a quote).
+     *
+     * @return list<TextSegment> what comes before, if anything, then the wording
+     */
+    public function beforeWording(TextSegment $markdown): array
+    {
+        $document = $this->parser->parse($markdown->text);
+        $blocks = array_values(array_filter(iterator_to_array($document->children()), static fn (Node $block): bool => $block instanceof AbstractBlock));
+        $wording = array_find_key(array_reverse($blocks, true), static fn (AbstractBlock $block): bool => $block instanceof Paragraph || $block instanceof Heading);
+        if (null === $wording) {
+            return [$markdown];
+        }
+        if ($wording > 0 && $blocks[$wording] instanceof Paragraph && $blocks[$wording - 1] instanceof Heading) {
+            --$wording;
+        }
+        if (0 === $wording) {
+            return [$markdown];
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', $markdown->text) ?: [];
+        $definitions = $this->definitions($document);
+        $start = (int) $blocks[$wording]->getStartLine();
+        $segments = [];
+        $this->addMarkdown($segments, $lines, (int) $blocks[0]->getStartLine(), $start - 1, $definitions);
+        $this->addMarkdown($segments, $lines, $start, \count($lines), $definitions);
+
+        return $segments;
     }
 
     /**

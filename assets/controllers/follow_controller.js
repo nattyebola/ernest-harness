@@ -14,6 +14,11 @@ import { Controller } from '@hotwired/stimulus';
  * Only scrolling up stops the following: a scroll event is dispatched a frame after scrollToEnd(), and a re-render
  * landing in between leaves the page short of its new end without the user moving.
  *
+ * It never goes past a question waiting for its answer ([data-follow-stop]: the first one of the running answer, then of
+ * its form, chat/_choices.html.twig): the page stops with its wording under the floating header, or at the end when
+ * the end comes first, and holds there while the rest is written and drawn. The user's own scroll ends the hold, and
+ * sending too.
+ *
  * Opened on #latest (a conversation link, the first message's redirect), the page starts at the end and follows it
  * while the blocks above draw themselves (diagrams, maps, formulas), a reload (F5) included:
  * Turbo hands the scroll restoration back to the browser before the page unloads, and a browser's reload puts the
@@ -24,9 +29,13 @@ import { Controller } from '@hotwired/stimulus';
  * find-in-page match, is scrolled clear of both (WCAG 2.4.11).
  *
  * And it tells when the site bar (base.html.twig's navbar) has scrolled out of the window: html.site-nav-away, which
- * brings the conversations and the site's menu into the floating header (chat/_model.html.twig). On <html>: a Live re-render of the header
- * keeps it. CSS scroll-state queries could tell it alone, but they are not Baseline yet.
+ * brings the conversations and the site's menu into the floating header (chat/_model.html.twig). On <html>: a Live
+ * re-render of the header keeps it. CSS scroll-state queries could tell it alone, but they are not Baseline yet.
  */
+// What words a question, above its answers.
+const WORDING = 'p, ul, ol, blockquote, .table-responsive, h1, h2, h3, h4, h5, h6';
+// The user taking over, while a page opened on #latest settles.
+const GESTURES = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
 const SLACK = 64; // px from the end still counted as "at the end" (rounding, the mobile address bar)
 // Each floating bar, by the CSS property that carries its height.
 const BARS = { '--composer-dock-height': '.composer-dock', '--chat-header-height': '.chat-header' };
@@ -40,10 +49,29 @@ export default class extends Controller {
         }
         this.following = latest || this.atEnd();
         this.toggled = false;
+        // holding: stopped at a question (heldY: where); asked: that question was already there, held or not.
+        this.holding = false;
+        this.asked = false;
+        this.heldY = 0;
+        this.settling = false;
         this.lastY = window.scrollY;
         this.onScroll = () => {
             const up = window.scrollY < this.lastY;
             this.lastY = window.scrollY;
+            if (this.holding) {
+                if (Math.abs(window.scrollY - this.heldY) <= 2) {
+                    return;
+                }
+                if (this.settling) {
+                    this.follow();
+
+                    return;
+                }
+                this.holding = false;
+                this.following = this.atEnd();
+
+                return;
+            }
             this.following = this.atEnd() || (this.following && !up);
         };
         window.addEventListener('scroll', this.onScroll, { passive: true });
@@ -60,12 +88,14 @@ export default class extends Controller {
             this.navObserver.observe(nav);
         }
         if (latest) {
-            this.scrollToEnd();
+            this.settle();
+            this.follow();
         }
     }
 
     disconnect() {
         window.removeEventListener('scroll', this.onScroll);
+        this.settled?.abort();
         this.observer.disconnect();
         this.barObserver.disconnect();
         this.navObserver.disconnect();
@@ -103,6 +133,7 @@ export default class extends Controller {
     // data-action: submit (the composer's form) and click (a fold's <summary>; any other click is ignored).
     sent() {
         this.following = true;
+        this.holding = false;
         this.scrollToEnd();
     }
 
@@ -116,12 +147,48 @@ export default class extends Controller {
         this.watchBars();
         if (this.toggled) {
             this.toggled = false;
+            this.holding = false;
             this.following = this.atEnd();
 
             return;
         }
-        if (this.following) {
+        this.follow();
+    }
+
+    // To the end of the thread, or to the question that waits before it.
+    follow() {
+        const stop = this.element.querySelector('[data-follow-stop]');
+        if (!stop) {
+            this.holding = false;
+        } else if (!this.asked) {
+            // Just asked: a user reading further up is not brought to it, now or later.
+            this.holding = this.following;
+        }
+        this.asked = stop !== null;
+        if (this.holding) {
+            // instant: as scrollToEnd(). Under the floating header: the page's scroll-padding-top (--chat-header-height).
+            wordingOf(stop).scrollIntoView({ block: 'start', behavior: 'instant' });
+            this.heldY = window.scrollY;
+        } else if (this.following) {
             this.scrollToEnd();
+        }
+    }
+
+    // Opened on #latest, the browser (until the page is loaded) or Turbo (until turbo:load) scrolls to that anchor
+    // after this controller: a hold survives it, unless the user scrolls meanwhile.
+    settle() {
+        this.settling = true;
+        this.settled = new AbortController();
+        const { signal } = this.settled;
+        signal.addEventListener('abort', () => { this.settling = false; });
+        const done = () => requestAnimationFrame(() => requestAnimationFrame(() => this.settled.abort()));
+        if (document.readyState === 'complete') {
+            document.addEventListener('turbo:load', done, { once: true, signal });
+        } else {
+            window.addEventListener('load', done, { once: true, signal });
+        }
+        for (const gesture of GESTURES) {
+            window.addEventListener(gesture, () => this.settled.abort(), { once: true, passive: true, signal });
         }
     }
 
@@ -135,4 +202,23 @@ export default class extends Controller {
         // instant: Bootstrap makes scrolling smooth, which would trail behind a turn being written.
         window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
     }
+}
+
+// Where a question starts: its band (ChoicesForm), or, while it is written, the Markdown just above its answers (a figure or a formula may stand between), with its
+// heading; the answers themselves when nothing is above.
+function wordingOf(stop) {
+    const band = stop.closest('.chat-question');
+    if (band) {
+        return band;
+    }
+    for (let piece = stop.previousElementSibling; piece; piece = piece.previousElementSibling) {
+        const block = piece.matches(WORDING) ? piece : [...piece.querySelectorAll(':scope > :is(' + WORDING + ')')].at(-1);
+        if (block) {
+            const above = block.previousElementSibling;
+
+            return above?.matches('h1, h2, h3, h4, h5, h6') ? above : block;
+        }
+    }
+
+    return stop;
 }

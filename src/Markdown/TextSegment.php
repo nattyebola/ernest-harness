@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Markdown;
 
 use App\Markdown\Block\AnswerBlock;
-use App\Markdown\Block\Choices;
+use App\Markdown\Block\ChoicesBlock;
 use App\Markdown\Block\Placeholder;
 
 /**
@@ -30,9 +30,9 @@ final readonly class TextSegment
     ) {
     }
 
-    /** A question the user answers (ChoicesForm). */
+    /** A question the user answers (ChoicesForm), written or still pending. */
     public function isQuestion(): bool
     {
-        return $this->block instanceof Choices;
+        return $this->type instanceof ChoicesBlock;
     }
 }

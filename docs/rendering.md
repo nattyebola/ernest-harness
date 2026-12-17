@@ -133,6 +133,12 @@ Which unit do you want the result in?
   (formulas, diagrams, figures allowed), never inside it.
 - Rendered by the Live Component `ChoicesForm` once the bubble is final. Used for clarifying questions and quizzes
   alike (a quiz: one block per question, the right answer never shown).
+- Each question is grouped with its wording (`ChoicesForm::getGroups()`; for the first one, the last paragraph before
+  it: `TextSegments::beforeWording()`) on a band (`.chat-question`) of two colors in turn, the theme's info and warning
+  subtle pairs, the same rule for every theme. They alternate over the whole conversation
+  (`ConversationView::getQuestionsBefore()`), whether an answer asks several questions or one.
+- The first question waiting for an answer carries `data-follow-stop`, its skeleton already while it is written: the
+  page stops following there (`follow_controller.js`).
 - **The answer is the next user message**, a plain text every model reads (`1. No` / `2. x = 4`): a new turn, never a
   blocked worker. It is also kept in that message's metadata under `harness_answers` (`App\Chat\ChoiceAnswers`), so the
   questions show the ticked answers afterwards; an option out of range or a forged answer is dropped.

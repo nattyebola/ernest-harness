@@ -27,6 +27,7 @@ use Symfony\Component\Uid\Uuid;
 use Symfony\UX\LiveComponent\LiveComponentHydrator;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
+use Twig\Environment;
 
 /**
  * The agent's questions with choices: a ```choices
@@ -144,6 +145,15 @@ final class ChoicesTest extends WebTestCase
         self::assertCount(2, $fieldsets->eq(0)->filter('input[type="radio"][data-model="norender|chosen.0"]'));
         self::assertCount(3, $fieldsets->eq(1)->filter('input[type="checkbox"][data-model="norender|chosen.1"]'));
         self::assertSame('Another answer (optional)', $fieldsets->eq(1)->filter('label.chat-choices-other-label')->text());
+        // Each question with its wording, on a band of two colors in turn; the page stops following at the first one.
+        self::assertSame(['odd', 'even'], $this->bands($crawler));
+        self::assertStringContainsString('Are these lines parallel?', $crawler->filter('.chat-question-odd')->text());
+        self::assertCount(1, $crawler->filter('.chat-question-odd img.markdown-figure-image'), 'The figure belongs to its question.');
+        self::assertStringNotContainsString('Two questions on your notes.', $crawler->filter('.chat-question-odd')->text(), 'What introduces the questions is not one.');
+        self::assertStringContainsString('Two questions on your notes.', $crawler->filter('.chat-choices-form')->text());
+        self::assertStringContainsString('Which numbers are even?', $crawler->filter('.chat-question-even')->text());
+        self::assertCount(1, $crawler->filter('[data-follow-stop]'));
+        self::assertNotNull($fieldsets->eq(0)->attr('data-follow-stop'));
         self::assertSame('Send my answers', $crawler->filter('.chat-choices-submit button[type="submit"]')->text());
 
         // The figure: an image (no inline SVG, no script), named by its <title>, its code under "Show the code".
@@ -242,12 +252,68 @@ final class ChoicesTest extends WebTestCase
         return $form->render()->crawler();
     }
 
+    /**
+     * The colors of the questions' bands, in order.
+     *
+     * @return list<string>
+     */
+    private function bands(Crawler $page): array
+    {
+        return $page->filter('.chat-choices-form > .chat-question')->each(static fn (Crawler $group): string => str_replace('chat-question chat-question-', '', (string) $group->attr('class')));
+    }
+
+    /**
+     * The bands alternate over the whole conversation, whether an answer asks several questions or one.
+     */
+    public function testTheBandsAlternateFromOneAnswerToTheNext(): void
+    {
+        $block = "```choices\n- Yes\n- No\n```";
+        [$conversation] = $this->conversation(
+            "One?\n\n$block\n\nTwo?\n\n$block\n\nThree?\n\n$block\n\nTake your time.",
+            TurnMarker::question('Yes', '019a0000-0000-7000-8000-000000000002'),
+            Message::ofAssistant("Well done.\n\n### Next\n\nFour, see [it][1]?\n\n$block\n\n[1]: https://example.test/it"),
+            TurnMarker::question('No', '019a0000-0000-7000-8000-000000000003'),
+            Message::ofAssistant('No question here.'),
+            TurnMarker::question('Go on', '019a0000-0000-7000-8000-000000000004'),
+            Message::ofAssistant("Five?\n\n$block"),
+        );
+        $page = $this->page($conversation);
+        self::assertSame(['odd', 'even', 'odd', 'even', 'odd'], $this->bands($page));
+
+        $forms = $page->filter('.chat-choices-form');
+        self::assertStringEndsWith('Take your time.', $forms->eq(0)->text(), 'What follows the last question stays, on no band.');
+        self::assertStringNotContainsString('Take your time.', $forms->eq(0)->filter('.chat-question')->last()->text());
+        // The wording keeps its heading, and its links find their definition once cut from the rest.
+        $fourth = $forms->eq(1)->filter('.chat-question');
+        self::assertSame('Next', $fourth->filter('h3')->text());
+        self::assertSame('https://example.test/it', $fourth->filter('a')->attr('href'));
+        self::assertStringNotContainsString('Well done.', $fourth->text());
+        self::assertStringContainsString('Well done.', $forms->eq(1)->text());
+    }
+
+    /**
+     * While the answer is written, the page already stops at its first question: a skeleton, then the form.
+     */
+    public function testTheFirstQuestionIsMarkedWhileWritten(): void
+    {
+        $running = self::getContainer()->get(Environment::class)->render('chat/_segments.html.twig', [
+            'text' => "One?\n\n```choices\n- Yes\n- No\n```\n\n```math\nx\n```\n\nTwo?\n\n```choices\n- Ye",
+            'writing' => true,
+            'prefix' => 'writing-0',
+        ]);
+        $pending = new Crawler($running)->filter('[data-answer-pending]');
+        self::assertCount(3, $pending);
+        self::assertSame(['', null, null], $pending->each(static fn (Crawler $block): ?string => $block->attr('data-follow-stop')));
+    }
+
     public function testALoneQuestionIsAnsweredByItsButton(): void
     {
         $asked = $this->conversation("Which language?\n\n```choices\n- English\n- Spanish\n```");
         $buttons = $this->page($asked[0])->filter('.chat-choices-lone button[data-live-action-param="choose"]');
         self::assertSame(['English', 'Spanish'], $buttons->each(static fn (Crawler $button): string => $button->text()));
         self::assertSame('1', $buttons->eq(1)->attr('data-live-option-param'));
+        self::assertSelectorExists('.chat-choices-lone[data-follow-stop]');
+        self::assertSelectorExists('.chat-question-odd > .chat-choices-lone');
 
         $this->form($asked)->call('choose', ['option' => 1]);
         $turns = $this->turns();
@@ -276,6 +342,7 @@ final class ChoicesTest extends WebTestCase
         $page = $this->page($asked[0]);
         self::assertCount(2, $page->filter('fieldset.chat-choices[disabled]'));
         self::assertCount(0, $page->filter('.chat-choices-submit'));
+        self::assertCount(0, $page->filter('[data-follow-stop]'), 'Nothing waits: the page opens at its end.');
 
         // An older page that still shows them open: refused, nothing sent.
         $form = $this->form($asked)->set('chosen.0', '0')->call('answer');

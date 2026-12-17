@@ -9,6 +9,7 @@ use App\Chat\ConversationBusyException;
 use App\Chat\MessageSender;
 use App\Chat\OpenChoices;
 use App\Entity\Conversation;
+use App\Markdown\Block\AnswerBlock;
 use App\Markdown\Block\Choices;
 use App\Markdown\TextSegment;
 use App\Markdown\TextSegments;
@@ -32,7 +33,7 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
  * ended on its question.
  *
  * Usage (chat/_part.html.twig, in ConversationView only): component('ChoicesForm', {id, conversationId, messageId,
- * text, open}). `open` comes from the parent (OpenChoices): the questions of the thread's last bubble, no turn
+ * text, before, open}). `open` comes from the parent (OpenChoices): the questions of the thread's last bubble, no turn
  * running. Answered or passed over, the form is frozen: what was answered stays ticked (kept with the message sent,
  * ChoiceAnswers::METADATA_KEY).
  *
@@ -55,6 +56,10 @@ final class ChoicesForm extends AbstractController
     /** Its text (signed by Live, like every prop the browser cannot write). */
     #[LiveProp]
     public string $text = '';
+
+    /** How many questions the conversation asked before this answer (ConversationView::getQuestionsBefore()). */
+    #[LiveProp]
+    public int $before = 0;
 
     /** Whether the questions still wait for an answer: the parent says so at each of its renders. */
     #[LiveProp(updateFromParent: true)]
@@ -133,6 +138,59 @@ final class ChoicesForm extends AbstractController
     public function getQuestions(): array
     {
         return array_values(array_filter($this->getSegments(), static fn (TextSegment $segment): bool => $segment->isQuestion()));
+    }
+
+    /**
+     * The text cut into its questions, each with its wording, its figures and its answers, and what stands around them:
+     * before the first one, after the last one. A question's band is one of two colors in turn, over the whole
+     * conversation ($before), so that two in a row are told apart, in one answer or from one answer to the next.
+     *
+     * @return list<array{segments: non-empty-list<TextSegment>, band: 'odd'|'even'|null}>
+     */
+    public function getGroups(): array
+    {
+        $groups = [];
+        $group = [];
+        $asked = $this->before;
+        foreach ($this->getSegments() as $segment) {
+            $group[] = $segment;
+            if (!$segment->isQuestion()) {
+                continue;
+            }
+            if ($asked === $this->before) {
+                [$intro, $group] = $this->introduction($group);
+                if ([] !== $intro) {
+                    $groups[] = ['segments' => $intro, 'band' => null];
+                }
+            }
+            $groups[] = ['segments' => $group, 'band' => 0 === ++$asked % 2 ? 'even' : 'odd'];
+            $group = [];
+        }
+        if ([] !== $group) {
+            $groups[] = ['segments' => $group, 'band' => null];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * What comes before the first question, which may be a whole lesson: all but the last Markdown piece's wording and
+     * what follows it (a figure, the answers).
+     *
+     * @param non-empty-list<TextSegment> $group
+     *
+     * @return array{0: list<TextSegment>, 1: non-empty-list<TextSegment>}
+     */
+    private function introduction(array $group): array
+    {
+        $last = array_find_key(array_reverse($group, true), static fn (TextSegment $segment): bool => !$segment->type instanceof AnswerBlock);
+        if (null === $last) {
+            return [[], $group];
+        }
+        $cut = $this->textSegments->beforeWording($group[$last]);
+        $wording = array_pop($cut) ?? $group[$last];
+
+        return [[...\array_slice($group, 0, $last), ...$cut], [$wording, ...\array_slice($group, $last + 1)]];
     }
 
     /** One question with one answer and no free answer: a button per answer, a click sends it. */

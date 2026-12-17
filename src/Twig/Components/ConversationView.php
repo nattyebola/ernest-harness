@@ -15,6 +15,9 @@ use App\Chat\TurnState;
 use App\Chat\TurnStopper;
 use App\Entity\Conversation;
 use App\Form\MessageType;
+use App\Markdown\Block\Choices;
+use App\Markdown\Block\ChoicesBlock;
+use App\Markdown\TextSegments;
 use App\Model\ModelAvailability;
 use App\Repository\ModelCallRepository;
 use App\Security\ConversationAccess;
@@ -93,6 +96,7 @@ final class ConversationView extends AbstractController
         private readonly AccountSpeech $speech,
         private readonly AccountTranscription $transcription,
         private readonly OpenChoices $openChoices,
+        private readonly TextSegments $segments,
     ) {
     }
 
@@ -226,6 +230,33 @@ final class ConversationView extends AbstractController
     public function getOpenChoices(): ?string
     {
         return !$this->getActive() instanceof TurnState && $this->isAvailable() ? $this->openChoices->inThread($this->getEntries()) : null;
+    }
+
+    /**
+     * How many questions (```choices) the conversation asked before each answer that asks some: the colors of their
+     * bands alternate over the whole thread (ChoicesForm::getGroups()).
+     *
+     * @return array<string, int> by message id
+     */
+    public function getQuestionsBefore(): array
+    {
+        $before = [];
+        $asked = 0;
+        foreach ($this->getEntries() as $entry) {
+            foreach ($entry->parts as $part) {
+                if (TranscriptEntry::ASSISTANT !== $part->kind || null === $part->messageId) {
+                    continue;
+                }
+                // Read from their code alone: questions() would draw the answer's maps too.
+                $questions = array_filter($this->segments->codesOf($part->text, ChoicesBlock::LANGUAGE), static fn (string $code): bool => Choices::parse($code) instanceof Choices);
+                if ([] !== $questions) {
+                    $before[$part->messageId] = $asked;
+                    $asked += \count($questions);
+                }
+            }
+        }
+
+        return $before;
     }
 
     /**
