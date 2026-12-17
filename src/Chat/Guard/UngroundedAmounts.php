@@ -8,6 +8,7 @@ use App\Attachment\Attachments;
 use App\Attachment\ReadableKinds;
 use App\Chat\TurnRetry;
 use App\Context\MessageText;
+use App\Markdown\Block\FigureBlock;
 use App\Markdown\Block\MapBlock;
 use App\Markdown\Block\SceneBlock;
 use App\Markdown\TextSegments;
@@ -43,6 +44,8 @@ final readonly class UngroundedAmounts implements AnswerGuard
     // In tool outputs, also awk's bare numbers (43881.14, 43881.1 with the default %.6g format).
     // Never the tail of a grouped amount: "495.62" in "3 495.62" is precisely the $NF trap.
     private const string NUMBER = '/(?<![\d.,])(?<!\d[ \x{00A0}\x{202F}])-?\d+(?:[.,]\d+)?(?:e[+-]?\d+)?/iu';
+    // What an SVG does not show as text: its style sheet, its comments, its tags with their attributes.
+    private const string SVG_MARKUP = '/<style\b.*?<\/style\s*>|<!--.*?-->|<[^>]*>/is';
     // Tolerated gap: the 6 significant digits of an awk "print"; an amount without decimals, rounded to the unit.
     private const float RELATIVE_TOLERANCE = 1e-5;
 
@@ -64,6 +67,11 @@ final readonly class UngroundedAmounts implements AnswerGuard
         // positions and sizes; UndrawableMaps and UndrawableScenes check those blocks.
         $blocks = [...$this->segments->codesOf($turn->text, MapBlock::LANGUAGE), ...$this->segments->codesOf($turn->text, SceneBlock::LANGUAGE)];
         $text = str_replace($blocks, '', $turn->text);
+        // Nor are a figure's ("0 200 200" in a viewBox); the labels it shows are read like the rest of the answer. A line
+        // break in place of each tag: two labels side by side ("10", "200") never make one amount.
+        foreach ($this->segments->codesOf($turn->text, FigureBlock::LANGUAGE) as $figure) {
+            $text = str_replace($figure, (string) preg_replace(self::SVG_MARKUP, "\n", $figure), $text);
+        }
         $ungrounded = self::in($text, $turn->conversation, $turn->turnStart);
         if ([] === $ungrounded) {
             return null;

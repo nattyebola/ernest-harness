@@ -21,6 +21,16 @@ let observer = null;
 // Title read at each show: a Live re-render or setTooltip() may have changed it since the instance was created.
 const title = (element) => element.getAttribute('data-bs-title') ?? '';
 
+/** The tooltip an aria-describedby names; null without one (the browser warns about getElementById('')). */
+const tooltipById = (id) => (id ? document.getElementById(id) : null);
+
+/**
+ * Already hiding (a click hides it, then the page changes): its tip has lost "show", and Bootstrap still has the end of
+ * the transition to run. Never dispose of it then: that queued end would throw (_isWithActiveTrigger on a disposed
+ * instance).
+ */
+const isHiding = (tooltip) => tooltip?.classList.contains('show') === false;
+
 if (window.matchMedia('(hover: hover)').matches) {
     new Tooltip(document.documentElement, { selector: SELECTOR, title });
 
@@ -59,8 +69,15 @@ document.addEventListener('hidden.bs.tooltip', (event) => {
 });
 // Never in Turbo's snapshot: a page restored from the cache would show a tooltip nobody hovers.
 document.addEventListener('turbo:before-cache', () => {
-    for (const element of shown.keys()) {
-        Tooltip.getInstance(element)?.dispose();
+    for (const [element, tip] of shown) {
+        const tooltip = tooltipById(tip);
+        if (isHiding(tooltip)) {
+            // Out of the snapshot at once; Bootstrap finishes on its own.
+            tooltip.remove();
+            element.removeAttribute('aria-describedby');
+        } else {
+            Tooltip.getInstance(element)?.dispose();
+        }
     }
     shown.clear();
     watch();
@@ -71,16 +88,15 @@ document.addEventListener('turbo:before-cache', () => {
  * tooltip in <body>. Live's morphing may also reuse the element's node for another one (a Files panel row turned into
  * its rename field): still connected, but its attributes are the server's, so it no longer names its
  * tooltip. Bootstrap's own hide removes that attribute too, but fires "hidden" in the same call, before this runs.
- * A tooltip already hiding is left to finish (its tip has lost "show").
+ * A tooltip already hiding is left to finish (isHiding()).
  * Watched only while a tooltip is shown.
  */
 function watch() {
     if (shown.size > 0 && !observer) {
         observer = new MutationObserver(() => {
             for (const [element, tip] of shown) {
-                // Already hiding (a click hides it, then the re-render comes): Bootstrap finishes on its own and fires
-                // "hidden"; disposing meanwhile made its queued end throw (_isWithActiveTrigger on a disposed instance).
-                if (document.getElementById(tip ?? '')?.classList.contains('show') === false) {
+                // Bootstrap finishes on its own and fires "hidden".
+                if (isHiding(tooltipById(tip))) {
                     continue;
                 }
                 if (!element.isConnected || element.getAttribute('aria-describedby') !== tip) {
@@ -104,7 +120,7 @@ export function setTooltip(element, text) {
     element.setAttribute('data-bs-toggle', 'tooltip');
     element.setAttribute('data-bs-title', text);
     // Bootstrap links a shown tooltip to its element through aria-describedby.
-    const tip = document.getElementById(element.getAttribute('aria-describedby') ?? '');
+    const tip = tooltipById(element.getAttribute('aria-describedby'));
     const inner = tip?.classList.contains('tooltip') ? tip.querySelector('.tooltip-inner') : null;
     if (inner) {
         inner.textContent = text;

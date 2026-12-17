@@ -31,6 +31,8 @@ import { Controller } from '@hotwired/stimulus';
  * And it tells when the site bar (base.html.twig's navbar) has scrolled out of the window: html.site-nav-away, which
  * brings the conversations and the site's menu into the floating header (chat/_model.html.twig). On <html>: a Live
  * re-render of the header keeps it. CSS scroll-state queries could tell it alone, but they are not Baseline yet.
+ * Out of the window, the site bar also loses navbar-expand-xl: from xl its menu (#nav) is a horizontal bar that cannot
+ * open, without it the same menu is the drawer the header's button opens, at every width.
  */
 // What words a question, above its answers.
 const WORDING = 'p, ul, ol, blockquote, .table-responsive, h1, h2, h3, h4, h5, h6';
@@ -81,11 +83,11 @@ export default class extends Controller {
         this.observer = new ResizeObserver(() => this.grown());
         this.observer.observe(this.element);
         this.navObserver = new IntersectionObserver(([entry]) => {
-            document.documentElement.classList.toggle('site-nav-away', !entry.isIntersecting);
+            this.siteNavAway(!entry.isIntersecting);
         });
-        const nav = document.querySelector('nav.navbar');
-        if (nav) {
-            this.navObserver.observe(nav);
+        this.nav = document.querySelector('nav.navbar');
+        if (this.nav) {
+            this.navObserver.observe(this.nav);
         }
         if (latest) {
             this.settle();
@@ -99,8 +101,13 @@ export default class extends Controller {
         this.observer.disconnect();
         this.barObserver.disconnect();
         this.navObserver.disconnect();
-        document.documentElement.classList.remove('site-nav-away');
+        this.siteNavAway(false);
         Object.keys(BARS).forEach((property) => document.documentElement.style.removeProperty(property));
+    }
+
+    siteNavAway(away) {
+        document.documentElement.classList.toggle('site-nav-away', away);
+        this.nav?.classList.toggle('navbar-expand-xl', !away);
     }
 
     // The dock grows with the text area, the header with a title being edited; a re-render may also replace them, so

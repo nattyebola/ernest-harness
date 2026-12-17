@@ -133,7 +133,7 @@ guards check the new answer.
 | Guard (name, priority) | Refuses | Retry prompt (`prompts`) |
 |---|---|---|
 | `EmptyAnswer` (`empty_answer`, 20) | An empty text without tool call; a second empty answer shows as a note | `agent.retry.empty_answer` |
-| `UngroundedAmounts` (`ungrounded_amounts`, 10) | Amounts no tool output nor user message showed, in a turn that called a tool; never inside ```map or ```scene blocks; off while the model sees a joined photo or PDF | `agent.retry.ungrounded` |
+| `UngroundedAmounts` (`ungrounded_amounts`, 10) | Amounts no tool output nor user message showed, in a turn that called a tool; never inside ```map or ```scene blocks, and only the labels of an ```svg one (not its tags); off while the model sees a joined photo or PDF | `agent.retry.ungrounded` |
 | `UndrawableMaps` (`undrawable_maps`, 5) | A closed ```map block that is unreadable or names unknown places | `agent.retry.undrawable_maps` |
 | `UndrawableScenes` (`undrawable_scenes`, 4) | A closed ```scene block that is unreadable | `agent.retry.undrawable_scenes` |
 

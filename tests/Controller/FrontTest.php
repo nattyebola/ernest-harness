@@ -640,11 +640,13 @@ final class FrontTest extends WebTestCase
         self::assertSame('Delete', $delete->attr('data-bs-title'));
         self::assertIcon('bi:trash', $delete->filter('svg'));
         self::assertSame('', trim($delete->text()));
-        // The conversations, then the site's menu, in the header below xl once the site bar has scrolled away (CSS,
-        // html.site-nav-away).
-        $buttons = $crawler->filter('#conversation-model button.chat-header-menu.d-xl-none');
+        // The conversations, then the site's menu, in the header once the site bar has scrolled away (CSS,
+        // html.site-nav-away): the menu at every width, the conversations below xl (from xl they are a column).
+        $buttons = $crawler->filter('#conversation-model button.chat-header-menu');
         self::assertCount(2, $buttons);
         self::assertSame('#conversations', $buttons->eq(0)->attr('data-bs-target'));
+        self::assertStringContainsString('d-xl-none', (string) $buttons->eq(0)->attr('class'));
+        self::assertStringNotContainsString('d-xl-none', (string) $buttons->eq(1)->attr('class'), 'On a desktop too.');
         self::assertSame('offcanvas', $buttons->eq(0)->attr('data-bs-toggle'));
         self::assertSame('Conversations', $buttons->eq(0)->attr('aria-label'));
         self::assertIcon('bi:chat-left-text', $buttons->eq(0)->filter('svg'));

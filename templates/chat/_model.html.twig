@@ -2,8 +2,8 @@
  # The conversation's header: floats at the top of the window while the thread scrolls (sticky), like the composer at
  # the bottom. One row, compact (Modern Web Guidance: a persistent bar stays under 12 % of the viewport): the left
  # panel's button (from xl, once it is folded), the title on one line, the model (from md, tablets included; below, a
- # chip icon with its name as a tooltip), below xl the conversations and the site's menu once the site bar has scrolled away, then "Files"
- # with its count (FilesButton). Rename and delete are the title's own icons (ConversationTitle).
+ # chip icon with its name as a tooltip), once the site bar has scrolled away the conversations (below xl) and the
+ # site's menu (every width), then "Files" with its count (FilesButton). Rename and delete are the title's own icons (ConversationTitle).
  # The unavailable model's warning stays under it, in the thread's flow. A direct child of the conversation's column
  # (ConversationView's root): a sticky element sticks only within its parent.
  #}
@@ -21,12 +21,12 @@
             {{- ux_icon('bi:cpu', {class: 'bi'}) -}}
         </button>
         {# The site bar's two buttons (base.html.twig: the conversations drawer, the #nav drawer), here once it has left
-           the window: follow_controller.js sets html.site-nav-away, CSS shows them (app.css). Below xl only: from xl the
-           conversations are a column and the site bar is a horizontal one. Icons alone: the title needs the width. #}
+           the window: follow_controller.js sets html.site-nav-away, CSS shows them (app.css). The conversations below xl
+           only (from xl they are a column); the menu at every width. Icons alone: the title needs the width. #}
         <button type="button" class="btn btn-sm btn-quiet d-xl-none flex-shrink-0 chat-header-menu" data-bs-toggle="offcanvas" data-bs-target="#conversations" aria-controls="conversations" aria-label="{{ 'nav.conversations'|trans }}">
             {{- ux_icon('bi:chat-left-text', {class: 'bi'}) -}}
         </button>
-        <button type="button" class="btn btn-sm btn-quiet d-xl-none flex-shrink-0 chat-header-menu" data-bs-toggle="offcanvas" data-bs-target="#nav" aria-controls="nav" aria-label="{{ 'nav.toggle'|trans }}">
+        <button type="button" class="btn btn-sm btn-quiet flex-shrink-0 chat-header-menu" data-bs-toggle="offcanvas" data-bs-target="#nav" aria-controls="nav" aria-label="{{ 'nav.toggle'|trans }}">
             {{- ux_icon('bi:list', {class: 'bi'}) -}}
         </button>
         {# The conversation's files: their count, and a click opens the file manager. #}

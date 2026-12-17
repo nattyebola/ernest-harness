@@ -116,7 +116,7 @@ A hand-written controller exists only where no Live, Turbo or Bootstrap mechanis
 |---|---|
 | `csrf_protection_controller.js` | Symfony recipe: double-submit cookie for stateless CSRF |
 | `panels_controller.js` | Folds the conversations column (from xl), writes the `chat_panels` cookie; the layout reads it so a folded panel renders folded with no flash |
-| `follow_controller.js` | Keeps the end of the thread in view under the docked composer (`ResizeObserver`; scrolling up stops it, a send resumes it), without going past the first question waiting for an answer (`data-follow-stop`, see `../rendering.md`); keeps `--composer-dock-height` and `--chat-header-height` on `<html>` (scroll padding); sets `html.site-nav-away` once the site's navbar is out of view (`IntersectionObserver`), which shows the menu button in the floating header; sets `history.scrollRestoration = 'manual'` so a reload of `#latest` starts at the end (or at that question). No built-in way pins a page to its end |
+| `follow_controller.js` | Keeps the end of the thread in view under the docked composer (`ResizeObserver`; scrolling up stops it, a send resumes it), without going past the first question waiting for an answer (`data-follow-stop`, see `../rendering.md`); keeps `--composer-dock-height` and `--chat-header-height` on `<html>` (scroll padding); sets `html.site-nav-away` once the site's navbar is out of view (`IntersectionObserver`), which shows the menu button in the floating header, and takes `navbar-expand-xl` off the navbar meanwhile (its menu becomes a drawer from xl too); sets `history.scrollRestoration = 'manual'` so a reload of `#latest` starts at the end (or at that question). No built-in way pins a page to its end |
 | `submit_shortcut_controller.js` | Ctrl/Cmd+Enter submits the message form (wired in `App\Form\MessageType`), nothing while the send button is disabled (a request, a turn) nor for a held key; focuses an `autofocus` text area a re-render put back |
 | `stop_shortcut_controller.js` | Escape anywhere clicks the composer's Stop, except while a drawer, dialog or dropdown is open (`body.modal-open`, `[aria-modal="true"]`, `.show`) or the key was already handled |
 | `attachments_controller.js` | Shows the files chosen in the composer's hidden input as chips, an eye on those the model will see; takes the input back from Live once a request carries its files (Live would send them again with every later request and empty the input), so they stay chosen until a send succeeds or one of them is refused (`keep`); on a `data-skip-morph` element |
@@ -257,7 +257,8 @@ scripts.
 ### Site menu and drawers
 
 - **Menu** (`base.html.twig`, signed in only): `navbar-expand-xl` with an `offcanvas offcanvas-end` (`#nav`): a
-  hamburger drawer below xl (titled with the account's address), a horizontal bar from xl. Entries, each an icon and
+  hamburger drawer below xl (titled with the account's address), a horizontal bar from xl (a drawer there too on a
+  conversation page once the bar has scrolled away, see "Floating header"). Entries, each an icon and
   its text: My files (`bi:folder2-open`, `/files`), My preferences (`bi:sliders`, `/profile`), Administration
   (`bi:shield-lock`, `ROLE_ADMIN`, a plain link to `/admin`, current on every `admin*` route), Log out
   (`bi:box-arrow-right`, a POST form with `data-turbo="false"`).
@@ -313,13 +314,15 @@ root (a sticky element sticks within its parent); the site's navbar scrolls away
    the title is cut with "…" (`text-truncate`, `min-width: 0`);
 3. the model: its name from md, below md a chip icon (`bi:cpu`, `.chat-header-chip`) whose tooltip shows on a tap
    too (`data-tooltip-tap`);
-4. below xl, the conversations and the site's menu buttons (`.chat-header-menu`, `bi:chat-left-text` and `bi:list`)
-   once the navbar has scrolled out (`html.site-nav-away`, on `<html>` so a re-render of the header keeps it);
+4. once the navbar has scrolled out (`html.site-nav-away`, on `<html>` so a re-render of the header keeps it), the
+   conversations (below xl only) and the site's menu (every width) buttons (`.chat-header-menu`, `bi:chat-left-text`
+   and `bi:list`). The navbar loses `navbar-expand-xl` meanwhile, so from xl too `#nav` is the drawer that button opens;
 5. "Files" (`FilesButton`, `.chat-files`, pushed to the end): an icon and its count, the word from md.
 
 Frosted glass: a `::before` with `backdrop-filter: blur(1rem)` over 50 % of `--bs-tertiary-bg`, never on the element
 itself (it would become the containing block of its fixed descendants); opaque where `backdrop-filter` is unsupported,
-`Canvas` in forced colours. Its height is kept in `--chat-header-height`, the page's `scroll-padding-top`. The
+`Canvas` in forced colours. Its height is kept in `--chat-header-height`, the page's `scroll-padding-top`; its own
+controls cancel it (`scroll-margin-top`), else a drawer giving the focus back to its button scrolls the page up. The
 unavailable model's warning (`#model-unavailable`) sits under it.
 
 ### The composer
@@ -333,7 +336,9 @@ inside a `<form data-model="*">` would become a model).
 - **Docked** on the conversation page (`.composer-dock`, `position: sticky; bottom: 0`, frosted like the header).
   From xl the page's columns are flex columns filling the window, so a short thread still leaves the composer at the
   bottom; no computed `100vh - navbar` height. `html:has(.composer-dock)` gets a `scroll-padding-bottom` of
-  `--composer-dock-height`, so focus and find-in-page matches are not hidden under it.
+  `--composer-dock-height`, so focus and find-in-page matches are not hidden under it, and none
+  while the focus is in the dock itself (`:has(.composer-dock :focus)`), else focusing the text area scrolls the page
+  down to its caret.
 - **Text area**: grows with its text where `field-sizing: content` is supported (`resize: none` only under that
   `@supports`), `rows="3"` and `resize: vertical` elsewhere. The box gets the focus outline
   (`.composer:has(textarea:focus-visible)`). A visually hidden label (`chat.message`); the field's id changes after each

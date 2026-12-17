@@ -119,6 +119,29 @@ final class UngroundedAmountsTest extends KernelTestCase
         self::assertSame(['384 399,5'], $refusal?->details, 'The text around the scene is still checked.');
     }
 
+    /** A real turn: a file written by a command, then a figure whose viewBox was sent back for awk. */
+    public function testAFigureSCoordinatesAreNotAmountsButItsLabelsAre(): void
+    {
+        $guard = self::getContainer()->get(UngroundedAmounts::class);
+        $figure = <<<'MD'
+            ```svg
+            <svg viewBox="0 200 200" xmlns="http://www.w3.org/2000/svg">
+              <style>text { opacity: 0.75 }</style>
+              <!-- 12.50 from the edge -->
+              <path d="M 10 100 200 L 12.25 80.50"/><text x="10.25">10</text><text x="60.25">200</text>
+              <text x="5" y="20">%s</text>
+            </svg>
+            ```
+            MD;
+
+        self::assertNull($guard->check(new GuardedTurn(\sprintf($figure, 'Carré'), $this->conversation(), 2)));
+        self::assertNull($guard->check(new GuardedTurn(\sprintf($figure, '3 495,62 €'), $this->conversation(), 2)), 'A label a tool showed.');
+        $label = $guard->check(new GuardedTurn(\sprintf($figure, '46 240,15 €'), $this->conversation(), 2));
+        self::assertSame(['46 240,15'], $label?->details, 'A label is read by the user: checked.');
+        $around = $guard->check(new GuardedTurn(\sprintf($figure, 'Carré')."\n\nIl coûta 46 240,15 €.", $this->conversation(), 2));
+        self::assertSame(['46 240,15'], $around?->details, 'The text around the figure is still checked.');
+    }
+
     /**
      * A real turn: "3 412 m" read on the photo of a document, after an `ls`. No tool can show it: the guard
      * leaves the turn alone while the model sees a photo or a PDF, and checks it again for a model that only gets the

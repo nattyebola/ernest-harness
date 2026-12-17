@@ -1396,7 +1396,7 @@ html[data-microphone="available"] .composer:has(.composer-mic):has(.composer-sto
     max-width: 14rem;
 }
 /* The conversations and the site's menu join the header once the site bar has scrolled away (follow_controller.js;
-   d-xl-none beats it from xl). */
+   from xl the menu alone: d-xl-none beats it on the conversations, a column there). */
 .chat-header-menu {
     display: none;
 }
@@ -1416,6 +1416,17 @@ html[data-microphone="available"] .composer:has(.composer-mic):has(.composer-sto
 html.site-nav-away .chat-header-menu {
     display: inline-block;
 }
+/* From xl the site bar's own hamburger only exists while the bar is out of the window, where the header's replaces it:
+   never a stop of the keyboard, which would bring the bar back and make the focused button vanish. */
+@media (min-width: 1200px) {
+    html.site-nav-away .navbar-toggler {
+        visibility: hidden;
+    }
+    /* "Log out" at the right end of the horizontal bar only, never in the drawer (so no ms-xl-auto). */
+    .navbar-expand-xl .site-nav-end {
+        margin-inline-start: auto;
+    }
+}
 @container chat-header scroll-state(stuck: top) {
     .chat-header-row {
         box-shadow: 0 .5rem .5rem -.5rem rgb(0 0 0 / .35);
@@ -1425,6 +1436,11 @@ html.site-nav-away .chat-header-menu {
    by follow_controller.js, else a safe estimate. */
 html:has(.chat-header) {
     scroll-padding-top: var(--chat-header-height, 4rem);
+}
+/* Not the header's own controls: always in view, they would scroll the page up to clear the header they are in (a
+   drawer or the file manager gives the focus back to its button when it closes). */
+.chat-header :is(a, button, input) {
+    scroll-margin-top: calc(-1 * var(--chat-header-height, 4rem));
 }
 /* Conversation page: docked at the bottom of the window, the thread scrolls under it. */
 /* Without a right panel the column is wide: the thread and the composer keep readable
@@ -1476,6 +1492,12 @@ html:has(.chat-header) {
    sits at the page's very end, and the follow controller's scrollTo() ignores scroll padding. */
 html:has(.composer-dock) {
     scroll-padding-bottom: var(--composer-dock-height, 10rem);
+}
+/* Not while the focus is in the dock itself: always in view, it would scroll the page down to clear itself, so writing
+   while reading higher up would lose the place. Not a scroll-margin as in the header: a text area is scrolled to its
+   caret, which ignores it. */
+html:has(.composer-dock :focus) {
+    scroll-padding-bottom: 0;
 }
 /* A conversation opened on a bubble (#message-<id>, a search result) or on #latest: Turbo scrolls to the anchor with
    the page's scroll behavior, smooth by Bootstrap's reboot. A smooth scroll keeps the destination computed on the

@@ -83,9 +83,11 @@
                             <h2 class="offcanvas-title h6 mb-0 text-truncate" id="nav-title">{{ app.user.email }}</h2>
                             <twig:CloseButton dismiss="offcanvas" target="#nav" />
                         </div>
-                        {# flex-grow-1: the list takes the bar's width from xl, so that "log out" goes to its right end. #}
+                        {# flex-grow-1: the list takes the bar's width from xl, so that "log out" goes to its right end. No -xl-
+                           utility inside: on a conversation page this is a drawer from xl too, once the bar has
+                           scrolled away (follow_controller.js). #}
                         <div class="offcanvas-body flex-grow-1">
-                            <ul class="navbar-nav flex-grow-1 align-items-xl-center">
+                            <ul class="navbar-nav flex-grow-1">
                                 <li class="nav-item">
                                     <a class="nav-link{{ route == 'app_files' ? ' active' }}" href="{{ path('app_files') }}"{% if route == 'app_files' %} aria-current="page"{% endif %}>{{ ux_icon('bi:folder2-open', {class: 'bi me-2'}) }}{{ 'nav.files'|trans }}</a>
                                 </li>
@@ -101,7 +103,7 @@
                                         <a class="nav-link{{ in_admin ? ' active' }}" href="{{ path('admin') }}"{% if in_admin %} aria-current="true"{% endif %}>{{ ux_icon('bi:shield-lock', {class: 'bi me-2'}) }}{{ 'nav.admin'|trans }}</a>
                                     </li>
                                 {% endif %}
-                                <li class="nav-item ms-xl-auto">
+                                <li class="nav-item site-nav-end">
                                     {# data-turbo="false": a real navigation empties Turbo's in-memory page cache, so Back
                                        after a logout cannot show the previous account's pages on a shared device. #}
                                     <form method="post" action="{{ path('app_logout') }}" data-turbo="false">
