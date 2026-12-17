@@ -24,7 +24,7 @@ import { Controller } from '@hotwired/stimulus';
  * find-in-page match, is scrolled clear of both (WCAG 2.4.11).
  *
  * And it tells when the site bar (base.html.twig's navbar) has scrolled out of the window: html.site-nav-away, which
- * brings the site's menu into the floating header (chat/_model.html.twig). On <html>: a Live re-render of the header
+ * brings the conversations and the site's menu into the floating header (chat/_model.html.twig). On <html>: a Live re-render of the header
  * keeps it. CSS scroll-state queries could tell it alone, but they are not Baseline yet.
  */
 const SLACK = 64; // px from the end still counted as "at the end" (rounding, the mobile address bar)

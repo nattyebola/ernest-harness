@@ -210,11 +210,12 @@ final class FrontTest extends WebTestCase
         self::assertCount(1, $form);
         self::assertStringContainsString('Question de Marie', (string) $form->attr('data-turbo-confirm'));
         self::assertCount(1, $form->filter('input[name="_token"][data-controller="csrf-protection"]'));
-        // One cross per row, each named after its conversation (the modal's button says it too).
+        // One cross per row, each named after its conversation; the modal's button only says "Delete", under the question that names it.
         self::assertSame('Delete “Question de Marie”', $form->filter('button.btn-delete-compact')->attr('aria-label'));
         self::assertIcon('bi:x-lg', $form->filter('button.btn-delete-compact > svg'));
         // Asked by assets/turbo/confirm.js in the theme's modal, never the browser's confirm(); a red accept button.
         self::assertSame('btn-danger', $form->attr('data-confirm-button'));
+        self::assertSame('Delete', $form->attr('data-confirm-label'));
         $modal = $crawler->filter('#confirm-modal.modal');
         self::assertCount(1, $modal);
         self::assertCount(1, $modal->filter('[data-confirm-message]#confirm-modal-message'));
@@ -507,8 +508,9 @@ final class FrontTest extends WebTestCase
     }
 
     /**
-     * Mobile first: one menu, a drawer below xl (phones and tablets) and a horizontal bar above, with Conversations,
-     * My files, My preferences, Administration (administrators only) and Log out; nothing to choose in it.
+     * Mobile first: one menu, a drawer below xl (phones and tablets) and a horizontal bar above, with My files,
+     * My preferences, Administration (administrators only) and Log out; nothing to choose in it. Conversations stays in
+     * the bar at every width, outside the drawer.
      */
     public function testTheMenuOffersTheSameEntriesEverywhereAndAdministrationToAdminsOnly(): void
     {
@@ -520,25 +522,28 @@ final class FrontTest extends WebTestCase
         $crawler = $this->client->request('GET', '/profile');
         self::assertSelectorExists('nav.navbar.navbar-expand-xl .navbar-toggler[data-bs-toggle="offcanvas"][data-bs-target="#nav"]');
         self::assertSelectorExists('#nav.offcanvas');
-        self::assertSame(['Conversations', 'My files', 'My preferences', 'Log out'], $this->menu($crawler));
+        self::assertSame(['My files', 'My preferences', 'Log out'], $this->menu($crawler));
         // Icon and text, in the drawer and in the bar alike (the same links): the icon is decoration.
-        foreach (['bi:chat-left-text', 'bi:folder2-open', 'bi:sliders', 'bi:box-arrow-right'] as $i => $icon) {
+        foreach (['bi:folder2-open', 'bi:sliders', 'bi:box-arrow-right'] as $i => $icon) {
             self::assertIcon($icon, $this->menuEntries($crawler)->eq($i)->filter('svg'));
         }
         self::assertSelectorTextContains('#nav-title', 'paul@example.com', 'Who is signed in, at the top of the drawer.');
         self::assertSelectorExists('#nav a[href="/profile"][aria-current="page"]');
         self::assertSelectorNotExists('nav.navbar .dropdown-menu .dropdown-item[lang], nav.navbar select', 'Language and theme are preferences, not in the menu.');
-        // Away from the conversation pages, the list is a drawer of its own, opened from the menu.
-        self::assertSelectorExists('#nav button[data-bs-toggle="offcanvas"][data-bs-target="#conversations"]');
+        // Away from the conversation pages, the list is a drawer of its own, opened from the bar, not from the menu's drawer.
+        $conversations = $crawler->filter('nav.navbar .container > .navbar-nav:not(.d-xl-none) > button.nav-link[data-bs-toggle="offcanvas"][data-bs-target="#conversations"]');
+        self::assertSame('Conversations', trim($conversations->text()));
+        self::assertIcon('bi:chat-left-text', $conversations->filter('svg'));
+        self::assertSelectorNotExists('#nav [data-bs-target="#conversations"]');
         self::assertSelectorExists('aside#conversations.offcanvas.offcanvas-start #conversation-list');
 
         $this->client->loginUser($this->createUser('admin@example.com', admin: true));
         $crawler = $this->client->request('GET', '/admin/connectors');
-        self::assertSame(['Conversations', 'My files', 'My preferences', 'Administration', 'Log out'], $this->menu($crawler));
+        self::assertSame(['My files', 'My preferences', 'Administration', 'Log out'], $this->menu($crawler));
         // "Administration" is a link to the administration, whose sections are its own menu.
         self::assertSelectorNotExists('#nav .dropdown-menu');
         self::assertSelectorExists('#nav a[href="/admin"][aria-current="true"].active');
-        self::assertIcon('bi:shield-lock', $this->menuEntries($crawler)->eq(3)->filter('svg'));
+        self::assertIcon('bi:shield-lock', $this->menuEntries($crawler)->eq(2)->filter('svg'));
     }
 
     /**
@@ -603,7 +608,7 @@ final class FrontTest extends WebTestCase
     }
 
     /**
-     * Below xl, the conversation page's side panel is a drawer (offcanvas-xl) opened from the menu; from xl, a column of
+     * Below xl, the conversation page's side panel is a drawer (offcanvas-xl) opened from the site bar; from xl, a column of
      * the page.
      */
     public function testTheConversationPanelIsADrawerBelowXl(): void
@@ -618,10 +623,10 @@ final class FrontTest extends WebTestCase
         $crawler = $this->client->request('GET', '/conversations/'.$conversation->getId());
         self::assertSelectorCount(1, '#conversations', 'The left column is the drawer: the layout drops the one of other pages.');
         self::assertSelectorExists('aside#conversations.chat-panel-left.offcanvas-xl.offcanvas-start #conversation-list');
-        self::assertSelectorExists('#nav .nav-item.d-xl-none > button[data-bs-target="#conversations"]', 'From xl the list is on the page: no menu entry.');
+        self::assertSelectorExists('nav.navbar .container > .navbar-nav.d-xl-none > button[data-bs-target="#conversations"]', 'From xl the list is on the page: no button.');
         // The model from md, tablets included (on a phone the composer shows it).
         self::assertSelectorExists('#conversation-model small.chat-header-model.d-none.d-md-inline');
-        // Below md, a chip named by the model, its tooltip shown on a tap too (data-tooltip-tap), just before the menu.
+        // Below md, a chip named by the model, its tooltip shown on a tap too (data-tooltip-tap), just before the conversations.
         $chip = $crawler->filter('#conversation-model button.chat-header-chip.d-md-none[data-tooltip-tap]');
         self::assertSame('tooltip', $chip->attr('data-bs-toggle'));
         self::assertNotEmpty($chip->attr('data-bs-title'));
@@ -635,8 +640,15 @@ final class FrontTest extends WebTestCase
         self::assertSame('Delete', $delete->attr('data-bs-title'));
         self::assertIcon('bi:trash', $delete->filter('svg'));
         self::assertSame('', trim($delete->text()));
-        // The site's menu, in the header below xl once the site bar has scrolled away (CSS, html.site-nav-away).
-        $menu = $crawler->filter('#conversation-model button.chat-header-menu.d-xl-none');
+        // The conversations, then the site's menu, in the header below xl once the site bar has scrolled away (CSS,
+        // html.site-nav-away).
+        $buttons = $crawler->filter('#conversation-model button.chat-header-menu.d-xl-none');
+        self::assertCount(2, $buttons);
+        self::assertSame('#conversations', $buttons->eq(0)->attr('data-bs-target'));
+        self::assertSame('offcanvas', $buttons->eq(0)->attr('data-bs-toggle'));
+        self::assertSame('Conversations', $buttons->eq(0)->attr('aria-label'));
+        self::assertIcon('bi:chat-left-text', $buttons->eq(0)->filter('svg'));
+        $menu = $buttons->eq(1);
         self::assertSame('#nav', $menu->attr('data-bs-target'));
         self::assertSame('offcanvas', $menu->attr('data-bs-toggle'));
         self::assertNotEmpty($menu->attr('aria-label'));

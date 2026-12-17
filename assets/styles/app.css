@@ -1358,8 +1358,8 @@ html[data-microphone="available"] .composer:has(.composer-mic):has(.composer-sto
     flex-shrink: 0;
     max-width: 14rem;
 }
-/* The site's menu joins the header once the site bar has scrolled away (follow_controller.js; d-xl-none beats it
-   from xl). */
+/* The conversations and the site's menu join the header once the site bar has scrolled away (follow_controller.js;
+   d-xl-none beats it from xl). */
 .chat-header-menu {
     display: none;
 }

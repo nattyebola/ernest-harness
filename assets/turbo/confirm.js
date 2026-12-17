@@ -2,8 +2,9 @@
 // confirm(), which no theme reaches. Resolves once the modal is fully hidden, so that the page Turbo then loads
 // never inherits its backdrop.
 //
-// The accept button says what the submitter says (its aria-label, else its text: "Delete"), in the form's
-// data-confirm-button class (btn-danger for DeleteButton), btn-primary otherwise.
+// The accept button says the form's data-confirm-label ("Delete" for DeleteButton: never the item's name, which the
+// question gives), else the submitter's text, in the form's data-confirm-button class (btn-danger for DeleteButton),
+// btn-primary otherwise.
 import { config } from '@hotwired/turbo';
 import { Modal } from 'bootstrap';
 
@@ -20,7 +21,7 @@ config.forms.confirm = (message, form, submitter) => {
     const accept = element.querySelector('[data-confirm-accept]');
     const cancel = element.querySelector('[data-bs-dismiss="modal"]');
     element.querySelector('[data-confirm-message]').textContent = message;
-    accept.textContent = submitter?.getAttribute('aria-label') || submitter?.textContent.trim() || accept.dataset.confirmAccept;
+    accept.textContent = form.dataset.confirmLabel || submitter?.textContent.trim() || accept.dataset.confirmAccept;
     accept.className = `btn ${form.dataset.confirmButton ?? 'btn-primary'}`;
 
     return new Promise((resolve) => {

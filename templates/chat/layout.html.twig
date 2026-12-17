@@ -3,7 +3,7 @@
 {#
  # Conversation pages (new conversation, conversation): the user's conversations on the left, the page beside them.
  # Mobile first: below xl, one column, and the conversations are a drawer (Bootstrap
- # offcanvas-xl) opened from the menu. From xl, two columns, and the conversations fold, entirely, from the button at
+ # offcanvas-xl) opened from the site bar. From xl, two columns, and the conversations fold, entirely, from the button at
  # their top; folded, their button is in the page's header (chat/_panel_toggle.html.twig); the panels controller keeps
  # it in a cookie, read here so that the page renders already folded (no flash). The panel is a floating card, framed
  # like the composer. No right panel: the files are the header's "Files", the context is the composer's "Context".
@@ -13,7 +13,7 @@
 {# The skip link's target is the middle column, past the conversations column that precedes it from xl. #}
 {% block main_id %}{% endblock %}
 
-{# The conversations drawer is the left column here: the menu's entry opens it below xl, and hides from xl. #}
+{# The conversations drawer is the left column here: the site bar's button opens it below xl, and hides from xl. #}
 {% block conversations_drawer %}{% endblock %}
 {% block conversations_nav_class %} d-xl-none{% endblock %}
 

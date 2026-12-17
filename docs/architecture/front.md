@@ -78,7 +78,8 @@ one.
   `<twig:CloseButton dismiss="offcanvas" target="#{{ id }}" />`. It draws `bi:x-lg` in the text colour
   (`.btn-close-text`): Bootstrap's own cross is a picture that several dark themes ship white, black once inverted.
 - `DeleteButton`: a POST form with a CSRF token and `data-turbo-confirm` (red accept button through
-  `data-confirm-button="btn-danger"`), `.btn-quiet .btn-quiet-danger`.
+  `data-confirm-button="btn-danger"`, its text through `data-confirm-label`: the action alone, the question names the
+  item), `.btn-quiet .btn-quiet-danger`.
   `<twig:DeleteButton :action="path(…)" tokenId="…" :confirm="'…'|trans" />`. `compact`: a cross (or `icon`), the label
   kept as `aria-label`; name the item in `label` (a compact button's tooltip replaces `aria-describedby`, so do not
   pass `describedBy` with it). `fields`: hidden fields; what names the item goes there, never in `action` (Turbo does
@@ -256,14 +257,16 @@ scripts.
 
 - **Menu** (`base.html.twig`, signed in only): `navbar-expand-xl` with an `offcanvas offcanvas-end` (`#nav`): a
   hamburger drawer below xl (titled with the account's address), a horizontal bar from xl. Entries, each an icon and
-  its text: Conversations (`bi:chat-left-text`, opens the `#conversations` drawer), My files (`bi:folder2-open`,
-  `/files`), My preferences (`bi:sliders`, `/profile`), Administration (`bi:shield-lock`, `ROLE_ADMIN`, a plain link to
-  `/admin`, current on every `admin*` route), Log out (`bi:box-arrow-right`, a POST form with `data-turbo="false"`).
+  its text: My files (`bi:folder2-open`, `/files`), My preferences (`bi:sliders`, `/profile`), Administration
+  (`bi:shield-lock`, `ROLE_ADMIN`, a plain link to `/admin`, current on every `admin*` route), Log out
+  (`bi:box-arrow-right`, a POST form with `data-turbo="false"`).
   Language and theme are preferences, not menu entries; a visitor's language is chosen by links under the login form
   (`app_locale`, `LocaleController`).
+- **Conversations** (`bi:chat-left-text`, opens the `#conversations` drawer) stays in the bar at every width, outside
+  `#nav`: never only behind the hamburger.
 - **Conversations drawer** on every page (block `conversations_drawer`: `offcanvas offcanvas-start .chat-drawer` with
   `ConversationList`); the conversation pages replace it with their own panel (same id `conversations`) and hide the
-  menu entry from xl (block `conversations_nav_class`). Drawer width `min(22rem, 85vw)` (`--bs-offcanvas-width`).
+  bar's button from xl (block `conversations_nav_class`). Drawer width `min(22rem, 85vw)` (`--bs-offcanvas-width`).
 - Drawers and dialogs use Bootstrap's data API (`data-bs-toggle="offcanvas"`), no Stimulus. Drawer header:
   `chat/_drawer_header.html.twig`.
 - **Skip link and landmarks**: `base.html.twig` starts with a `visually-hidden-focusable` link to `#content`
@@ -309,8 +312,8 @@ root (a sticky element sticks within its parent); the site's navbar scrolls away
    the title is cut with "…" (`text-truncate`, `min-width: 0`);
 3. the model: its name from md, below md a chip icon (`bi:cpu`, `.chat-header-chip`) whose tooltip shows on a tap
    too (`data-tooltip-tap`);
-4. below xl, the site's menu button (`.chat-header-menu`, `bi:list`) once the navbar has scrolled out
-   (`html.site-nav-away`, on `<html>` so a re-render of the header keeps it);
+4. below xl, the conversations and the site's menu buttons (`.chat-header-menu`, `bi:chat-left-text` and `bi:list`)
+   once the navbar has scrolled out (`html.site-nav-away`, on `<html>` so a re-render of the header keeps it);
 5. "Files" (`FilesButton`, `.chat-files`, pushed to the end): an icon and its count, the word from md.
 
 Frosted glass: a `::before` with `backdrop-filter: blur(1rem)` over 50 % of `--bs-tertiary-bg`, never on the element

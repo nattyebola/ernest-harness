@@ -1,9 +1,10 @@
 {# Turbo asks for confirmation (data-turbo-confirm, in a Bootstrap modal: assets/turbo/confirm.js) before submitting;
-   the CSRF field carries the double-submit script. #}
-<form{{ attributes.defaults({method: 'post', action: action, class: 'd-inline', 'data-turbo-confirm': confirm, 'data-confirm-button': 'btn-danger'}) }}>
+   the CSRF field carries the double-submit script. The confirmation's button says the action alone: a compact button's
+   label may name the item, which the question above already does. #}
+{% set text = label ?? 'action.delete'|trans %}
+<form{{ attributes.defaults({method: 'post', action: action, class: 'd-inline', 'data-turbo-confirm': confirm, 'data-confirm-button': 'btn-danger', 'data-confirm-label': compact ? 'action.delete'|trans : text}) }}>
     <input type="hidden" name="_token" value="{{ csrf_token(tokenId) }}" data-controller="csrf-protection">
     {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-    {% set text = label ?? 'action.delete'|trans %}
     {% if compact %}
         {# Its row's own text color (a red cross vanished on an orange active row, 1.2:1 in Superhero); deleting is
            still said by its tooltip and aria-label, and asked for confirmation. #}

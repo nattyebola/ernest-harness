@@ -60,15 +60,20 @@
            (#222 in Darkly), only .navbar[data-bs-theme=dark] gets light ones. Same mode as the page; for the default,
            set by the head's script (data-theme-follows-system).
            Mobile first: below xl (phones and tablets), the menu is a drawer (offcanvas) opened by the hamburger; from xl
-           (desktops), the same links in a horizontal bar. Language and theme are chosen in the preferences (/profile),
-           never here. #}
+           (desktops), the same links in a horizontal bar. Conversations stays in the bar at every width.
+           Language and theme are chosen in the preferences (/profile), never here. #}
         {% set route = app.request.attributes.get('_route') ?? '' %}
         {# Named: the page has other navigations (the conversations, the visitor's languages). Every icon is decoration
            (ux_icon() sets aria-hidden), next to the visible text that names the link. #}
         <nav class="navbar navbar-expand-xl bg-body border-bottom mb-3 mb-md-4" aria-label="{{ 'nav.main'|trans }}"{% if color_mode %} data-bs-theme="{{ color_mode }}"{% else %} data-theme-follows-system{% endif %}>
             <div class="container">
-                <a class="navbar-brand fw-semibold" href="{{ path('app_home') }}">{{ ux_icon('bi:robot', {class: 'bi me-1'}) }}{{ 'app.name'|trans }}</a>
+                <a class="navbar-brand fw-semibold me-0 me-xl-3" href="{{ path('app_home') }}">{{ ux_icon('bi:robot', {class: 'bi me-1'}) }}{{ 'app.name'|trans }}</a>
                 {% if app.user %}
+                    {# Opens the conversations drawer. Outside the menu's drawer: one tap at every width. Hidden where the
+                       list is a column of the page (conversation pages from xl, chat/layout.html.twig). #}
+                    <div class="navbar-nav ms-auto me-1 mx-xl-0{% block conversations_nav_class %}{% endblock %}">
+                        <button type="button" class="nav-link px-1 px-xl-2" data-bs-toggle="offcanvas" data-bs-target="#conversations" aria-controls="conversations">{{ ux_icon('bi:chat-left-text', {class: 'bi me-2'}) }}{{ 'nav.conversations'|trans }}</button>
+                    </div>
                     <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#nav" aria-controls="nav" aria-label="{{ 'nav.toggle'|trans }}">
                         <span class="navbar-toggler-icon"></span>
                     </button>
@@ -81,11 +86,6 @@
                         {# flex-grow-1: the list takes the bar's width from xl, so that "log out" goes to its right end. #}
                         <div class="offcanvas-body flex-grow-1">
                             <ul class="navbar-nav flex-grow-1 align-items-xl-center">
-                                {# Opens the conversations drawer (it closes this one). Hidden where the list is a column
-                                   of the page (conversation pages from xl, chat/layout.html.twig). #}
-                                <li class="nav-item{% block conversations_nav_class %}{% endblock %}">
-                                    <button type="button" class="nav-link" data-bs-toggle="offcanvas" data-bs-target="#conversations" aria-controls="conversations">{{ ux_icon('bi:chat-left-text', {class: 'bi me-2'}) }}{{ 'nav.conversations'|trans }}</button>
-                                </li>
                                 <li class="nav-item">
                                     <a class="nav-link{{ route == 'app_files' ? ' active' }}" href="{{ path('app_files') }}"{% if route == 'app_files' %} aria-current="page"{% endif %}>{{ ux_icon('bi:folder2-open', {class: 'bi me-2'}) }}{{ 'nav.files'|trans }}</a>
                                 </li>
@@ -144,7 +144,7 @@
             </div>
         </div>
 
-        {# The signed-in account's conversations, a drawer opened from the menu on every page. The conversation pages
+        {# The signed-in account's conversations, a drawer opened from the site bar on every page. The conversation pages
            replace it with their left column, which is the same drawer below xl (chat/layout.html.twig). #}
         {% block conversations_drawer %}
             {% if app.user %}
