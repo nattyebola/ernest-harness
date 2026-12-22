@@ -1418,6 +1418,14 @@
         <source>admin.evals.files</source>
         <target>Fichiers d'evals</target>
       </trans-unit>
+      <trans-unit id="admin.evals.select_all" resname="admin.evals.select_all">
+        <source>admin.evals.select_all</source>
+        <target>Tous</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.select_none" resname="admin.evals.select_none">
+        <source>admin.evals.select_none</source>
+        <target>Aucun</target>
+      </trans-unit>
       <trans-unit id="admin.evals.scenarios" resname="admin.evals.scenarios">
         <source>admin.evals.scenarios</source>
         <target>{count, plural, one {# scénario} other {# scénarios}}</target>

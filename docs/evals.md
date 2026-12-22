@@ -191,7 +191,8 @@ reaches it fails its remaining trials. A series on a local model keeps the GPU b
 ## Running from the admin
 
 The "Evaluate" button of a connector (section "Connectors") and of a model's provider (section "OpenRouter") opens
-`/admin/evals/new` (`EvalLauncher`): tick the eval files (`EvalCatalog`: the project's files, never a typed path), the
+`/admin/evals/new` (`EvalLauncher`): tick the eval files (`EvalCatalog`: the project's files, never a typed path; the
+buttons above the list replace the selection with every file, the files of one language, or none), the
 runs per scenario (1 to 50) and, for a paid model, a **cost cap**, proposed at 1.5 × the estimate (`EvalEstimator`: the
 mean cost of the file's past trials on that model, else its mean tokens at the model's price).
 

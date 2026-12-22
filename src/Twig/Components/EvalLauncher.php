@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
@@ -71,6 +72,35 @@ final class EvalLauncher extends AbstractController
     public function getEvalFiles(): array
     {
         return $this->catalog->all();
+    }
+
+    /**
+     * @return list<string> the languages of the eval files ("en", "fr"), sorted: one selection button each
+     */
+    public function getLanguages(): array
+    {
+        $languages = array_unique(array_map(static fn (EvalFeature $feature): string => $feature->language, array_values($this->getEvalFiles())));
+        sort($languages);
+
+        return $languages;
+    }
+
+    /**
+     * Replaces the selection with the files of one language, or with every file when none is given.
+     */
+    #[LiveAction]
+    public function select(#[LiveArg] string $language = ''): void
+    {
+        $this->files = array_keys(array_filter(
+            $this->getEvalFiles(),
+            static fn (EvalFeature $feature): bool => '' === $language || $feature->language === $language,
+        ));
+    }
+
+    #[LiveAction]
+    public function clear(): void
+    {
+        $this->files = [];
     }
 
     public function isPaid(): bool

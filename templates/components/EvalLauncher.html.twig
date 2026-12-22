@@ -12,6 +12,16 @@
             <fieldset class="row mb-3">
                 <legend class="col-md-4 col-form-label col-form-label-sm pt-0">{{ 'admin.evals.files'|trans }}</legend>
                 <div class="col-md-8">
+                    {% if this.evalFiles %}
+                        {# Each button replaces the selection: every file, the files of one language, none. #}
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <button type="button" class="btn btn-sm btn-quiet" data-action="live#action" data-live-action-param="select">{{ 'admin.evals.select_all'|trans }}</button>
+                            {% for language in this.languages %}
+                                <button type="button" class="btn btn-sm btn-quiet" data-action="live#action" data-live-action-param="select" data-live-language-param="{{ language }}">{{ language|language_name|capitalize }}</button>
+                            {% endfor %}
+                            <button type="button" class="btn btn-sm btn-quiet" data-action="live#action" data-live-action-param="clear">{{ 'admin.evals.select_none'|trans }}</button>
+                        </div>
+                    {% endif %}
                     {% for path, feature in this.evalFiles %}
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="eval-file-{{ loop.index }}" data-model="files[]" value="{{ path }}"{{ path in files ? ' checked' }}>

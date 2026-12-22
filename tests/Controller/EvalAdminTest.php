@@ -10,6 +10,8 @@ use App\Entity\EvalTrial;
 use App\Entity\ModelCall;
 use App\Entity\TurnMetrics;
 use App\Entity\User;
+use App\Eval\EvalCatalog;
+use App\Eval\EvalFeature;
 use App\Eval\Transcripts;
 use App\Message\EvalTrialRequested;
 use App\Model\ModelAvailability;
@@ -103,6 +105,29 @@ final class EvalAdminTest extends WebTestCase
             return $message;
         }, $sent);
         self::assertSame([1, 1, 1, 1, 1, 1, 1, 1, 2], array_map(static fn (EvalTrialRequested $message): int => $message->number, \array_slice($messages, 0, 9)), 'Run 1 of every scenario first.');
+    }
+
+    public function testTheFilesAreSelectedTogetherOrByLanguage(): void
+    {
+        $this->client->loginUser($this->user('admin@example.com', admin: true));
+        $launcher = $this->createLiveComponent('EvalLauncher', ['connector' => $this->local], $this->client);
+        $files = self::getContainer()->get(EvalCatalog::class)->all();
+        $french = array_keys(array_filter($files, static fn (EvalFeature $feature): bool => 'fr' === $feature->language));
+        self::assertNotSame([], $french);
+        self::assertLessThan(\count($files), \count($french));
+        $checked = static fn (): array => $launcher->render()->crawler()->filter('input[data-model="files[]"][checked]')->each(static fn (Crawler $input): ?string => $input->attr('value'));
+
+        self::assertSame(['All', 'English', 'French', 'None'], $launcher->render()->crawler()->filter('fieldset button[type="button"]')->each(static fn (Crawler $button): string => $button->text()));
+
+        $launcher->call('select');
+        self::assertSame(array_keys($files), $checked());
+
+        $launcher->call('select', ['language' => 'fr']);
+        self::assertSame($french, $checked(), 'A language replaces the selection.');
+
+        $launcher->call('clear');
+        self::assertSame([], $checked());
+        self::assertNotNull($launcher->render()->crawler()->filter('button[type="submit"]')->attr('disabled'));
     }
 
     public function testAPaidSeriesNeedsACapAndKeepsItsModelAndProvider(): void
