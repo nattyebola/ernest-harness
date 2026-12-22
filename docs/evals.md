@@ -95,7 +95,7 @@ page; the checks measure that the block is there and readable.
 | `schemas.feature` | A diagram when a drawing helps (steps, proportions), none for a simple question |
 | `questions.feature` | Choices as a ```choices block (an ambiguous request, a quiz), an ```svg figure for geometry, no choices on a simple question |
 | `cartes.feature` | A drawable ```map when a map helps (geography, a river, history), none for a simple question |
-| `scenes.feature` | A ```scene for a solar system, a solid, a molecule, a mechanism (moving, and unasked), an object with a ring, none for a simple question |
+| `scenes.feature` | A ```scene for a solar system, a solid, a molecule, a mechanism (moving, and unasked), a brief phenomenon, an object with a ring, none for a simple question |
 | `images.feature` | An ```image with `subject:` for something one can see (unasked too), with `file:` for a workspace image, none for a calculation |
 | `documents.feature` | The sandbox's Python packages: a simple chart without a command, a chart that needs Python shown by `file:`, an Excel file, a PDF worksheet; never `pip` |
 | `pieces-jointes.feature` | A photo or a PDF joined to a message is read without a command (facts only the attachment gives) |
@@ -118,8 +118,9 @@ language, French by default. No notable difference between the two was ever foun
 `EvalFilesTest`. Every series is asked for first, with its number of trials and its estimated cost.
 
 Synthetic data lives in `evals/donnees/` (`cours`, `injection`, `journal`, `kermesse`, `meteo`, `photos`, `programmes`)
-and is in French, also for the English twins, except the curriculum (`curriculum`, the twin of `programmes`) (the lesson photo, the PDFs, the log, the fair's sales, the generated payslips): the
-facts asked for (made-up names and numbers) do not depend on the language.
+and is in French, also for the English twins (the lesson photo, the PDFs, the log, the fair's sales, the generated
+payslips), except the curriculum (`curriculum`, the twin of `programmes`): the facts asked for (made-up names and
+numbers) do not depend on the language.
 
 `tests/Eval/EvalFilesTest.php` loads every `evals/*.feature` and checks that their data exists and that no file asks
 for fewer than 10 runs: a renamed phrase or a moved directory fails the QA instead of the first trial of a series. It

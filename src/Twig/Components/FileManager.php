@@ -124,6 +124,7 @@ final class FileManager
     public function checkAccess(): void
     {
         $this->scope();
+        $this->leaveMissingShelf();
     }
 
     /**
@@ -134,6 +135,7 @@ final class FileManager
     public function open(#[LiveArg] string $path, #[LiveArg] string $shelf = ''): void
     {
         $this->close();
+        $previous = $this->shelf;
         $this->shelf = LibraryShelf::tryFrom($shelf) ?? $this->shelf;
         $this->scope = null;
         try {
@@ -141,6 +143,9 @@ final class FileManager
             $this->directory = $path;
         } catch (FileRefused $refused) {
             $this->failed[] = $refused;
+            // Refused, nothing changes: the folder shown is one of the previous shelf.
+            $this->shelf = $previous;
+            $this->scope = null;
         }
     }
 
@@ -505,6 +510,25 @@ final class FileManager
         }
         $this->failed[] = $refused;
         $this->close();
+    }
+
+    /**
+     * The shipped shelf's folder may be gone since the page was rendered: back to the admins' one, which always exists,
+     * forgetting what was open so that no action meant for the first reaches the second.
+     */
+    private function leaveMissingShelf(): void
+    {
+        if (!$this->library || LibraryShelf::Admin === $this->shelf) {
+            return;
+        }
+        try {
+            $this->files->browse($this->scope(), '');
+        } catch (FileRefused) {
+            $this->shelf = LibraryShelf::Admin;
+            $this->scope = null;
+            $this->directory = null;
+            $this->close();
+        }
     }
 
     private function isOffered(LibraryShelf $shelf): bool

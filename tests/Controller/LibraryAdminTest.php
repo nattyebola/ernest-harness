@@ -140,6 +140,26 @@ final class LibraryAdminTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testAShippedShelfGoneMeanwhileLeadsBackToTheAdmins(): void
+    {
+        $shipped = TestFiles::directory().'/library';
+        $this->fs->dumpFile($shipped.'/a.md', 'a');
+        $this->fs->dumpFile($this->admins().'/b.md', 'b');
+        $this->client->loginUser($this->user('admin@example.test', admin: true));
+        $manager = $this->createLiveComponent('FileManager', ['library' => true], $this->client);
+        $manager->call('open', ['path' => '', 'shelf' => 'ernest']);
+        $names = static fn (Crawler $page): array => $page->filter('.file-name')->each(static fn (Crawler $name): string => $name->text());
+        self::assertSame(['a.md'], $names($manager->render()->crawler()));
+
+        $this->fs->remove($shipped);
+        self::assertSame(['b.md'], $names($manager->refresh()->render()->crawler()));
+
+        // The tab of an older page.
+        $crawler = $manager->call('open', ['path' => '', 'shelf' => 'ernest'])->render()->crawler();
+        self::assertSame(['b.md'], $names($crawler));
+        self::assertCount(1, $crawler->filter('#files-result'));
+    }
+
     public function testTheRoutesStayInsideTheirShelf(): void
     {
         $this->fs->dumpFile(\dirname($this->admins()).'/users/7/secret.txt', 's');

@@ -24,6 +24,7 @@
                 text: entry.text,
                 before: (questionsBefore ?? {})[entry.messageId] ?? 0,
                 open: (openChoices ?? null) == entry.messageId,
+                round: (openChoices ?? null) == entry.messageId ? this.answers : 0,
             }) }}
         {%- elseif final -%}
             {% set drawn = drawn_in_browser(entry.text) %}

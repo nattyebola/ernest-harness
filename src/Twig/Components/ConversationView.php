@@ -68,6 +68,13 @@ final class ConversationView extends AbstractController
     #[LiveProp]
     public int $sent = 0;
 
+    /**
+     * Incremented each time a ChoicesForm sends its answers, and given to the open one ($round): its turn may end before
+     * this view renders it closed, and Live skips a child whose props did not change, which would then stay frozen.
+     */
+    #[LiveProp]
+    public int $answers = 0;
+
     /** Why the last send sent nothing (MessageSender::refusal(), this render only): chat.<refusal> is shown. */
     public ?string $refusal = null;
 
@@ -221,6 +228,7 @@ final class ConversationView extends AbstractController
     #[LiveListener(self::ANSWERED)]
     public function answered(): void
     {
+        ++$this->answers;
         $this->stale();
     }
 

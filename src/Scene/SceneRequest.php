@@ -265,7 +265,7 @@ final readonly class SceneRequest implements \JsonSerializable
                     }
                     [$values['size'], $time] = $sizes;
                     // A tube's radius is in its geometry, too heavy to build again at every frame
-                    if (($time && SceneShape::Tube === $shape) || array_any($values['size'], static fn (string $size): bool => is_numeric($size) && (float) $size <= 0)) {
+                    if (($time && SceneShape::Tube === $shape) || array_any($values['size'], self::isNothing(...))) {
                         return SceneFault::BadValue;
                     }
                     $moves = $moves || $time;
@@ -372,6 +372,16 @@ final readonly class SceneRequest implements \JsonSerializable
         }
 
         return [new SceneObject($shape, $name, ...$values), $orbit, $on, $moves || $hasPeriod];
+    }
+
+    /**
+     * Whether a size draws nothing, ever: a constant that is not a number above 0 (0, 1-1, 1/0).
+     */
+    private static function isNothing(string $size): bool
+    {
+        $value = Formula::read($size)?->value;
+
+        return null !== $value && (!is_finite($value) || $value <= 0);
     }
 
     /**

@@ -237,6 +237,30 @@ final class ChoicesTest extends WebTestCase
     }
 
     /**
+     * The turn ended before the conversation rendered the form closed: its props look the same to Live, which skips
+     * such a child, yet the form must open again.
+     */
+    public function testAFormWhoseTurnEndedAtOnceIsOpenedAgain(): void
+    {
+        [$conversation] = $this->conversation(self::QUIZ);
+        $view = $this->page($conversation)->filter('#conversation');
+        $form = $view->filter('[id^="choices-"][data-live-fingerprint-value]');
+        $request = ['props' => json_decode((string) $view->attr('data-live-props-value'), true, flags: \JSON_THROW_ON_ERROR), 'children' => [
+            (string) $form->attr('id') => ['fingerprint' => $form->attr('data-live-fingerprint-value'), 'tag' => 'div'],
+        ]];
+
+        // No turn left when the view hears of the answers.
+        $this->client->request('POST', '/_components/ConversationView/answered', ['data' => json_encode($request, \JSON_THROW_ON_ERROR)]);
+        self::assertResponseIsSuccessful();
+        $child = $this->client->getCrawler()->filter('#'.$form->attr('id'));
+        self::assertStringContainsString('"open":true', (string) $child->attr('data-live-props-updated-from-parent-value'));
+
+        // Any other render leaves the form alone.
+        $this->client->request('POST', '/_components/ConversationView', ['data' => json_encode($request, \JSON_THROW_ON_ERROR)]);
+        self::assertNull($this->client->getCrawler()->filter('#'.$form->attr('id'))->attr('data-live-props-updated-from-parent-value'));
+    }
+
+    /**
      * What the browser sends when ConversationView renders again and opens its form (TestLiveComponent has no way to):
      * the props the parent may change, signed for this child (its id).
      */

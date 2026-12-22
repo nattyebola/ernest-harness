@@ -33,7 +33,7 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
  * ended on its question.
  *
  * Usage (chat/_part.html.twig, in ConversationView only): component('ChoicesForm', {id, conversationId, messageId,
- * text, before, open}). `open` comes from the parent (OpenChoices): the questions of the thread's last bubble, no turn
+ * text, before, open, round}). `open` comes from the parent (OpenChoices): the questions of the thread's last bubble, no turn
  * running. Answered or passed over, the form is frozen: what was answered stays ticked (kept with the message sent,
  * ChoiceAnswers::METADATA_KEY).
  *
@@ -64,6 +64,10 @@ final class ChoicesForm extends AbstractController
     /** Whether the questions still wait for an answer: the parent says so at each of its renders. */
     #[LiveProp(updateFromParent: true)]
     public bool $open = false;
+
+    /** Changes when the parent opens the form again after an answer (ConversationView::$answers): `open` reaches it then. */
+    #[LiveProp(updateFromParent: true)]
+    public int $round = 0;
 
     /**
      * What is ticked, by question number: an option's index for radio buttons, a list of them for check boxes.

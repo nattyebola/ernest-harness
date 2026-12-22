@@ -231,7 +231,7 @@ box: Piston | size 1, 0.8, 1 | at 0, 3 + sin(t), 0
 - **Formulas of `t`**: every number of `at`, `rotate`, `from`, `to`, `size` (not a tube's: its
   radius is in its geometry) and `opacity` may be a formula of the time in seconds
   (`App\Scene\Formula`: `+ - * / ^`, parentheses, `pi`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sqrt`, `abs`,
-  `min`, `max`; 200 characters). The same grammar is computed in the browser by `assets/scene/formula.js`, parsed into
+  `min`, `max`; 200 characters). A constant one is computed there: a size of `1-1` is refused as `0` is. The same grammar is computed in the browser by `assets/scene/formula.js`, parsed into
   closures, **never `eval`**.
 - **Orbits and carriers**: `orbit` turns around a named object; `on` hangs the object on a carrier (its `at`, `rotate`,
   `from`, `to` read in the carrier's frame, following its motion and spin: jointed arms, parts on a shaft). Never

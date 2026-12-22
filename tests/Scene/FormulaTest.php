@@ -37,6 +37,24 @@ final class FormulaTest extends TestCase
         self::assertSame($time, $reading->dependsOnTime);
     }
 
+    /** @return iterable<string, array{string, ?float}> */
+    public static function computed(): iterable
+    {
+        yield 'priorities' => ['1 + 2*3 - 8/4', 5.0];
+        yield 'left to right' => ['8 - 3 - 2', 3.0];
+        yield 'a power of a negative' => ['-2^2', -4.0];
+        yield 'powers, right to left' => ['2^3^2', 512.0];
+        yield 'functions' => ['max(1, sqrt(16)) + min(3, 2) - abs(-1) + cos(pi)', 4.0];
+        yield 'a division by zero' => ['1/0', \INF];
+        yield 'the time' => ['1 + t', null];
+    }
+
+    #[DataProvider('computed')]
+    public function testAConstantFormulaIsComputed(string $text, ?float $value): void
+    {
+        self::assertSame($value, Formula::read($text)?->value);
+    }
+
     /** @return iterable<string, array{string}> */
     public static function unreadable(): iterable
     {

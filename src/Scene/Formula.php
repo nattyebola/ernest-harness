@@ -6,8 +6,8 @@ namespace App\Scene;
 
 /**
  * A number of a ```scene block written as a formula of the time `t` in seconds (docs/rendering.md): `2 + sin(t)`,
- * `1.5*cos(pi*t/3)`. Checked here, computed in the browser by the same grammar (assets/scene/formula.js), never by
- * eval().
+ * `1.5*cos(pi*t/3)`. Checked here (and computed when it is constant), computed in the browser by the same grammar
+ * (assets/scene/formula.js), never by eval().
  *
  *     expression := term (("+" | "-") term)*
  *     term       := unary (("*" | "/") unary)*
@@ -38,7 +38,7 @@ final class Formula
     }
 
     /**
-     * Whether the text is a formula, and whether it depends on the time: null when it is unreadable.
+     * What the formula is (constant or not, its value): null when the text is unreadable.
      */
     public static function read(string $text): ?FormulaReading
     {
@@ -47,7 +47,7 @@ final class Formula
         }
         $formula = new self($text);
         try {
-            $formula->expression();
+            $value = $formula->expression();
         } catch (\UnexpectedValueException) {
             return null;
         }
@@ -55,43 +55,46 @@ final class Formula
             return null;
         }
 
-        return new FormulaReading($formula->time);
+        return new FormulaReading($formula->time, $formula->time ? null : $value);
     }
 
-    private function expression(): void
+    /** The value of what was read, at t = 0. */
+    private function expression(): float
     {
-        $this->term();
+        $value = $this->term();
         while (\in_array($this->peek(), ['+', '-'], true)) {
-            ++$this->position;
-            $this->term();
+            $value = '+' === $this->take() ? $value + $this->term() : $value - $this->term();
         }
+
+        return $value;
     }
 
-    private function term(): void
+    private function term(): float
     {
-        $this->unary();
+        $value = $this->unary();
         while (\in_array($this->peek(), ['*', '/'], true)) {
-            ++$this->position;
-            $this->unary();
+            $value = '*' === $this->take() ? $value * $this->unary() : fdiv($value, $this->unary());
         }
+
+        return $value;
     }
 
-    private function unary(): void
+    private function unary(): float
     {
         if (\in_array($this->peek(), ['+', '-'], true)) {
-            ++$this->position;
-            $this->unary();
-
-            return;
+            return '-' === $this->take() ? -$this->unary() : $this->unary();
         }
-        $this->primary();
+        $value = $this->primary();
         if ('^' === $this->peek()) {
             ++$this->position;
-            $this->unary();
+
+            return fpow($value, $this->unary());
         }
+
+        return $value;
     }
 
-    private function primary(): void
+    private function primary(): float
     {
         $token = $this->take();
         if (1 === preg_match('/^(\d|\.\d)/', $token)) {
@@ -100,33 +103,47 @@ final class Formula
                 throw new \UnexpectedValueException($token);
             }
 
-            return;
+            return (float) $token;
         }
         if ('(' === $token) {
-            $this->expression();
+            $value = $this->expression();
             $this->expect(')');
 
-            return;
+            return $value;
         }
         $name = strtolower($token);
         if ('t' === $name) {
             $this->time = true;
 
-            return;
+            return 0.0;
         }
         if ('pi' === $name) {
-            return;
+            return \M_PI;
         }
         if (!\in_array($name, self::FUNCTIONS, true)) {
             throw new \UnexpectedValueException($token);
         }
         $this->expect('(');
-        $this->expression();
+        $arguments = [$this->expression()];
         while (',' === $this->peek()) {
             ++$this->position;
-            $this->expression();
+            $arguments[] = $this->expression();
         }
         $this->expect(')');
+
+        // Like Math in the browser, a function of one number ignores the others.
+        return match ($name) {
+            'sin' => sin($arguments[0]),
+            'cos' => cos($arguments[0]),
+            'tan' => tan($arguments[0]),
+            'asin' => asin($arguments[0]),
+            'acos' => acos($arguments[0]),
+            'atan' => atan($arguments[0]),
+            'sqrt' => sqrt($arguments[0]),
+            'abs' => abs($arguments[0]),
+            'min' => min($arguments),
+            'max' => max($arguments),
+        };
     }
 
     private function peek(): ?string

@@ -172,6 +172,8 @@ final class SceneRequestTest extends TestCase
         yield 'an unreadable formula' => ['box: - | at 1, 2, exp(t)', SceneFault::BadValue, true];
         yield 'a size of two for a sphere' => ['sphere: - | size 1, 2', SceneFault::BadValue, true];
         yield 'a size of zero' => ['box: - | size 0', SceneFault::BadValue, true];
+        yield 'a size computed as zero' => ['box: - | size 1, 1-1, 1', SceneFault::BadValue, true];
+        yield 'a size that is no number' => ['box: - | size 1/0', SceneFault::BadValue, true];
         yield 'an opacity above one' => ['box: - | opacity 2', SceneFault::BadValue, true];
         yield 'a formula as a tube\'s size' => ['tube: - | through 0, 0, 0; 1, 0, 0 | size 1 + sin(t)', SceneFault::BadValue, true];
         yield 'an unreadable opacity' => ['box: - | opacity half', SceneFault::BadValue, true];
