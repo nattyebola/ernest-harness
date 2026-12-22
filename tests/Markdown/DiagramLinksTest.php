@@ -31,11 +31,24 @@ final class DiagramLinksTest extends TestCase
         self::assertStringContainsString("parsed.content.querySelectorAll('a')", $this->code);
     }
 
-    public function testTheDiagramCannotAllowLinksAndFormsInItsLabels(): void
+    /**
+     * Real run, Mermaid 13.0.0: a label's `[text](url)` is an `<a>` inside the `<text>`, where a `<g>` is not drawn
+     * (the label came out empty).
+     */
+    public function testALinkInsideATextBecomesASpanAndStopsLookingLikeALink(): void
     {
-        self::assertMatchesRegularExpression("/FORBID_TAGS: \\[[^\\]]*'a'[^\\]]*'form'/", $this->code);
-        self::assertStringContainsString("securityLevel: 'strict'", $this->code);
-        self::assertStringContainsString('dompurifyConfig: LABELS', $this->code);
-        self::assertStringContainsString("secure: ['dompurifyConfig']", $this->code);
+        self::assertStringContainsString("link.closest('text') ? 'tspan' : 'g'", $this->code);
+        self::assertStringContainsString("const LINK = ['href', 'target', 'rel', 'cursor', 'text-decoration'];", $this->code);
+        self::assertStringContainsString('!LINK.includes(attribute.localName)', $this->code);
+    }
+
+    /**
+     * Mermaid 13 draws labels as SVG text only, runs no callback and keeps its security keys out of the diagram's own
+     * configuration: what would bring HTML labels, callbacks or images back is a plugin or an integrator option.
+     */
+    public function testNothingBringsHtmlLabelsCallbacksOrImagesBack(): void
+    {
+        self::assertStringContainsString("securityLevel: 'stricter'", $this->code, 'No absolute link nor image node (docs/security.md).');
+        self::assertDoesNotMatchRegularExpression('/registerPlugins|registerExternalDiagrams|registerIconPacks|registerLayoutLoaders|imageLabels|linkSchemes/', $this->code);
     }
 }

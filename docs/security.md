@@ -161,10 +161,11 @@ are in [`rendering.md`](rendering.md).
   workspace file through the preview route, or a Wikimedia photo.
 - **Links show their real host**: every link with a host gets `rel="nofollow noopener noreferrer"` and its host written
   after it in plain text, in ASCII (punycode), so a link's text cannot hide where it leads (`ExternalLinksExtension`).
-- **A Mermaid drawing leads nowhere**: its links are removed, their content kept (`click A href "…"` and the links of
-  the other diagram types), and its labels' HTML loses links, forms, images and `data-*` attributes, which Mermaid's
-  `strict` level leaves (`diagram_controller.js`). What a drawing can still load (a flowchart's `img:` node, a `url()` in
-  a style) is held to the site itself and Wikimedia by the CSP.
+- **A Mermaid drawing leads nowhere**: its links are removed, their content kept (`click A href "…"`, a label's `<a>`
+  or `[text](url)`, and the links of the other diagram types) by `diagram_controller.js`. Mermaid itself draws labels
+  as SVG text only (no HTML, no form, no stylesheet, no callback) and keeps `securityLevel` out of the diagram's own
+  configuration, and its `stricter` level refuses every absolute address: a flowchart's `img:` node loads nothing from
+  another host (a relative one stays on the site itself; the CSP holds the rest).
 - **Code is shown exactly as written**: the highlighter's marker syntax, which would let the model set any CSS class or
   hide parts of code, is removed from every language (`LanguageWithoutMarkers`), and `HighlightedCodeBlockRenderer`
   keeps the highlighted HTML only if it is the source text inside token spans; otherwise plain escaped text.

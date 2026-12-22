@@ -10,32 +10,25 @@ import { failed } from '../answer/pending.js';
  * controller only on a final text that holds one (drawn_in_browser(), chat/_part.html.twig), in a wrapper Live leaves alone.
  * Lazy (stimulusFetch), and Mermaid itself is fetched only when a diagram is drawn: Mermaid's own single-file build
  * (assets/lib/, App\Markdown\Block\DiagramBlock::LIBRARY, debt U0), as a classic script, the URL given by the
- * template (`library` value). Not through the import map: jsDelivr's rebundled ESM gives each diagram type its own copy of
- * Mermaid's configuration, so pies and charts ignored our colors; and that file is not a module (its last line reads a
- * global its own `var` declares). Allowed by the CSP's 'strict-dynamic' (inserted by this trusted module). Each block becomes the figure of
+ * template (`library` value). Not through the import map: Mermaid's own ESM build is an entry with some 450 lazy chunks
+ * (and with Mermaid 12, jsDelivr's rebundled ESM gave each diagram type its own copy of Mermaid's configuration, so pies
+ * and charts ignored our colors); this file is a classic script that sets `globalThis.mermaid`. Allowed by the CSP's 'strict-dynamic' (inserted by this trusted module). Each block becomes the figure of
  * chat/_diagram.html.twig: the drawing, then the block itself in a collapse (the drawing's text alternative). A block
  * Mermaid cannot read stays code, with a note above it.
  *
- * The diagram comes from the model, which reads the user's files (prompt injection). securityLevel 'strict': no script,
- * no click handler; but it keeps links, and a label's HTML with its forms, images and data-* attributes (Stimulus,
- * Bootstrap). A drawing leads nowhere: LABELS removes those from the labels, insert() the links Mermaid draws itself.
+ * The diagram comes from the model, which reads the user's files (prompt injection). Mermaid 13 draws labels as SVG text
+ * only (no HTML, hence no sanitizer to configure: a tag it does not draw is shown as written), runs no click callback
+ * and puts no stylesheet in its output; securityLevel, imageLabels and linkSchemes cannot be set by the diagram's own
+ * configuration (`%%{init: …}%%`, front matter). No plugin is registered: one could bring HTML labels, callbacks or
+ * images back. securityLevel 'stricter' refuses every absolute address (a link, a flowchart's `img:` node); it still
+ * draws relative links (`click A href "/…"`, `<a>` or `[text](url)` in a label…): a drawing leads nowhere, insert()
+ * undoes them.
  *
  * Colors: Mermaid's 'base' theme fed with the Bootstrap theme's own colors, read from the page, so a diagram follows the
  * 26 themes, light or dark (a theme change reloads the page).
  */
 
-/*
- * What Mermaid's own DOMPurify leaves of a label's HTML, before the label is ever put in the page (Mermaid measures it
- * there): no link, form or image, no data-* attribute. `style` is Mermaid's own default, which this replaces.
- */
-const LABELS = {
-    FORBID_TAGS: ['style', 'a', 'area', 'form', 'button', 'input', 'select', 'textarea', 'img', 'picture', 'audio', 'video', 'svg'],
-    // MathML elements take a link too (Firefox follows it), table cells a background image
-    FORBID_ATTR: ['href', 'xlink:href', 'background'],
-    ALLOW_DATA_ATTR: false,
-};
-
-// Every render gets an id of its own: Mermaid scopes the diagram's styles and markers by it
+// Every render gets an id of its own: Mermaid writes it on the drawing and scopes its markers and titles by it
 let renders = 0;
 // Ids of the "Show the code" collapses
 let codes = 0;
@@ -153,23 +146,26 @@ function render(code, element, url) {
 
 /*
  * The only way a drawing enters the page: parsed apart, its links undone, then moved in. A link of a drawing (`click A
- * href "…"`, `link`, a kanban ticket…) never shows its address, where every other link of an answer does
- * (ExternalLinksExtension): a click could send data away. A group takes its place and not its children alone: Mermaid
- * positions a node by the attributes of its link.
+ * href "…"`, `link`, a kanban ticket, `<a>` or `[text](url)` in a label…) never shows its address, where every other
+ * link of an answer does (ExternalLinksExtension): a click could send data away. A group takes its place and not its
+ * children alone: Mermaid positions a node by the attributes of its link. Inside a text (a label's link), where a
+ * group is not drawn, a span does; neither keeps what made the link look like one.
  */
+const LINK = ['href', 'target', 'rel', 'cursor', 'text-decoration'];
+
 function insert(container, svg) {
     const parsed = document.createElement('template');
     parsed.innerHTML = svg;
     for (const link of parsed.content.querySelectorAll('a')) {
-        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const plain = document.createElementNS('http://www.w3.org/2000/svg', link.closest('text') ? 'tspan' : 'g');
         for (const attribute of [...link.attributes]) {
-            if (!['href', 'target'].includes(attribute.localName)) {
+            if (!LINK.includes(attribute.localName)) {
                 link.removeAttributeNode(attribute);
-                group.setAttributeNode(attribute);
+                plain.setAttributeNode(attribute);
             }
         }
-        group.append(...link.childNodes);
-        link.replaceWith(group);
+        plain.append(...link.childNodes);
+        link.replaceWith(plain);
     }
     container.replaceChildren(parsed.content);
 }
@@ -202,10 +198,8 @@ function settings(element) {
 
     return {
         startOnLoad: false,
-        securityLevel: 'strict',
-        dompurifyConfig: LABELS,
-        // Added to Mermaid's own list: what the diagram's own configuration (`%%{init: …}%%`, front matter) cannot change
-        secure: ['dompurifyConfig'],
+        // No absolute address at all: neither a link (insert() undoes the relative ones left) nor an image node
+        securityLevel: 'stricter',
         // An unreadable diagram throws, and draws no error diagram of Mermaid's own (we keep the code instead)
         suppressErrorRendering: true,
         theme: 'base',
@@ -233,6 +227,12 @@ function settings(element) {
             lineColor: color('--bs-body-color'),
             textColor: color('--bs-body-color'),
             edgeLabelBackground: background,
+            // Mermaid 13 would derive these from their backgrounds (black or white, through CSS relative colors, not
+            // Baseline Widely available yet): the colors Mermaid 12 drew, from the theme
+            nodeTextColor: color('--bs-primary-text-emphasis'),
+            titleColor: color('--bs-body-color'),
+            flowchartEdgeLabelColor: color('--bs-body-color'),
+            erEdgeLabelColor: color('--bs-body-color'),
             // Charts (pie, xychart): the theme's vivid colors, told apart by their hue
             pie1: color('--bs-primary'),
             pie2: color('--bs-success'),

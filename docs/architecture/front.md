@@ -154,7 +154,7 @@ focus on the anchor of a visit: the empty `#latest` span names the text area (`m
   stylesheets come from there. No polyfill (`importmap_polyfill: false` in `config/packages/asset_mapper.yaml`): import
   maps are widely available, and es-module-shims would need an inline script and another origin.
 - **`assets/lib/`** holds vendor files copied by hand, outside the import map: Mermaid's single-file build
-  (`mermaid-12.4.1/`, loaded as a classic `<script>` only when a diagram is drawn) and the wake word's
+  (`mermaid-13.0.0/`, loaded as a classic `<script>` only when a diagram is drawn) and the wake word's
   `micro-wakeword4j` (WebAssembly) with its models. Never edited; left out of the script guards
   (`EverythingThroughBootstrapTest`, `ReadableButtonsTest`). See `../technical-debt.md` for why Mermaid is not in the
   import map.

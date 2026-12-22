@@ -18,7 +18,7 @@ final readonly class DiagramBlock implements BrowserBlock
      * Mermaid's own single-file build, copied by hand from the npm package (debt U0): the
      * controller loads it as a classic script. Upgrading: a new directory, this path, the debt entry's checks.
      */
-    public const string LIBRARY = 'lib/mermaid-12.4.1/mermaid.min.js';
+    public const string LIBRARY = 'lib/mermaid-13.0.0/mermaid.min.js';
 
     public function language(): string
     {
