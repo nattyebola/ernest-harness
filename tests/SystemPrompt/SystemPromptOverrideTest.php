@@ -130,12 +130,20 @@ final class SystemPromptOverrideTest extends KernelTestCase
         $this->ofConnector($connector, true, ['fr' => 'Prompt du connecteur.']);
         self::assertSame("Prompt du connecteur.\n\nVérifie le niveau dans les programmes.", $this->turn($connector, 'fr')[0]);
 
-        // A series' frozen prompt holds them already: never twice.
+        // A series freezes them apart: with them, without them, or those a scenario gives instead.
         $prompts = self::getContainer()->get(SystemPrompts::class);
+        self::assertTrue($prompts->hasAdditions());
         $choice = self::getContainer()->get(\App\Model\ModelChoice::class);
-        $choice->freezeSystemPrompts($prompts->texts($prompts->freeze($connector)));
+        $frozen = $prompts->texts($prompts->freeze($connector));
+        $additions = $prompts->texts($prompts->freezeAdditions());
+        self::assertSame(['fr' => 'Vérifie le niveau dans les programmes.'], $additions);
         try {
+            $choice->freezeSystemPrompts($frozen, $additions);
             self::assertSame("Prompt du connecteur.\n\nVérifie le niveau dans les programmes.", $prompts->effective($connector, 'fr'));
+            $choice->replaceAdditions(['fr' => 'Demande la classe.']);
+            self::assertSame("Prompt du connecteur.\n\nDemande la classe.", $prompts->effective($connector, 'fr'));
+            $choice->freezeSystemPrompts($frozen);
+            self::assertSame('Prompt du connecteur.', $prompts->effective($connector, 'fr'), 'None, whatever the admins wrote.');
         } finally {
             $choice->reset();
         }

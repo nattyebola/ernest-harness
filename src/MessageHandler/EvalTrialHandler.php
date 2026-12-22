@@ -88,7 +88,7 @@ final readonly class EvalTrialHandler
             // The model and providers resolved when the series was queued: the connector may have changed since.
             $this->modelChoice->choose($series->getConnector(), $series->getModel(), $series->getProviders());
             // Same for the system prompts frozen with it.
-            $this->modelChoice->freezeSystemPrompts($this->systemPrompts->texts($series->getSystemPrompts()));
+            $this->modelChoice->freezeSystemPrompts($this->systemPrompts->texts($series->getSystemPrompts()), $this->systemPrompts->texts($series->getAdditions()));
             try {
                 $this->runner->run($feature, $scenario, $trial->number, $series->getConnector(), $series->getLabel());
             } catch (TrialRateLimited $e) {

@@ -1438,6 +1438,18 @@
         <source>admin.evals.runs</source>
         <target>Runs per scenario</target>
       </trans-unit>
+      <trans-unit id="admin.evals.additions" resname="admin.evals.additions">
+        <source>admin.evals.additions</source>
+        <target>With the additional instructions</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.additions_help" resname="admin.evals.additions_help">
+        <source>admin.evals.additions_help</source>
+        <target>Unticked, the series measures the model with Ernest's prompt alone and stays comparable with the others. Ticked, it adds the instructions of the page “System prompt”.</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.with_additions" resname="admin.evals.with_additions">
+        <source>admin.evals.with_additions</source>
+        <target>with additional instructions</target>
+      </trans-unit>
       <trans-unit id="admin.evals.cap" resname="admin.evals.cap">
         <source>admin.evals.cap</source>
         <target>Cost cap</target>

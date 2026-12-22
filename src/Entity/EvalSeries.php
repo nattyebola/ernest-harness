@@ -77,7 +77,22 @@ class EvalSeries
          */
         #[ORM\Column(type: Types::JSON, options: ['default' => '{}'])]
         private array $systemPrompts = [],
+        /**
+         * The admins' additional instructions, frozen the same way; empty: run without them (or there were none).
+         *
+         * @var array<string, string>
+         */
+        #[ORM\Column(type: Types::JSON, options: ['default' => '{}'])]
+        private array $additions = [],
     ) {
+    }
+
+    /**
+     * @return array<string, string> locale => hash of the additional instructions its trials use
+     */
+    public function getAdditions(): array
+    {
+        return $this->additions;
     }
 
     /**

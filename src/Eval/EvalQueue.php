@@ -47,10 +47,12 @@ final readonly class EvalQueue
      * @param string       $connector the connector's key (ModelCatalog name)
      * @param string|null  $model     another OpenRouter model (OpenRouter connector only; null: the connector's own)
      * @param list<string> $providers OpenRouter providers (OpenRouter connector only)
+     * @param bool         $additions with the admins' additional instructions; without, the series measures the model
+     *                                with Ernest's prompt alone and compares with other installations'
      *
      * @throws \InvalidArgumentException a file, connector, number of runs or cap the queue refuses
      */
-    public function enqueue(array $files, string $connector, ?string $model, array $providers, int $runs, ?float $maxCost, ?User $requestedBy): EvalSeries
+    public function enqueue(array $files, string $connector, ?string $model, array $providers, int $runs, ?float $maxCost, ?User $requestedBy, bool $additions = false): EvalSeries
     {
         if (!$this->models->has($connector) || !$this->availability->isEnabled($connector)) {
             throw new \InvalidArgumentException(\sprintf('Connector "%s" is not in the catalog, is disabled or its service does not answer.', $connector));
@@ -84,7 +86,7 @@ final readonly class EvalQueue
         $label = new AsciiSlugger()->slug(\sprintf('%s-%s-%s', $resolved, $now->format('Ymd-His'), ByteString::fromRandom(4, '0123456789abcdef')->toString()))->lower()->toString();
         $total = array_sum(array_map(static fn (EvalFeature $feature): int => \count($feature->scenarios), $features)) * $runs;
         // The system prompts too: the trials run later, the admin may change them meanwhile.
-        $series = new EvalSeries($label, array_map(static fn (EvalFeature $feature): string => $feature->file, $features), $connector, $resolved, $providers, $runs, $total, $maxCost, $requestedBy?->getId(), $now, $this->systemPrompts->freeze($connector));
+        $series = new EvalSeries($label, array_map(static fn (EvalFeature $feature): string => $feature->file, $features), $connector, $resolved, $providers, $runs, $total, $maxCost, $requestedBy?->getId(), $now, $this->systemPrompts->freeze($connector), $additions ? $this->systemPrompts->freezeAdditions() : []);
         $this->entityManager->persist($series);
         $this->entityManager->flush();
 

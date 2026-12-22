@@ -10,6 +10,7 @@ use App\Eval\EvalEstimator;
 use App\Eval\EvalFeature;
 use App\Eval\EvalQueue;
 use App\Model\ModelCatalog;
+use App\SystemPrompt\SystemPrompts;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -56,6 +57,10 @@ final class EvalLauncher extends AbstractController
     #[LiveProp(writable: true)]
     public string $maxCost = '';
 
+    /** With the admins' additional instructions (EvalQueue::enqueue()). */
+    #[LiveProp(writable: true)]
+    public bool $additions = false;
+
     public ?string $error = null;
 
     public function __construct(
@@ -63,7 +68,17 @@ final class EvalLauncher extends AbstractController
         private readonly EvalEstimator $estimator,
         private readonly EvalQueue $queue,
         private readonly ModelCatalog $models,
+        private readonly SystemPrompts $systemPrompts,
     ) {
+    }
+
+    /**
+     * Whether there are additional instructions to run with: no box to tick otherwise. Never "hasAdditions": the
+     * PropertyAccess component would take it for the getter of $additions, and the box would show up ticked.
+     */
+    public function additionsExist(): bool
+    {
+        return $this->systemPrompts->hasAdditions();
     }
 
     /**
@@ -168,7 +183,7 @@ final class EvalLauncher extends AbstractController
         }
         $user = $this->getUser();
         try {
-            $series = $this->queue->enqueue($this->files, $this->connector, $this->model, null === $this->provider ? [] : [$this->provider], $this->runs, $cap, $user instanceof User ? $user : null);
+            $series = $this->queue->enqueue($this->files, $this->connector, $this->model, null === $this->provider ? [] : [$this->provider], $this->runs, $cap, $user instanceof User ? $user : null, $this->additions);
         } catch (\InvalidArgumentException) {
             $this->error = 'admin.evals.invalid';
 

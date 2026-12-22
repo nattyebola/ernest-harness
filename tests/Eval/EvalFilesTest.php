@@ -39,7 +39,7 @@ final class EvalFilesTest extends KernelTestCase
                 if (\in_array($step->key, ['files_from', 'library_from'], true)) {
                     self::assertDirectoryExists(\dirname(__DIR__, 2).'/evals/'.$step->arguments['directory']);
                 }
-                if ('ask_with_file' === $step->key) {
+                if (\in_array($step->key, ['ask_with_file', 'additions_from'], true)) {
                     self::assertFileExists(\dirname(__DIR__, 2).'/evals/'.$step->arguments['file']);
                 }
             }

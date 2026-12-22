@@ -174,6 +174,35 @@ final class EvalTrialHandlerTest extends KernelTestCase
         self::assertNull(self::getContainer()->get(ModelChoice::class)->systemPrompts(), 'Released after the trial.');
     }
 
+    /**
+     * evals/consignes.feature brings its own instructions: they follow the series' prompt, instead of the admins'.
+     */
+    public function testAScenarioBringsItsOwnAdditionalInstructions(): void
+    {
+        MockOllama::$chat = [json_encode(['model' => 'qwen3:14b', 'message' => ['role' => 'assistant', 'content' => '84'], 'done' => true, 'done_reason' => 'stop', 'prompt_eval_count' => 50, 'eval_count' => 10], \JSON_THROW_ON_ERROR)];
+        $connector = self::ollama();
+        $prompts = self::getContainer()->get(SystemPrompts::class);
+        $setting = new SystemPromptSetting(new \DateTimeImmutable(), 'admin@example.test');
+        $setting->change(true, ['fr' => 'Prompt global.'], new \DateTimeImmutable(), 'admin@example.test');
+        $setting->add(['fr' => 'Consigne de cette installation.'], new \DateTimeImmutable(), 'admin@example.test');
+        $this->entityManager()->persist($setting);
+        $this->entityManager()->flush();
+        $series = new EvalSeries('series-test', ['evals/consignes.feature'], $connector, 'qwen3:14b', [], 1, 1, null, null, new \DateTimeImmutable(), $prompts->freeze($connector), $prompts->freezeAdditions());
+        $this->entityManager()->persist($series);
+        $this->entityManager()->flush();
+
+        self::getContainer()->get(EvalTrialHandler::class)(new EvalTrialRequested((int) $series->getId(), 'evals/consignes.feature', 'Une question simple, sans demander la classe', 1));
+
+        $trial = $this->entityManager()->getRepository(EvalTrial::class)->findOneBy(['label' => 'series-test']);
+        self::assertSame('ok', $trial?->getVerdict());
+        $chat = array_values(array_filter(MockOllama::$requests, static fn (array $request): bool => str_ends_with($request['url'], '/api/chat')));
+        /** @var array{messages: list<array{role: string, content: string}>} $body */
+        $body = json_decode($chat[0]['body'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertStringStartsWith("Prompt global.\n\nLeçons, exercices et quiz", $body['messages'][0]['content']);
+        self::assertStringNotContainsString('Consigne de cette installation.', $body['messages'][0]['content']);
+        self::assertNull(self::getContainer()->get(ModelChoice::class)->additions(), 'Released after the trial.');
+    }
+
     public function testATrialStoppedByTheRateLimitIsQueuedAgainNotCounted(): void
     {
         self::getContainer()->set('clock', new MockClock('2026-12-01 22:13:44'));

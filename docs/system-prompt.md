@@ -91,7 +91,8 @@ A language left blank at a level takes the level above.
 **Additional instructions** (`SystemPromptSetting::$additions`, one text per language, in the form of `/admin/system-prompt`)
 follow whichever prompt of levels 2 to 4 applies, for every connector. They are the way to set rules ("check the level in
 the curriculum") without copying the default, which keeps following Ernest's updates. `SystemPrompts::override()` adds
-them, so the hashes, the frozen prompts and the context estimate hold them without any other mechanism. A blank language
+them, so the hashes of the turns and the context estimate hold them without any other mechanism; an eval series freezes
+them apart, or leaves them out ([evals](evals.md#what-a-series-keeps)). A blank language
 gets nothing. The prompt says how to behave; facts go in the [library](architecture/sandbox.md#the-library).
 
 **How it is applied**: `SystemPrompt\SystemPromptOverrideInputProcessor` (priority −20, every agent) adds the override,
@@ -108,7 +109,8 @@ two processes keeping the same text do not close a worker's entity manager):
   noted by `SentSystemPromptInputProcessor` at −40, after the override and the default, before the summary), else the
   one in effect at the end of the turn. A change made in the admin during a turn does not blur the measure.
 - `eval_series.system_prompts`: one hash per locale, frozen at queue time (`SystemPrompts::freeze()`), so that every
-  trial of a series runs with the same prompt even if an admin edits it meanwhile ([evals.md](evals.md)).
+  trial of a series runs with the same prompt even if an admin edits it meanwhile ([evals.md](evals.md));
+  `eval_series.additions`: the same for the additional instructions, empty when it runs without them.
 
 ## Writing prompt instructions
 

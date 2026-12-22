@@ -28,7 +28,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * A language without text in an override takes the next level. An empty prompt is not offered.
  *
  * The admins' additional instructions (page "System prompt") follow the prompt of levels 2 to 4, whichever applies:
- * they need no copy of the default, which keeps following Ernest's updates. A frozen prompt already holds them.
+ * they need no copy of the default, which keeps following Ernest's updates. A series freezes its own apart from its
+ * prompts: the admins', none, or those a scenario gives (AdditionsFrom).
  */
 final readonly class SystemPrompts
 {
@@ -64,15 +65,19 @@ final readonly class SystemPrompts
     public function override(?string $connector, string $locale): ?string
     {
         // A language the series did not freeze (its text gone, or added since) gets the current prompt (texts()).
-        $frozen = $this->choice->systemPrompts()[$locale] ?? null;
-        if (null !== $frozen) {
-            return $frozen;
-        }
-
-        $text = $this->connectorOverride($connector, $locale) ?? $this->globalOverride($locale);
-        $addition = $this->settings->current()?->additionFor($locale);
+        $text = $this->choice->systemPrompts()[$locale] ?? $this->replacement($connector, $locale);
+        $additions = $this->choice->additions();
+        $addition = null === $additions ? $this->settings->current()?->additionFor($locale) : $additions[$locale] ?? null;
 
         return null === $addition ? $text : ($text ?? $this->default($locale))."\n\n".$addition;
+    }
+
+    /**
+     * The override of levels 2 and 3, without the additional instructions; null: the default applies.
+     */
+    private function replacement(?string $connector, string $locale): ?string
+    {
+        return $this->connectorOverride($connector, $locale) ?? $this->globalOverride($locale);
     }
 
     /**
@@ -105,7 +110,8 @@ final readonly class SystemPrompts
     }
 
     /**
-     * The prompts a new eval series freezes, one per language: locale => hash of the text, kept by remember().
+     * The prompts a new eval series freezes, one per language, without the additional instructions
+     * (freezeAdditions()): locale => hash of the text, kept by remember().
      *
      * @return array<string, string>
      */
@@ -113,10 +119,36 @@ final readonly class SystemPrompts
     {
         $hashes = [];
         foreach ($this->locales as $locale) {
-            $hashes[$locale] = $this->remember($this->effective($connector, $locale));
+            $hashes[$locale] = $this->remember($this->replacement($connector, $locale) ?? $this->default($locale));
         }
 
         return $hashes;
+    }
+
+    /**
+     * The admins' additional instructions a new eval series freezes: locale => hash; a language without any is left out.
+     *
+     * @return array<string, string>
+     */
+    public function freezeAdditions(): array
+    {
+        $hashes = [];
+        foreach ($this->locales as $locale) {
+            $addition = $this->settings->current()?->additionFor($locale);
+            if (null !== $addition) {
+                $hashes[$locale] = $this->remember($addition);
+            }
+        }
+
+        return $hashes;
+    }
+
+    /**
+     * Whether an admin wrote additional instructions, in any language.
+     */
+    public function hasAdditions(): bool
+    {
+        return array_any($this->locales, fn (string $locale): bool => null !== $this->settings->current()?->additionFor($locale));
     }
 
     /**

@@ -78,6 +78,7 @@ final readonly class EvalRunCommand
         #[Option(description: 'OpenRouter connector: providers allowed to serve the model, comma-separated, no fallback')] ?string $provider = null,
         #[Option(description: 'Name of the series (letters, digits, ".", "_", "-"); default: file, model and time')] ?string $label = null,
         #[Option(description: 'Only the scenarios whose title contains this text')] ?string $scenario = null,
+        #[Option(description: 'Without the additional instructions of the admin page "System prompt"')] bool $withoutAdditions = false,
     ): int {
         $connector ??= $this->catalog->defaultName() ?? '';
         if (!$this->catalog->has($connector) || !$this->availability->isEnabled($connector)) {
@@ -94,7 +95,7 @@ final readonly class EvalRunCommand
         $choice = [$connector, $model, null === $provider ? [] : array_values(array_filter(array_map(trim(...), explode(',', $provider)), static fn (string $name): bool => '' !== $name))];
         $this->modelChoice->choose(...$choice);
         try {
-            return $this->series($io, $file, $runs, $connector, $label, $scenario, $choice);
+            return $this->series($io, $file, $runs, $connector, $label, $scenario, $choice, !$withoutAdditions);
         } finally {
             $this->modelChoice->reset();
         }
@@ -103,7 +104,7 @@ final readonly class EvalRunCommand
     /**
      * @param array{0: string, 1: ?string, 2: list<string>} $choice
      */
-    private function series(SymfonyStyle $io, string $file, ?int $runs, string $connector, ?string $label, ?string $scenario, array $choice): int
+    private function series(SymfonyStyle $io, string $file, ?int $runs, string $connector, ?string $label, ?string $scenario, array $choice, bool $additions): int
     {
         $path = Path::makeAbsolute($file, $this->projectDir);
         try {
@@ -131,13 +132,14 @@ final readonly class EvalRunCommand
 
         // Shown on the admin page "Evals" like a queued series; no account: the console.
         // Its system prompts frozen like a queued series': a change on the admin page does not reach the trials left.
-        $series = new EvalSeries($label, [$relative], $connector, $model, $this->selection->providers(), $runs, \count($scenarios) * $runs, null, null, $this->clock->now(), $this->systemPrompts->freeze($connector));
+        $series = new EvalSeries($label, [$relative], $connector, $model, $this->selection->providers(), $runs, \count($scenarios) * $runs, null, null, $this->clock->now(), $this->systemPrompts->freeze($connector), $additions ? $this->systemPrompts->freezeAdditions() : []);
         $series->start();
         $this->entityManager->persist($series);
         $this->entityManager->flush();
         $id = $series->getId() ?? throw new \LogicException('Series not saved.');
         $frozen = $this->systemPrompts->texts($series->getSystemPrompts());
-        $this->modelChoice->freezeSystemPrompts($frozen);
+        $frozenAdditions = $this->systemPrompts->texts($series->getAdditions());
+        $this->modelChoice->freezeSystemPrompts($frozen, $frozenAdditions);
 
         $io->title(\sprintf('%s: %d scenario(s) × %d runs with connector %s (%s)', $feature->title, \count($scenarios), $runs, $connector, $model));
         $io->note($this->catalog->isLocal($connector) ? 'A long series keeps the GPU busy.' : 'A paid model: every trial costs money (the harness\'s monthly dollar net applies).');
@@ -177,7 +179,7 @@ final readonly class EvalRunCommand
                 // the CLI's 128 MB. The reset clears ModelChoice too: chosen again.
                 $this->servicesResetter->reset();
                 $this->modelChoice->choose(...$choice);
-                $this->modelChoice->freezeSystemPrompts($frozen);
+                $this->modelChoice->freezeSystemPrompts($frozen, $frozenAdditions);
             }
         }
         // No-op when already closed (cancelled from the page, stopped by the rate limit).

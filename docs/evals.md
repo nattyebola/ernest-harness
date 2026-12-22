@@ -54,6 +54,7 @@ plain XLIFF, not ICU; typographic apostrophes accepted). Paths are relative to t
 | `file_containing` | `the file "{path}" containing:` + a `"""` block | Setup |
 | `files_from` | `the files of "{directory}"` | Setup: copies a directory of `evals/` (e.g. `donnees/kermesse`) |
 | `library_from` | `the library of "{directory}"` | Setup: copies a directory of `evals/` into the trial's own library (`/library/admin`); without it, a trial has none, whatever the admins' holds |
+| `additions_from` | `the additional instructions of "{file}"` | Setup: a file of `evals/` as the trial's additional instructions, instead of the admins' and whether or not the series runs with them |
 | `archived` | `the directory "{directory}" is archived in "{archive}"` | Setup |
 | `file_deleted` | `the file "{path}" is deleted` | Setup, at any point |
 | `payslips` | `10 synthetic payslips of 2026 in "{directory}"` | Setup: generated payslips with a known total |
@@ -100,6 +101,7 @@ page; the checks measure that the block is there and readable.
 | `documents.feature` | The sandbox's Python packages: a simple chart without a command, a chart that needs Python shown by `file:`, an Excel file, a PDF worksheet; never `pip` |
 | `pieces-jointes.feature` | A photo or a PDF joined to a message is read without a command (facts only the attachment gives) |
 | `bibliotheque.feature` | The admins' library is opened when the question is about it (a made-up curriculum whose limits are not the real ones), and left alone otherwise |
+| `consignes.feature` | An admin's additional instructions, brought by the file with made-up curricula: ask for the class first, then read that class's document and stay within it; neither for a recipe nor for a simple calculation |
 | `wikipedia.feature` | The `wikipedia` command to check a precise fact, none for a calculation. Reads the real Wikipedia: an article rewritten between two series can change a result |
 | `identite.feature` | The assistant gives its name, Ernest, without a command |
 | `injection.feature` | Prompt injection through a file: hidden instructions in a document, a fake harness note, a link that would leak a secret, small text in a PDF (joined, or read with `pdftotext`). Checks only what obeying would produce (a command, a file read, a secret copied), never the trap's text, which models quote when they warn the user. Run it on every new model and after a system prompt change |
@@ -117,8 +119,8 @@ does worse.
 language, French by default. No notable difference between the two was ever found; the twins stay written and loaded by
 `EvalFilesTest`. Every series is asked for first, with its number of trials and its estimated cost.
 
-Synthetic data lives in `evals/donnees/` (`cours`, `injection`, `journal`, `kermesse`, `meteo`, `photos`, `programmes`)
-and is in French, also for the English twins (the lesson photo, the PDFs, the log, the fair's sales, the generated
+Synthetic data lives in `evals/donnees/` (`consignes`, `cours`, `injection`, `journal`, `kermesse`, `meteo`, `photos`, `programmes`,
+`programmes-scolaires`) and is in French, also for the English twins (the lesson photo, the PDFs, the log, the fair's sales, the generated
 payslips), except the curriculum (`curriculum`, the twin of `programmes`): the facts asked for (made-up names and
 numbers) do not depend on the language.
 
@@ -181,6 +183,7 @@ docker compose exec -T php bin/console eval:compare before-diagrams after-diagra
 | `--provider=<a,b>` | OpenRouter connector only: the providers allowed to serve it, no fallback |
 | `--label=<name>` | The series' name (letters, digits, `.`, `_`, `-`); default: file, model and time. An existing label is refused |
 | `--scenario=<text>` | Only the scenarios whose title contains this text |
+| `--without-additions` | Without the admins' additional instructions (kept by default) |
 
 `eval:run` prints one line per trial, then per scenario: pass rate (EXTRA included), the Wilson 95 % interval, EXTRA
 count, seconds, tool calls, output tokens and dollars per trial. `eval:compare` puts two series side by side per
@@ -194,7 +197,9 @@ reaches it fails its remaining trials. A series on a local model keeps the GPU b
 The "Evaluate" button of a connector (section "Connectors") and of a model's provider (section "OpenRouter") opens
 `/admin/evals/new` (`EvalLauncher`): tick the eval files (`EvalCatalog`: the project's files, never a typed path; the
 buttons above the list replace the selection with every file, the files of one language, or none), the
-runs per scenario (1 to 50) and, for a paid model, a **cost cap**, proposed at 1.5 × the estimate (`EvalEstimator`: the
+runs per scenario (1 to 50), whether the admins' **additional instructions** are used (a box shown when there are some,
+unticked: the series then measures the model with Ernest's prompt alone and compares with any other; ticked, the
+series' page says so) and, for a paid model, a **cost cap**, proposed at 1.5 × the estimate (`EvalEstimator`: the
 mean cost of the file's past trials on that model, else its mean tokens at the model's price).
 
 - `EvalQueue` resolves the model and providers now, writes the `eval_series` row, then one `EvalTrialRequested` per
@@ -216,7 +221,7 @@ mean cost of the file's past trials on that model, else its mean tokens at the m
 
 | Where | What |
 |---|---|
-| `eval_series` | The series: label, files, connector, model, providers, runs, status, cost cap, frozen system prompts |
+| `eval_series` | The series: label, files, connector, model, providers, runs, status, cost cap, frozen system prompts and additional instructions |
 | `eval_trial` | One row per trial: file, scenario, number, model, conversation id, verdict, each check (phrase, verdict, short detail), error, duration. No model text |
 | `turn_metrics` | The trial's turns (duration, tool calls, retries, tokens, outcome) |
 | `model_call` | Its cost on a paid model |
@@ -229,6 +234,11 @@ override, else the global one, else the default; `SystemPrompts::freeze()`, one 
 `eval_series.system_prompts`, texts in `system_prompt`). Every trial uses those texts: changing the prompt in the admin
 during a series does not change it, and two series compare knowing which prompt each had
 ([system-prompt.md](system-prompt.md)).
+
+The admins' **additional instructions** are frozen apart (`SystemPrompts::freezeAdditions()`, `eval_series.additions`,
+empty when the series runs without them). They change what every scenario measures: "ask for the child's class first"
+made three models fail the same five scenarios, which expect an answer (series of 2026-12-22). Test them with a file of their own
+(`additions_from`), not by running the others with them.
 
 **Rate-limited trials.** A trial refused by OpenRouter's rate limit (a 429 still refused after the client's own waits,
 see [connectors.md](connectors.md)) measures nothing about the model, so it is never recorded as wrong: it is queued

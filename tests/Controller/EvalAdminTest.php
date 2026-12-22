@@ -8,6 +8,8 @@ use App\Chat\TurnOutcome;
 use App\Entity\EvalSeries;
 use App\Entity\EvalTrial;
 use App\Entity\ModelCall;
+use App\Entity\SystemPrompt;
+use App\Entity\SystemPromptSetting;
 use App\Entity\TurnMetrics;
 use App\Entity\User;
 use App\Eval\EvalCatalog;
@@ -105,6 +107,35 @@ final class EvalAdminTest extends WebTestCase
             return $message;
         }, $sent);
         self::assertSame([1, 1, 1, 1, 1, 1, 1, 1, 2], array_map(static fn (EvalTrialRequested $message): int => $message->number, \array_slice($messages, 0, 9)), 'Run 1 of every scenario first.');
+    }
+
+    public function testTheAdditionalInstructionsAreLeftOutUnlessTicked(): void
+    {
+        $this->client->loginUser($this->user('admin@example.com', admin: true));
+        $launch = function (bool $additions): EvalSeries {
+            $launcher = $this->createLiveComponent('EvalLauncher', ['connector' => $this->local], $this->client);
+            $box = $launcher->render()->crawler()->filter('#eval-additions');
+            self::assertCount(1, $box);
+            self::assertNull($box->attr('checked'), 'Unticked by default: series stay comparable.');
+            $launcher->set('files', ['evals/identite.feature'])->set('additions', $additions)->call('launch');
+
+            return $this->entityManager()->getRepository(EvalSeries::class)->findOneBy([], ['id' => 'DESC']) ?? throw new \LogicException('No series.');
+        };
+        $launcher = $this->createLiveComponent('EvalLauncher', ['connector' => $this->local], $this->client);
+        self::assertCount(0, $launcher->render()->crawler()->filter('#eval-additions'), 'No instructions, no box.');
+        $setting = new SystemPromptSetting(new \DateTimeImmutable(), 'admin@example.com');
+        $setting->add(['fr' => 'Demande la classe.', 'en' => ''], new \DateTimeImmutable(), 'admin@example.com');
+        $this->entityManager()->persist($setting);
+        $this->entityManager()->flush();
+
+        $without = $launch(false);
+        self::assertSame([], $without->getAdditions());
+        self::assertStringNotContainsString('with additional instructions', $this->client->request('GET', '/admin/evals/'.$without->getId())->text());
+
+        $with = $launch(true);
+        self::assertSame(['fr' => SystemPrompt::hashOf('Demande la classe.')], $with->getAdditions());
+        self::assertSame($without->getSystemPrompts(), $with->getSystemPrompts(), 'The same prompt under them.');
+        self::assertStringContainsString('with additional instructions', $this->client->request('GET', '/admin/evals/'.$with->getId())->text());
     }
 
     public function testTheFilesAreSelectedTogetherOrByLanguage(): void

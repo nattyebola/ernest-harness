@@ -22,6 +22,8 @@ final class ModelChoice implements ResetInterface
     private array $providers = [];
     /** @var array<string, string>|null locale => system prompt frozen for these calls (an eval series); null: none */
     private ?array $systemPrompts = null;
+    /** @var array<string, string>|null locale => additional instructions of these calls; null: the admins' */
+    private ?array $additions = null;
 
     /**
      * @param string       $connector the connector's key (ModelCatalog name)
@@ -58,11 +60,32 @@ final class ModelChoice implements ResetInterface
      * The system prompts an eval series froze when it was queued, used instead of the admin's current ones
      * (App\SystemPrompt\SystemPrompts): a change on the page "System prompt" during a series would mix two prompts.
      *
-     * @param array<string, string> $byLocale locale => text
+     * @param array<string, string> $byLocale  locale => text, without the additional instructions
+     * @param array<string, string> $additions locale => additional instructions; empty: none, whatever the admins wrote
      */
-    public function freezeSystemPrompts(array $byLocale): void
+    public function freezeSystemPrompts(array $byLocale, array $additions = []): void
     {
         $this->systemPrompts = $byLocale;
+        $this->additions = $additions;
+    }
+
+    /**
+     * Additional instructions a scenario gives (Eval\Step\AdditionsFrom), instead of the series' until the next trial,
+     * which freezes the series' again.
+     *
+     * @param array<string, string> $additions locale => text
+     */
+    public function replaceAdditions(array $additions): void
+    {
+        $this->additions = $additions;
+    }
+
+    /**
+     * @return array<string, string>|null locale => text; null: the admins'
+     */
+    public function additions(): ?array
+    {
+        return $this->additions;
     }
 
     /**
@@ -79,5 +102,6 @@ final class ModelChoice implements ResetInterface
         $this->model = null;
         $this->providers = [];
         $this->systemPrompts = null;
+        $this->additions = null;
     }
 }

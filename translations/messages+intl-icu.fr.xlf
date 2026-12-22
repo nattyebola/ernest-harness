@@ -1438,6 +1438,18 @@
         <source>admin.evals.runs</source>
         <target>Essais par scénario</target>
       </trans-unit>
+      <trans-unit id="admin.evals.additions" resname="admin.evals.additions">
+        <source>admin.evals.additions</source>
+        <target>Avec les consignes complémentaires</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.additions_help" resname="admin.evals.additions_help">
+        <source>admin.evals.additions_help</source>
+        <target>Décochée, la série mesure le modèle avec le prompt d'Ernest seul et reste comparable aux autres. Cochée, elle ajoute les consignes de la page « Prompt système ».</target>
+      </trans-unit>
+      <trans-unit id="admin.evals.with_additions" resname="admin.evals.with_additions">
+        <source>admin.evals.with_additions</source>
+        <target>avec consignes complémentaires</target>
+      </trans-unit>
       <trans-unit id="admin.evals.cap" resname="admin.evals.cap">
         <source>admin.evals.cap</source>
         <target>Plafond de coût</target>

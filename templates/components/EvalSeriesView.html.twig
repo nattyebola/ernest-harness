@@ -26,6 +26,7 @@
             {# Focused after "Cancel" (tabindex -1): it then reads the new state. #}
             <span class="small text-body-secondary" id="eval-series-facts" tabindex="-1">
                 {%- if series.status != 'done' %}<span class="badge text-bg-{{ series.status in ['queued', 'running'] ? 'info' : 'secondary' }}">{{ ('admin.evals.status.' ~ series.status)|trans }}</span> {% endif -%}
+                {% if series.additions %}<span class="badge text-bg-secondary">{{ 'admin.evals.with_additions'|trans }}</span> {% endif -%}
                 {{ 'admin.evals.trials_done'|trans({done: series.trialsDone, total: series.trialsTotal}) }}
                 · {{ cost > 0 ? cost|format_currency('USD', {max_fraction_digit: 4}) : 'admin.evals.free'|trans }}{% if series.maxCost is not null %} ({{ 'admin.evals.cap_of'|trans({amount: series.maxCost|format_currency('USD')}) }}){% endif %}
                 · {{ series.createdAt|format_datetime('medium', 'short', timezone: app.user.timezone) }}

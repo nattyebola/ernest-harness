@@ -16,6 +16,10 @@
         <source>step.library_from</source>
         <target>la bibliothèque de "{directory}"</target>
       </trans-unit>
+      <trans-unit id="step.additions_from" resname="step.additions_from">
+        <source>step.additions_from</source>
+        <target>les consignes complémentaires de "{file}"</target>
+      </trans-unit>
       <trans-unit id="step.archived" resname="step.archived">
         <source>step.archived</source>
         <target>le dossier "{directory}" est archivé dans "{archive}"</target>

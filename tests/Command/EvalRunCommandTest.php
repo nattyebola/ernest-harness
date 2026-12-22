@@ -7,6 +7,7 @@ namespace App\Tests\Command;
 use App\Entity\EvalSeries;
 use App\Entity\EvalTrial;
 use App\Entity\ModelCall;
+use App\Entity\SystemPromptSetting;
 use App\Model\ModelChoice;
 use App\Repository\EvalSeriesRepository;
 use App\Repository\EvalTrialRepository;
@@ -120,6 +121,33 @@ final class EvalRunCommandTest extends KernelTestCase
         self::assertFileExists($transcript);
         self::assertStringContainsString('→ run_command({"command":"wc -l scratch/notes.txt"', new Filesystem()->readFile($transcript));
         self::assertSame([], self::getContainer()->get('ai.traceable_agent.ollama')->getCalls(), 'Services are reset after each trial, like the worker does: nothing piles up over a long series.');
+    }
+
+    /**
+     * The admins' additional instructions reach the model unless --without-additions leaves them out.
+     */
+    public function testTheAdditionalInstructionsCanBeLeftOut(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $setting = new SystemPromptSetting(new \DateTimeImmutable(), 'admin@example.test');
+        $setting->add(['fr' => 'Demande la classe.'], new \DateTimeImmutable(), 'admin@example.test');
+        $entityManager->persist($setting);
+        $entityManager->flush();
+        /** @param array<string, bool> $options */
+        $sent = function (string $label, array $options): string {
+            $before = \count(MockOllama::$requests);
+            MockOllama::$chat = [json_encode(['model' => 'qwen3:14b', 'message' => ['role' => 'assistant', 'content' => 'Il y a 3 lignes.'], 'done' => true, 'done_reason' => 'stop', 'prompt_eval_count' => 100, 'eval_count' => 20], \JSON_THROW_ON_ERROR)];
+            new CommandTester(new Application(self::$kernel ?? self::bootKernel())->find('eval:run'))->execute(['file' => $this->relative, '--runs' => 1, '--label' => $label, '--connector' => $this->local, ...$options]);
+
+            $chats = array_filter(\array_slice(MockOllama::$requests, $before), static fn (array $request): bool => str_ends_with($request['url'], '/api/chat'));
+
+            return implode("\n", array_map(static fn (array $request): string => $request['body'], $chats));
+        };
+
+        self::assertStringContainsString('Demande la classe.', $sent('with-additions', []));
+        $without = $sent('without-additions', ['--without-additions' => true]);
+        self::assertNotSame('', $without);
+        self::assertStringNotContainsString('Demande la classe.', $without);
     }
 
     /**
