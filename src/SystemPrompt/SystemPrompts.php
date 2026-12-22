@@ -165,7 +165,7 @@ final readonly class SystemPrompts
             return $hash;
         }
         try {
-            $this->connection->insert('system_prompt', ['hash' => $hash, 'text' => $text, 'created_at' => $this->clock->now()], ['created_at' => Types::DATETIME_IMMUTABLE]);
+            $this->connection->insert('system_prompt', ['hash' => $hash, 'text' => $text, 'created_at' => $this->clock->now()], ['created_at' => Types::DATETIMETZ_IMMUTABLE]);
         } catch (UniqueConstraintViolationException) {
             // Kept by another process meanwhile: same text, same hash.
         }

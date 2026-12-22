@@ -38,7 +38,7 @@ class TurnMetricsRepository extends ServiceEntityRepository
             ->andWhere('t.completionTokens IS NOT NULL')
             ->groupBy('t.model')
             ->setParameter('answered', TurnOutcome::ANSWERED)
-            ->setParameter('since', $since, Types::DATETIME_IMMUTABLE)
+            ->setParameter('since', $since, Types::DATETIMETZ_IMMUTABLE)
             ->getQuery()
             ->getArrayResult();
 

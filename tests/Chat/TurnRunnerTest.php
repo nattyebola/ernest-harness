@@ -74,7 +74,7 @@ final class TurnRunnerTest extends KernelTestCase
         $result = $this->runner()->run($agent, $this->request('Combien ?'), $observer);
 
         self::assertSame('fr', (string) $agent, 'The agent runs in the given language.');
-        self::assertSame('Je compte. 42 fichiers.', $result->text, 'Every text of the call, in order.');
+        self::assertSame("Je compte. \n\n42 fichiers.", $result->text, 'Every text of the call, in order, a blank line between two model calls.');
         self::assertSame('42 fichiers.', $result->answer, 'Only the last model call\'s text: the final answer.');
         self::assertSame([], $result->retries);
         self::assertSame(1, $result->toolCalls);
@@ -224,6 +224,17 @@ final class TurnRunnerTest extends KernelTestCase
         self::assertSame('Voici.', $result->answer);
     }
 
+    /** A real turn: an announcement, a command, then a scene whose positions were sent back for awk. */
+    public function testABlockAfterAnAnnouncementIsStillABlockForTheGuards(): void
+    {
+        $scene = "```scene\nsphere: Terre | size 2.75\nsphere: Lune | size 0.68 | orbit Terre 6.25 | period 12.5\n```";
+
+        $result = $this->runner()->run($this->toolRoundAgent($scene), $this->request('Montre-moi la Lune en 3D.'), new RecordingTurnObserver());
+
+        self::assertEquals([], $result->retries);
+        self::assertSame($scene, $result->answer);
+    }
+
     /** A real answer: a step of the Rhône named without coordinates, unknown to the atlas. */
     public function testAMapNamingAPlaceTheAtlasDoesNotKnowIsRetriedOnce(): void
     {
@@ -287,14 +298,15 @@ final class TurnRunnerTest extends KernelTestCase
      * Like Agent::call with a toolbox: a first model call that says something and runs a command, then the answer.
      * The history is saved before each model call, each answer with the token usage its call reported.
      */
-    private function toolRoundAgent(): AgentInterface&\Stringable
+    private function toolRoundAgent(string $answer = '42 fichiers.'): AgentInterface&\Stringable
     {
-        return new class($this->store(), self::getContainer()->get(LocaleSwitcher::class)) implements AgentInterface, \Stringable {
+        return new class($this->store(), self::getContainer()->get(LocaleSwitcher::class), $answer) implements AgentInterface, \Stringable {
             public ?string $locale = null;
 
             public function __construct(
                 private readonly MessageStoreInterface $store,
                 private readonly LocaleSwitcher $localeSwitcher,
+                private readonly string $answer,
             ) {
             }
 
@@ -302,9 +314,10 @@ final class TurnRunnerTest extends KernelTestCase
             {
                 \assert($input instanceof MessageBag);
                 $store = $this->store;
+                $text = $this->answer;
                 $this->locale = $this->localeSwitcher->getLocale();
 
-                return new Execution(static function () use ($input, $store): \Generator {
+                return new Execution(static function () use ($input, $store, $text): \Generator {
                     $bag = $store->load($input->getId())->merge($input);
                     $store->save($bag);
                     yield new Progress(Progress::STAGE_MODEL_REQUEST, 'Invoking model.', 'qwen/qwen4-max');
@@ -318,12 +331,12 @@ final class TurnRunnerTest extends KernelTestCase
                     $store->save($bag);
                     yield new Progress(Progress::STAGE_MODEL_REQUEST, 'Invoking model.', 'qwen/qwen4-max');
 
-                    yield new Progress(Progress::STAGE_DELTA, '', new TextDelta('42 fichiers.'));
-                    $answer = Message::ofAssistant('42 fichiers.');
+                    yield new Progress(Progress::STAGE_DELTA, '', new TextDelta($text));
+                    $answer = Message::ofAssistant($text);
                     $answer->getMetadata()->add('token_usage', new TokenUsage(promptTokens: 800, completionTokens: 5));
                     $final = $bag->with($answer);
                     $store->save($final);
-                    yield new ResultUpdate(new TextResult('42 fichiers.'), static fn (): MessageBag => $final);
+                    yield new ResultUpdate(new TextResult($text), static fn (): MessageBag => $final);
                 }, true);
             }
 

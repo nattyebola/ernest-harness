@@ -148,7 +148,8 @@ final readonly class TurnRunner
     }
 
     /**
-     * One agent call (tool loop included), streamed. Returns every text of the call, and the text of its last model call.
+     * One agent call (tool loop included), streamed. Returns every text of the call (a blank line between two model
+     * calls), and the text of its last model call.
      *
      * A stop request cancels the execution: the HTTP response being read is closed at once, a tool about to run is
      * skipped, a command running in the sandbox is interrupted (RunCommand, through StopSignal). The agent then stores
@@ -162,12 +163,18 @@ final readonly class TurnRunner
     private function stream(AgentInterface $agent, MessageBag $bag, TurnObserver $observer): array
     {
         $execution = $agent->call($bag, ['stream' => true]);
+        /** @var string $text grows below, read by the closure */
         $text = '';
         // Start of the current model call's text: what came before is saved with its round (thread entries).
         $offset = 0;
         $execution->onProgress(static function (Progress $progress) use ($observer, $execution, &$text, &$offset): void {
             $payload = $progress->getPayload();
             if (Progress::STAGE_MODEL_REQUEST === $progress->getStage()) {
+                // A ```scene stuck to the announcement before it ("Voici :```scene") is no block for the guards, which
+                // then took its positions for amounts and never checked that it can be drawn.
+                if ('' !== $text) {
+                    $text .= "\n\n";
+                }
                 $offset = \strlen($text);
                 $observer->beforeModelCall();
             } elseif (Progress::STAGE_TOOL_CALL === $progress->getStage() && $payload instanceof ToolCall) {

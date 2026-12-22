@@ -69,7 +69,7 @@ class EvalSeriesRepository extends ServiceEntityRepository
             ->where('s.id = :id')
             ->andWhere('s.status IN (:open)')
             ->setParameter('status', $status)
-            ->setParameter('at', $at, Types::DATETIME_IMMUTABLE)
+            ->setParameter('at', $at, Types::DATETIMETZ_IMMUTABLE)
             ->setParameter('id', $id)
             ->setParameter('open', EvalSeries::OPEN)
             ->getQuery()->execute();

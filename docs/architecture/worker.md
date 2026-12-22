@@ -108,7 +108,8 @@ never in one caller**; a new observer hook is a method of `TurnObserver`.
   after.
 - The turn runs inside `LocaleSwitcher::runWithLocale()`; the agent (`ai.agent.open_router` or `ai.agent.ollama`, one
   per connector type, `max_tool_calls: 30`) is called with `['stream' => true]` and its stream consumed inside.
-- Returns a `TurnResult`: every text of the last agent call, the last model call's text, the retries, tool calls,
+- Returns a `TurnResult`: every text of the last agent call (a blank line between two model calls, so that a block after an
+  announcement is still a block for the guards), the last model call's text, the retries, tool calls,
   `Usage` summed from the stored answers, outcome, duration.
 - Records the `turn_metrics` row, failed turns included (a failure is recorded, then thrown again)
   ([back.md](back.md#model_call-and-turn_metrics)). `SentSystemPrompt` notes the hash of the system prompt the first

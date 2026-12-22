@@ -109,7 +109,7 @@ final readonly class OllamaPullHandler
             ->andWhere('c.pendingModel = :model')
             ->setParameter('none', null)
             ->setParameter('failure', $failure)
-            ->setParameter('now', $this->clock->now(), Types::DATETIME_IMMUTABLE)
+            ->setParameter('now', $this->clock->now(), Types::DATETIMETZ_IMMUTABLE)
             ->setParameter('id', $message->connectorId)
             ->setParameter('model', $message->model);
         if (null !== $model) {
