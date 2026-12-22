@@ -147,7 +147,7 @@ services:
     secrets: [sandbox_token]
     read_only: true
     tmpfs:
-      # The locks and the session FIFOs only: each jail mounts its own /tmp (64 MB, Jail).
+      # The locks and the session FIFOs only: each jail mounts its own /tmp (64 MB) and /dev/shm (16 MB, Jail).
       - /tmp:size=256m
     cap_drop: [ALL]
     security_opt:
@@ -162,7 +162,8 @@ services:
     # Resource bounds: a runaway command cannot starve the machine (the tmpfs counts towards memory). Sized for 4 harness
     # workers, so 4 jails at work at once (debt X4). Measured: ~60 MB at rest,
     # ~4 MB per idle session (16 at most, Jail::MAX_SESSIONS), ~1.1 MB per jailed process, so 1.15 GB for the 1024
-    # processes the sandbox allows (16 × 58 sleeps); plus per working jail its /tmp (64 MB) and what its processes use.
+    # processes the sandbox allows (16 × 58 sleeps); plus per working jail its /tmp and /dev/shm
+    # (80 MB) and what its processes use.
     mem_limit: 2560m
     memswap_limit: 2560m
     # Counts host processes: gVisor's systrap platform adds about 2 per jailed process (measured: 60 at

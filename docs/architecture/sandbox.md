@@ -130,7 +130,9 @@ ends it at once.
 
 `bwrap --unshare-all --die-with-parent --new-session`, started through `prlimit`, with:
 
-- `/usr`, `/bin`, `/sbin`, `/lib`, `/etc` read-only, a fresh `/proc` and `/dev`, a 64 MB tmpfs on `/tmp`;
+- `/usr`, `/bin`, `/sbin`, `/lib`, `/etc` read-only, a fresh `/proc`, a fresh `/dev` remounted read-only (its devices
+  still work) with a 16 MB tmpfs on `/dev/shm` (Python's `multiprocessing` keeps its locks there), a 64 MB tmpfs on
+  `/tmp`;
 - the **account bound whole** at `/work` (`Jail::HOME`): a file added, removed or replaced in the account shows at once
   without restarting the session; a link inside it stays a link, resolved in the jail where only the account is mounted;
 - the **library** read-only, outside the account: `/library/ernest` (shipped, `/srv/library`) and `/library/admin` (the
@@ -139,9 +141,11 @@ ends it at once.
   `scratch/` so that nothing leads there; the jail therefore sees an empty `conversations/` (tests expect it in `ls -A`);
 - the conversation's work directory bound over `/work/scratch` (the mount point is an empty `scratch` directory that
   `prepareAccount()` leaves at the top of the account; the files panel hides that name and refuses to create it);
-- then `/work` remounted read-only (not recursively: hence the tmpfs's own remount), `--chdir /work`, `--clearenv`
-  and an ordinary environment: `PATH`, `HOME=/work`, `USER`/`LOGNAME=user`, `SHELL=/bin/bash`, `LANG`/`LC_ALL=C.UTF-8`,
-  `TZ` (the account's timezone), `TMPDIR=/tmp`, `TERM=dumb`, `PAGER=cat`, plus what the Python packages need:
+- then `/work` and the jail's root remounted read-only (not recursively: hence the tmpfs's own remount). bwrap makes the
+  root and `/dev` as tmpfs without a size: writable, a file there would escape the quota, never reach the user and
+  could fill the container's memory;
+- `--chdir /work`, `--clearenv` and an ordinary environment: `PATH`, `HOME=/work`, `USER`/`LOGNAME=user`, `SHELL=/bin/bash`,
+  `LANG`/`LC_ALL=C.UTF-8`, `TZ` (the account's timezone), `TMPDIR=/tmp`, `TERM=dumb`, `PAGER=cat`, plus what the Python packages need:
   `PYTHONDONTWRITEBYTECODE=1`, `OPENBLAS_NUM_THREADS=1` (numpy hangs at import otherwise), `MPLCONFIGDIR=/tmp`,
   `MPLBACKEND=Agg`, `XDG_CACHE_HOME=/tmp` (fontconfig warned under every chart otherwise).
 
@@ -171,6 +175,7 @@ link planted in `scratch/` leads nowhere inside the jail but would be followed b
 | File size | 100 MB, set **inside** the jail (`--fsize=0` before bwrap kills bwrap itself with SIGXFSZ); SIGXFSZ ignored by the shell | `prlimit --fsize` |
 | Processes | 64 per jail, counted in its process tree every 0.1 s during a command (over: killed, `processes_stopped`); 1024 for the whole sandbox | `Jail::MAX_PROCESSES`, `prlimit --nproc` |
 | Jail `/tmp` | 64 MB tmpfs | `Jail::$tmpBytes` |
+| Jail `/dev/shm` | 16 MB tmpfs | `Jail::$shmBytes` |
 | Raw output | 100 000 bytes (over: killed, `truncated`) | `Jail::$maxOutputBytes` |
 | `scratch/` quota | 500 MB, counted before, every 0.5 s during and after each command (over: killed, `quota_stopped`); the next commands run with a file size limit of 0 (`File too large`), `rm` still works. Between a session's commands, its `SessionWatch` kills it once over the quota and still growing by 16 MB | `Jail::MAX_QUOTA`, `SessionWatch::GROWTH_BYTES` |
 | Live sessions | 16; a new one stops the least recently used idle session, 503 if all 16 are running a command | `Jail::MAX_SESSIONS` |

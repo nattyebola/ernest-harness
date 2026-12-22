@@ -33,10 +33,10 @@ final class LibraryTest extends SandboxTestCase
 
     public function testTheDocumentsAreReadOnly(): void
     {
-        $result = $this->bash('cat /library/admin/programmes/cycle-3.md; echo x > /library/admin/programmes/cycle-3.md; rm /library/admin/programmes/cycle-3.md; touch /library/ernest/x', ['library' => $this->library]);
+        $result = $this->bash('cat /library/admin/programmes/cycle-3.md; echo x > /library/admin/programmes/cycle-3.md; rm /library/admin/programmes/cycle-3.md; touch /library/ernest/x /library/x', ['library' => $this->library]);
 
         self::assertSame("fractions\n", $result['stdout']);
-        self::assertSame(3, substr_count($result['stderr'], 'Read-only file system'), $result['stderr']);
+        self::assertSame(4, substr_count($result['stderr'], 'Read-only file system'), $result['stderr']);
         self::assertStringEqualsFile($this->workspace.'/'.$this->library.'/programmes/cycle-3.md', "fractions\n");
     }
 

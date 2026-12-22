@@ -89,7 +89,7 @@ final class JailTest extends TestCase
                 $remounts[$i] = $arguments[$i + 1];
             }
         }
-        self::assertSame(['/work/conversations', '/work'], array_values($remounts));
+        self::assertSame(['/dev', '/work/conversations', '/work', '/'], array_values($remounts));
         $binds = array_keys($arguments, '--bind', true);
         self::assertGreaterThan((int) end($binds), array_key_last($remounts));
         self::assertContains('--clearenv', $arguments);
@@ -103,8 +103,9 @@ final class JailTest extends TestCase
 
         // The account's real "scratch" comes with the account: nothing is bound over it.
         self::assertSame([[$this->root, '/work']], $this->binds($arguments, '--bind'));
-        $remounts = array_keys($arguments, '--remount-ro', true);
-        self::assertSame('/work', $arguments[(int) end($remounts) + 1]);
+        $remounts = array_map(static fn (int $i): string => $arguments[$i + 1], array_keys($arguments, '--remount-ro', true));
+        self::assertContains('/work', $remounts);
+        self::assertSame('/', end($remounts));
     }
 
     public function testWithoutAConversationsFolderNothingIsMountedOverIt(): void

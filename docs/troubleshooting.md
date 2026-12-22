@@ -84,7 +84,7 @@ model (tool results, sandbox errors) are in the account's language; they are quo
 | "[scratch/ is over its 500 MB quota …]" or "(command stopped: scratch/ went over its 500 MB quota)" | 500 MB quota on the conversation's `scratch/` | Delete files (`rm`): writing works again |
 | "(new bash session: current directory and variables reset)" | The session was stopped (10 min idle, more than 16 live sessions, the account's time zone changed, its folder replaced) | Normal: the model does its `cd` again |
 | "[the bash session was stopped: the next command starts afresh …]" | The command ended the session (timeout, output, quota, processes, `exit`) | Normal: the next command starts a fresh shell |
-| "Read-only file system" | A write outside `scratch/` and `/tmp`: the rest of the jail, the account's files included, is read-only | Write in `scratch/` |
+| "Read-only file system" | A write outside `scratch/`, `/tmp` and `/dev/shm`: the rest of the jail, the account's files included, is read-only | Write in `scratch/` |
 | A PDF yields no text | `pdftotext` does not read scanned PDFs (no OCR) | Known limitation |
 | The whole sandbox restarts silently | Its PID limit (3072) reached | `docker compose logs sandbox`; see [architecture/sandbox.md](architecture/sandbox.md) |
 

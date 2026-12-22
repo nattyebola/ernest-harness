@@ -17,7 +17,8 @@ use App\Workspace\PathGuard;
  * left on the disk as its mount point (bound entry by entry, any change at the top of the account would restart every
  * session).
  *
- * Limits: rlimits set by prlimit (memory per process, CPU time; file size inside the jail), a tmpfs /tmp, a
+ * Limits: rlimits set by prlimit (memory per process, CPU time; file size inside the jail), a tmpfs /tmp and a small
+ * /dev/shm (every other mount bwrap makes is read-only: it would have the container's memory for only limit), a
  * wall-clock timeout, a quota on scratch/ and a number of processes per jail, both watched during each command.
  *
  * Two locks. Starting and stopping a jail take the sandbox's lock: under gVisor, jails
@@ -97,6 +98,8 @@ final readonly class Jail
         // matplotlib (MemoryError at 256 MB).
         private int $memoryBytes = 512 * 1024 * 1024,
         private int $tmpBytes = 64 * 1024 * 1024,
+        // Python's multiprocessing keeps its locks there (a few bytes each): small, as 16 live jails may fill theirs.
+        private int $shmBytes = 16 * 1024 * 1024,
         private int $fileBytes = 100 * 1024 * 1024,
         // Processes of one jail, counted in its process tree while a command runs: over this, the jail is killed.
         private int $processes = self::MAX_PROCESSES,
@@ -300,7 +303,13 @@ final readonly class Jail
         foreach (self::SYSTEM as $directory) {
             $arguments = [...$arguments, '--ro-bind', $directory, $directory];
         }
-        $arguments = [...$arguments, '--proc', '/proc', '--dev', '/dev', '--size', (string) $this->tmpBytes, '--tmpfs', '/tmp'];
+        $arguments = [
+            ...$arguments,
+            '--proc', '/proc',
+            // /dev is a tmpfs without a size: read-only (its devices still work), but for a small /dev/shm.
+            '--dev', '/dev', '--size', (string) $this->shmBytes, '--tmpfs', '/dev/shm', '--remount-ro', '/dev',
+            '--size', (string) $this->tmpBytes, '--tmpfs', '/tmp',
+        ];
 
         // The reference documents, each folder in one bind: a document added shows at once. Outside the account, so that
         // neither the files panel nor a folder of the user's meets them. A missing folder is left out.
@@ -327,7 +336,9 @@ final readonly class Jail
             $arguments = [...$arguments, '--bind', $scratch, self::HOME.'/'.PathGuard::SCRATCH];
         }
 
-        $arguments = [...$arguments, '--remount-ro', self::HOME, '--chdir', self::HOME, '--clearenv'];
+        // The jail's root too, a tmpfs without a size that holds the mount points (/library): what is written there would
+        // escape every quota and never reach the user. Last: bwrap creates the mount points above in it.
+        $arguments = [...$arguments, '--remount-ro', self::HOME, '--remount-ro', '/', '--chdir', self::HOME, '--clearenv'];
         // An ordinary Linux account (D7): the model uses what it already knows.
         $environment = [
             'PATH' => '/usr/local/bin:/usr/bin:/bin',

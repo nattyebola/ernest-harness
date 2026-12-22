@@ -40,6 +40,35 @@ final class IsolationTest extends SandboxTestCase
         self::assertStringContainsString('Read-only file system', $result['stderr']);
     }
 
+    /**
+     * bwrap makes the jail's root and /dev as tmpfs without a size: writable, they escaped the quota on scratch/ and
+     * could fill the container's memory. In a session as in a jail of one command.
+     */
+    public function testNothingIsWritableAroundTheAccount(): void
+    {
+        foreach ([['session' => true], ['conversation' => null]] as $options) {
+            $result = $this->bash('for path in /z /library/z /dev/z /home/z /usr/z; do mkdir -p $path; done', $options);
+
+            self::assertSame(5, substr_count($result['stderr'], 'Read-only file system'), $result['stderr']);
+        }
+    }
+
+    /**
+     * What programs need stays: /tmp and /dev/shm, both bounded, and the devices.
+     */
+    public function testTemporaryDirectoriesAreBoundedAndDevicesWork(): void
+    {
+        $result = $this->bash(<<<'BASH'
+            df --output=size -k /tmp /dev/shm | tail -n 2 | tr -d ' '
+            echo lost > /dev/null && head -c 4 /dev/urandom | wc -c
+            python3 -c "import multiprocessing; print(multiprocessing.Lock().acquire())"
+            head -c 20M /dev/zero > /dev/shm/z; rm /dev/shm/z
+            BASH);
+
+        self::assertSame("65536\n16384\n4\nTrue\n", $result['stdout'], $result['stderr']);
+        self::assertStringContainsString('No space left on device', $result['stderr']);
+    }
+
     public function testAMissingWorkDirectoryIsCreated(): void
     {
         $this->fs->remove($this->workspace.'/'.$this->root.'/conversations');
